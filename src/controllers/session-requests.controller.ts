@@ -121,13 +121,13 @@ export async function cancelSessionRequest(req: Request, res: Response) {
 		);
 	}
 
-	const cancelledRequest = await sessionRequestService.cancelSessionRequest(
-		paramsResult.data.sessionId,
-		paramsResult.data.requestId,
-		req.user.id,
-	);
+	const cancelledRequest = await scheduling.cancelSessionRequest({
+		requesterId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+		requestId: paramsResult.data.requestId,
+	});
 
-	res.status(200).json(cancelledRequest);
+	res.status(200).json(toSessionRequestDto(cancelledRequest));
 }
 
 export async function approveSessionRequest(req: Request, res: Response) {

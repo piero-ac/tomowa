@@ -11,11 +11,8 @@ import * as sessionRepository from "../../../src/repositories/sessions.repositor
 import * as sessionRequestService from "../../../src/services/session-requests.service.js";
 
 vi.mock("../../../src/repositories/session-requests.repository.js", () => ({
-	getSessionRequest: vi.fn(),
 	getSessionRequests: vi.fn(),
 	getUserSessionRequests: vi.fn(),
-	cancelPendingSessionRequest: vi.fn(),
-	cancelApprovedBooking: vi.fn(),
 }));
 
 vi.mock("../../../src/repositories/sessions.repository.js", () => ({
@@ -76,20 +73,11 @@ const ownerProfile: SelectProfile = {
 	username: "session_owner",
 };
 
-const getSessionRequestMock = vi.mocked(
-	sessionRequestRepository.getSessionRequest,
-);
 const getSessionRequestsMock = vi.mocked(
 	sessionRequestRepository.getSessionRequests,
 );
 const getUserSessionRequestsMock = vi.mocked(
 	sessionRequestRepository.getUserSessionRequests,
-);
-const cancelPendingSessionRequestMock = vi.mocked(
-	sessionRequestRepository.cancelPendingSessionRequest,
-);
-const cancelApprovedBookingMock = vi.mocked(
-	sessionRequestRepository.cancelApprovedBooking,
 );
 const getSessionByIdMock = vi.mocked(sessionRepository.getSessionById);
 
@@ -217,213 +205,5 @@ describe("request reads", () => {
 			nextCursor: null,
 		});
 		expect(getUserSessionRequestsMock).toHaveBeenCalledWith(requesterId, input);
-	});
-});
-
-describe("cancelSessionRequest", () => {
-	it("throws not found when the request does not exist", async () => {
-		getSessionRequestMock.mockResolvedValue(null);
-
-		await expect(
-			sessionRequestService.cancelSessionRequest(
-				sessionId,
-				requestId,
-				requesterId,
-			),
-		).rejects.toMatchObject({
-			name: "NotFoundError",
-			statusCode: 404,
-			message: "Session request not found.",
-		});
-	});
-
-	it("prevents another user from cancelling the request", async () => {
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-
-		await expect(
-			sessionRequestService.cancelSessionRequest(
-				sessionId,
-				requestId,
-				otherUserId,
-			),
-		).rejects.toMatchObject({
-			name: "ForbiddenError",
-			statusCode: 403,
-			message: "Only the requester can cancel this request.",
-		});
-		expect(cancelPendingSessionRequestMock).not.toHaveBeenCalled();
-		expect(cancelApprovedBookingMock).not.toHaveBeenCalled();
-	});
-
-	it("cancels a pending request", async () => {
-		const cancelledRequest = {
-			...pendingRequest,
-			status: "cancelled" as const,
-			updatedAt: new Date("2026-01-04T00:00:00.000Z"),
-		};
-
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		cancelPendingSessionRequestMock.mockResolvedValue(cancelledRequest);
-
-		const result = await sessionRequestService.cancelSessionRequest(
-			sessionId,
-			requestId,
-			requesterId,
-		);
-
-		expect(result).toMatchObject({
-			requestId,
-			status: "cancelled",
-			updatedAt: "2026-01-04T00:00:00.000Z",
-		});
-		expect(cancelPendingSessionRequestMock).toHaveBeenCalledWith(
-			sessionId,
-			requestId,
-			requesterId,
-		);
-		expect(cancelApprovedBookingMock).not.toHaveBeenCalled();
-	});
-
-	it("detects when a pending request changes before cancellation", async () => {
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		cancelPendingSessionRequestMock.mockResolvedValue(null);
-
-		await expect(
-			sessionRequestService.cancelSessionRequest(
-				sessionId,
-				requestId,
-				requesterId,
-			),
-		).rejects.toMatchObject({
-			name: "ConflictError",
-			statusCode: 409,
-			message: "Request could not be cancelled because its state changed.",
-		});
-	});
-
-	it.each(["declined", "cancelled"] as const)(
-		"prevents cancelling a %s request",
-		async (status) => {
-			getSessionRequestMock.mockResolvedValue({
-				...pendingRequest,
-				status,
-			});
-
-			await expect(
-				sessionRequestService.cancelSessionRequest(
-					sessionId,
-					requestId,
-					requesterId,
-				),
-			).rejects.toMatchObject({
-				name: "ConflictError",
-				statusCode: 409,
-				message: "Only pending or approved requests can be cancelled.",
-			});
-		},
-	);
-
-	it("cancels an approved booking", async () => {
-		const approvedRequest = {
-			...pendingRequest,
-			status: "approved" as const,
-		};
-		const cancelledRequest = {
-			...approvedRequest,
-			status: "cancelled" as const,
-			updatedAt: new Date("2026-01-04T00:00:00.000Z"),
-		};
-
-		getSessionRequestMock.mockResolvedValue(approvedRequest);
-		cancelApprovedBookingMock.mockResolvedValue({
-			outcome: "cancelled",
-			request: cancelledRequest,
-		});
-
-		const result = await sessionRequestService.cancelSessionRequest(
-			sessionId,
-			requestId,
-			requesterId,
-		);
-
-		expect(result).toMatchObject({
-			requestId,
-			status: "cancelled",
-		});
-		expect(cancelApprovedBookingMock).toHaveBeenCalledWith(
-			sessionId,
-			requestId,
-			requesterId,
-		);
-	});
-
-	it.each([
-		["session_not_found", "NotFoundError", 404, "Session not found."],
-		["request_not_found", "NotFoundError", 404, "Session request not found."],
-		[
-			"forbidden",
-			"ForbiddenError",
-			403,
-			"Only the requester can cancel this booking.",
-		],
-		[
-			"request_not_approved",
-			"ConflictError",
-			409,
-			"Request is no longer approved.",
-		],
-		[
-			"session_not_booked",
-			"ConflictError",
-			409,
-			"Session is no longer booked.",
-		],
-		[
-			"session_started",
-			"ConflictError",
-			409,
-			"Started sessions cannot be cancelled.",
-		],
-	] as const)(
-		"translates the approved-booking %s outcome",
-		async (outcome, errorName, statusCode, message) => {
-			getSessionRequestMock.mockResolvedValue({
-				...pendingRequest,
-				status: "approved",
-			});
-			cancelApprovedBookingMock.mockResolvedValue({ outcome });
-
-			await expect(
-				sessionRequestService.cancelSessionRequest(
-					sessionId,
-					requestId,
-					requesterId,
-				),
-			).rejects.toMatchObject({
-				name: errorName,
-				statusCode,
-				message,
-			});
-		},
-	);
-
-	it("rejects an unexpected approved-booking cancellation outcome", async () => {
-		getSessionRequestMock.mockResolvedValue({
-			...pendingRequest,
-			status: "approved",
-		});
-		cancelApprovedBookingMock.mockResolvedValue({
-			outcome: "unexpected",
-		} as never);
-
-		await expect(
-			sessionRequestService.cancelSessionRequest(
-				sessionId,
-				requestId,
-				requesterId,
-			),
-		).rejects.toThrow(
-			'Unhandled cancellation result: {"outcome":"unexpected"}',
-		);
 	});
 });
