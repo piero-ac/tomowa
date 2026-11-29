@@ -49,7 +49,7 @@ Supabase users are not accepted.
 | Request a session            | Any authenticated user except its owner |
 | Cancel a pending request     | Requester only                          |
 | Approve or decline a request | Session owner only                      |
-| Cancel an approved booking   | Session owner or approved requester     |
+| Cancel an approved booking   | Approved requester only                 |
 | View a meeting link          | Session owner or approved requester     |
 | View or edit a profile       | As specified by the profile endpoint    |
 
@@ -267,9 +267,10 @@ Decline a pending request. Session owner only.
 Cancel a request or approved booking.
 
 - A requester may cancel their own pending request.
-- The approved requester or session owner may cancel an approved booking.
-- Cancelling an approved booking returns a future session to `open` unless the
-  owner cancels the entire session.
+- The approved requester may cancel an approved booking before the session
+  starts; the session returns to `open`.
+- The session owner cannot cancel a booking through this endpoint. To end a
+  booking, the owner cancels the whole session with `DELETE /sessions/:sessionId`.
 
 ### `GET /me/profile`
 

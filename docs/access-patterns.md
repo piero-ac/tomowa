@@ -264,12 +264,13 @@ This operation is transactional.
 
 Rules:
 
-- Caller is the session owner or approved requester.
+- Caller is the approved requester.
 - Request is currently `approved`.
-- If the owner cancels the whole session, mark both the session and approved
-  request `cancelled`.
 - If the requester cancels before the start time, mark the request `cancelled`
   and return the session to `open`.
+- The owner cannot cancel only the booking. To end it, the owner cancels the
+  whole session (pattern 6), which marks both the session and the approved
+  request `cancelled`.
 - Requests declined during the original approval remain declined. New requests
   may be submitted after the session reopens.
 
