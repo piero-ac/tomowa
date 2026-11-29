@@ -2,4 +2,5 @@
 // (ADR-0004). This file is its single public entry point. Locking, rule checks
 // and index-violation translation are private to the module.
 export { approve, type ApproveInput } from "./approve.js";
+export { cancelSession, type CancelSessionInput } from "./cancel-session.js";
 export { request, type RequestInput } from "./request.js";
