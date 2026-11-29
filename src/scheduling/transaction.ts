@@ -1,0 +1,81 @@
+import { and, eq } from "drizzle-orm";
+
+import { db } from "../db/index.js";
+import {
+	sessionRequests,
+	sessions,
+	type SelectSession,
+	type SelectSessionRequest,
+} from "../db/schema.js";
+import { NotFoundError } from "../errors/index.js";
+import { translateIndexViolation } from "./index-violations.js";
+import { schedulingMessages } from "./messages.js";
+
+export type SchedulingTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
+
+declare const locked: unique symbol;
+
+/**
+ * A Session row locked `FOR UPDATE` in the current transaction. Only
+ * `lockSession` produces one and `lockSessionRequest` requires one, so the
+ * lock order is always Session first, then Session Request.
+ */
+export type LockedSession = SelectSession & { readonly [locked]: true };
+
+/**
+ * Runs one Scheduling verb in one transaction and translates partial-unique
+ * index violations into `409 Conflict` after the rollback.
+ */
+export async function inSchedulingTransaction<T>(
+	work: (tx: SchedulingTx) => Promise<T>,
+): Promise<T> {
+	try {
+		return await db.transaction(work);
+	} catch (error) {
+		throw translateIndexViolation(error);
+	}
+}
+
+/** Locks the Session row, or throws 404. */
+export async function lockSession(
+	tx: SchedulingTx,
+	sessionId: string,
+): Promise<LockedSession> {
+	const [session] = await tx
+		.select()
+		.from(sessions)
+		.where(eq(sessions.id, sessionId))
+		.limit(1)
+		.for("update");
+
+	if (!session) {
+		throw new NotFoundError(schedulingMessages.sessionNotFound);
+	}
+
+	return session as LockedSession;
+}
+
+/** Locks a Session Request on an already-locked Session, or throws 404. */
+export async function lockSessionRequest(
+	tx: SchedulingTx,
+	session: LockedSession,
+	requestId: string,
+): Promise<SelectSessionRequest> {
+	const [request] = await tx
+		.select()
+		.from(sessionRequests)
+		.where(
+			and(
+				eq(sessionRequests.id, requestId),
+				eq(sessionRequests.sessionId, session.id),
+			),
+		)
+		.limit(1)
+		.for("update");
+
+	if (!request) {
+		throw new NotFoundError(schedulingMessages.sessionRequestNotFound);
+	}
+
+	return request;
+}

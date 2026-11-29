@@ -31,12 +31,14 @@ Client / Swagger UI
         v
 Express REST API
         |
-        v
-Service layer
-        |
-        v
-Repository layer
-        |
+        +--------------------------+
+        v                          v
+Service layer              Scheduling module (Session and
+        |                  Session Request writes)
+        v                          |
+Repository layer                   |
+        |                          |
+        +--------------------------+
         v
 Drizzle ORM
         |
@@ -45,6 +47,10 @@ Supabase PostgreSQL
 
 Supabase Auth -> JWT verification -> Express authorization
 ```
+
+Every write that changes a Session's or Session Request's state goes through
+the Scheduling module (`src/scheduling/`, see ADR-0004). Services and
+repositories handle reads, listings, and profile writes.
 
 The client does not access application tables directly. Express owns the
 business rules, authorization, and application database access.

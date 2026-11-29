@@ -27,12 +27,12 @@ There is no `session_attendees` table in the MVP. The approved
 | `GET /sessions`                                         | List upcoming open sessions                  |
 | `GET /sessions/:sessionId`                              | Get one session with viewer-aware fields     |
 | `PATCH /sessions/:sessionId`                            | Update an owned active session               |
-| `DELETE /sessions/:sessionId`                           | Delete or cancel an owned session            |
+| `DELETE /sessions/:sessionId`                           | Cancel Session on an owned session           |
 | `GET /sessions/:sessionId/requests`                     | List requests for an owned session           |
 | `POST /sessions/:sessionId/requests`                    | Request an open session                      |
 | `POST /sessions/:sessionId/requests/:requestId/approve` | Approve one request atomically               |
 | `POST /sessions/:sessionId/requests/:requestId/decline` | Decline one pending request                  |
-| `POST /sessions/:sessionId/requests/:requestId/cancel`  | Cancel a request or booking                  |
+| `POST /sessions/:sessionId/requests/:requestId/cancel`  | Cancel Request or Cancel Booking             |
 | `GET /me/profile`                                       | Get current user's profile                   |
 | `PATCH /me/profile`                                     | Update current user's profile                |
 | `GET /me/sessions-created`                              | List sessions owned by current user          |
@@ -151,21 +151,27 @@ session fields and updated_at
 
 Rules:
 
+- Runs in one transaction that locks the session row (`FOR UPDATE`) before
+  checking any rule, so an approval cannot land between the check and the
+  write.
 - Caller must be the owner.
-- Repository update is constrained by both `id` and `owner_id`.
 - A booked session's `starts_at` cannot be changed.
+- A new `starts_at` must be in the future.
 - Cancelled and completed sessions cannot be changed.
+- The owner cannot have two Active Sessions at the same `starts_at`.
 - Status transitions do not use this generic update path.
 
-## 6. Delete or cancel session
+## 6. Cancel Session
 
 Rules:
 
+- Runs in one transaction that locks the session row.
 - Caller must be the owner.
-- Session must not have started.
-- An open session with no request history is hard-deleted.
-- A session with request history becomes `cancelled` instead of being deleted.
-- Cancelling a session cancels pending or approved requests in the same
+- Session must not have started, and must not already be cancelled or
+  completed.
+- An open session that never received a request is removed entirely.
+- Any other session becomes `cancelled` instead of being removed.
+- Cancel Session cancels every pending or approved request in the same
   transaction.
 
 Retaining session and request rows preserves meaningful history.
@@ -204,7 +210,8 @@ one pending session_requests row
 
 Rules:
 
-- Session exists, is `open`, and starts in the future.
+- Runs in one transaction that locks the session row.
+- Session exists, is `open`, and has not started.
 - Requester is not the session owner.
 - Requester has no existing active request for that session.
 - Several different users may have pending requests for the same session.
@@ -227,9 +234,11 @@ Transaction:
 ```text
 BEGIN
 
+Lock the session row
 Verify caller owns the session
-Verify session is open and in the future
-Verify selected request belongs to the session and is pending
+Lock the selected request and verify it belongs to the session
+Verify session is open and has not started
+Verify selected request is pending
 Set selected request to approved and responded_at = now()
 Set every other pending request for the session to declined
 Set session status to booked and refresh updated_at
@@ -242,35 +251,47 @@ concurrent uniqueness failure becomes `409 Conflict`.
 
 ## 10. Decline request
 
+This operation runs in one transaction that locks the session row, then the
+request row.
+
 Rules:
 
 - Caller owns the associated session.
+- Request belongs to the session.
+- Session is `open` and has not started.
 - Request is currently `pending`.
 - Change status to `declined` and set `responded_at`.
 - Session remains `open`.
 
-## 11. Cancel pending request
+## 11. Cancel Request
+
+This operation runs in one transaction that locks the session row, then the
+request row. The cancel endpoint chooses Cancel Request or Cancel Booking from
+the request's locked status: pending runs this pattern, approved runs pattern
+12, and any other status is a `409 Conflict`.
 
 Rules:
 
 - Caller is the requester.
+- Session has not started.
 - Request is currently `pending`.
 - Change status to `cancelled`.
 - Retain the row for history.
 
-## 12. Cancel approved booking
+## 12. Cancel Booking
 
-This operation is transactional.
+This operation runs in one transaction that locks the session row, then the
+request row.
 
 Rules:
 
-- Caller is the approved requester.
-- Request is currently `approved`.
-- If the requester cancels before the start time, mark the request `cancelled`
-  and return the session to `open`.
-- The owner cannot cancel only the booking. To end it, the owner cancels the
-  whole session (pattern 6), which marks both the session and the approved
-  request `cancelled`.
+- Caller is the Partner.
+- Request is currently `approved` and the session is `booked`.
+- Session has not started.
+- Mark the request `cancelled` and Reopen the session (return it to `open`).
+- The owner cannot Cancel Booking. To end it, the owner uses Cancel Session
+  (pattern 6), which marks both the session and the approved request
+  `cancelled`.
 - Requests declined during the original approval remain declined. New requests
   may be submitted after the session reopens.
 
@@ -341,7 +362,7 @@ AND session_requests.status = approved
 ```
 
 This response includes the meeting link because every returned item belongs to
-the session owner or approved requester.
+the session owner or the Partner.
 
 Ordering:
 
@@ -385,7 +406,7 @@ Included:
 - One-to-one session availability
 - Multiple pending requests
 - Owner approval or decline
-- Exactly one approved requester
+- Exactly one Partner per session
 - Cancellation with retained history
 - Owner and requester session views
 - Meeting-link privacy

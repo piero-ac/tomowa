@@ -6,9 +6,12 @@ import {
 } from "../validation/session.schema.js";
 import { z } from "zod";
 import * as sessionService from "../services/sessions.service.js";
+import * as scheduling from "../scheduling/index.js";
+import { toSessionDto } from "../mappers/session.mapper.js";
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
 import { decodeCursor } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
+import type { CreateSessionResponseDto } from "../types/session.js";
 
 export async function getSessions(req: Request, res: Response) {
 	const result = paginationQuerySchema.safeParse(req.query);
@@ -68,12 +71,13 @@ export async function createSession(req: Request, res: Response) {
 		);
 	}
 
-	const createdSession = await sessionService.createSession({
+	const sessionId = await scheduling.publish({
 		...result.data,
 		ownerId: req.user.id,
 	});
+	const response: CreateSessionResponseDto = { sessionId };
 
-	res.status(201).json(createdSession);
+	res.status(201).json(response);
 }
 
 export async function updateSession(req: Request, res: Response) {
@@ -97,13 +101,13 @@ export async function updateSession(req: Request, res: Response) {
 		throw new BadRequestError("Validation failed.", errors);
 	}
 
-	const updatedSession = await sessionService.updateSession(
-		paramsResult.data.sessionId,
-		req.user.id,
-		bodyResult.data,
-	);
+	const updatedSession = await scheduling.update({
+		ownerId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+		changes: bodyResult.data,
+	});
 
-	res.status(200).json(updatedSession);
+	res.status(200).json(toSessionDto(updatedSession, true));
 }
 
 export async function deleteSession(req: Request, res: Response) {
@@ -120,7 +124,10 @@ export async function deleteSession(req: Request, res: Response) {
 		);
 	}
 
-	await sessionService.deleteSession(paramsResult.data.sessionId, req.user.id);
+	await scheduling.cancelSession({
+		ownerId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+	});
 
 	res.status(204).send();
 }

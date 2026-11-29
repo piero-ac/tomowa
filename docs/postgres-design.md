@@ -205,7 +205,7 @@ sessions
 ## Constraints
 
 PostgreSQL protects structural integrity even if a future code path bypasses a
-service-layer check.
+Scheduling rule check (ADR-0003, ADR-0004).
 
 Required constraints:
 
@@ -223,7 +223,7 @@ session_requests.session_id FOREIGN KEY → sessions.id ON DELETE CASCADE
 session_requests.requester_id FOREIGN KEY → profiles.id ON DELETE RESTRICT
 ```
 
-### Exactly one approved requester
+### Exactly one Partner per session
 
 Use a partial unique index:
 
@@ -249,7 +249,7 @@ Declined or cancelled history does not prevent a future request if the session
 becomes open again.
 
 The rule that an owner cannot request their own session depends on another
-table's value and belongs in the transactional service logic.
+table's value and belongs in the transactional Scheduling logic.
 
 ### Duplicate active session start times
 
@@ -318,8 +318,9 @@ BEGIN
 
 Lock session row
 Verify caller is owner
-Verify session status is open and starts in the future
-Lock and verify selected pending request
+Lock selected request and verify it belongs to the session
+Verify session status is open and it has not started
+Verify selected request is pending
 Approve selected request and set responded_at
 Decline all other pending requests and set responded_at
 Set session status to booked
@@ -329,15 +330,29 @@ COMMIT
 ```
 
 The partial unique index prevents two approved rows even under concurrency. A
-uniqueness conflict maps to an application `409 Conflict`.
+uniqueness conflict maps to an application `409 Conflict`; the mapping from
+index name to domain message lives only in the Scheduling module.
+
+## Lock order
+
+Every Scheduling write (publish, update, request, approve, Decline, Cancel
+Request, Cancel Booking, Cancel Session) runs in one transaction. Every write
+on an existing session locks the session row first (`FOR UPDATE`), then the
+session request row if there is one. The order never changes, which rules out
+deadlocks between writes.
 
 ## Cancellation transactions
 
-### Requester cancels a pending request
+All three end in the same `cancelled` status (ADR-0003). Each is refused once
+the session has started.
 
-Update only that request to `cancelled` after checking ownership and state.
+### Cancel Request
 
-### Approved requester cancels
+In one transaction, after locking the session and then the request and
+checking the requester and that the request is pending, update only that
+request to `cancelled`.
+
+### Cancel Booking
 
 In one transaction:
 
@@ -348,9 +363,10 @@ booked future session → open
 
 Previously declined requests remain historical. New requests may be created.
 
-### Owner cancels the session
+### Cancel Session
 
-In one transaction:
+In one transaction (an open session that never received a request is removed
+instead):
 
 ```text
 session → cancelled
@@ -439,26 +455,32 @@ Do not use manual hosted-dashboard edits as schema history. Do not alternate
 between Drizzle Kit and Supabase CLI migration runners without an explicit
 integration design; they maintain different migration histories.
 
-## Repository and service responsibilities
+## Module responsibilities
 
 ```text
-Route
-    ↓
-Controller
-    ↓
-Service
-    ↓
-Repository
+Reads:                     Writes that change Session or Session Request state:
+
+Route                      Route
+    ↓                          ↓
+Controller                 Controller
+    ↓                          ↓
+Service                    Scheduling
+    ↓                          ↓
+Repository                 Drizzle/PostgreSQL
     ↓
 Drizzle/PostgreSQL
 ```
 
-Repositories own queries, joins, row locking, and transactions. They do not
-depend on Express request or response objects.
+Services and repositories own reads and listings: queries, joins, and
+pagination. They do not depend on Express request or response objects.
 
-Services own state-transition rules and authorization decisions. Sensitive
-mutations should also constrain SQL by the authenticated user ID where
-practical.
+The Scheduling module (`src/scheduling/`, ADR-0004) owns every write that
+changes a Session's or Session Request's state. It talks to the database
+directly. It owns the transactions, row locking, state-transition rules,
+authorization decisions, and the translation of partial-unique-index
+violations into `409 Conflict`. It returns rows; controllers map them to DTOs.
+
+Profile writes still go through the profile service and repository.
 
 ## Final design summary
 
@@ -470,4 +492,4 @@ practical.
 - Multiple users may request a session, but only one request may be approved.
 - Transactions and partial unique indexes protect approval concurrency.
 - Request history is retained.
-- Meeting links are visible only to the owner and approved requester.
+- Meeting links are visible only to the owner and the Partner.
