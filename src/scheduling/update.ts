@@ -1,0 +1,56 @@
+import { eq } from "drizzle-orm";
+
+import { sessions, type SelectSession } from "../db/schema.js";
+import { ConflictError, ForbiddenError } from "../errors/index.js";
+import type { UpdateSessionInput } from "../types/session.js";
+import { assertStartsInFuture } from "./start-time.js";
+import { inSchedulingTransaction, lockSession } from "./transaction.js";
+
+export interface UpdateInput {
+	ownerId: string;
+	sessionId: string;
+	changes: UpdateSessionInput;
+}
+
+/**
+ * The Owner updates a Session's details. The Session is locked before its
+ * rules are checked, so an approval can't land between the check and the
+ * write and leave a booked Session at a new start time.
+ */
+export function update(input: UpdateInput): Promise<SelectSession> {
+	return inSchedulingTransaction(async (tx) => {
+		const session = await lockSession(tx, input.sessionId);
+
+		if (session.ownerId !== input.ownerId) {
+			throw new ForbiddenError("Only the session owner can update it.");
+		}
+
+		if (session.status === "cancelled" || session.status === "completed") {
+			throw new ConflictError(
+				"Cancelled or completed sessions cannot be updated.",
+			);
+		}
+
+		if (input.changes.startsAt !== undefined) {
+			if (session.status === "booked") {
+				throw new ConflictError(
+					"A booked session's start time cannot be changed.",
+				);
+			}
+
+			assertStartsInFuture(input.changes.startsAt);
+		}
+
+		const [updatedSession] = await tx
+			.update(sessions)
+			.set({ ...input.changes, updatedAt: new Date() })
+			.where(eq(sessions.id, session.id))
+			.returning();
+
+		if (!updatedSession) {
+			throw new Error("Updated session was not returned.");
+		}
+
+		return updatedSession;
+	});
+}

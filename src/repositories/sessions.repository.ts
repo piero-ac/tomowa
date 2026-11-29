@@ -7,11 +7,6 @@ import {
 	type SelectProfile,
 	type SelectSession,
 } from "../db/schema.js";
-import type {
-	CreateSessionInput,
-	CreateSessionResponseDto,
-	UpdateSessionInput,
-} from "../types/session.js";
 import type { PaginationInput } from "../types/pagination.js";
 
 export type DeleteOrCancelSessionResult =
@@ -184,44 +179,6 @@ export async function getSessionWithOwnerById(
 		.limit(1);
 
 	return result ?? null;
-}
-
-export async function createSession(
-	input: CreateSessionInput,
-): Promise<CreateSessionResponseDto | null> {
-	const [createdSession] = await db
-		.insert(sessions)
-		.values({
-			ownerId: input.ownerId,
-			title: input.title,
-			targetLanguage: input.targetLanguage,
-			helpLanguage: input.helpLanguage,
-			startsAt: input.startsAt,
-			durationMinutes: input.durationMinutes,
-			meetingLink: input.meetingLink,
-			imageKey: input.imageKey ?? null,
-			description: input.description,
-		})
-		.returning({ sessionId: sessions.id });
-
-	return createdSession ?? null;
-}
-
-export async function updateSession(
-	sessionId: string,
-	ownerId: string,
-	input: UpdateSessionInput,
-): Promise<SelectSession | null> {
-	const [updatedSession] = await db
-		.update(sessions)
-		.set({
-			...input,
-			updatedAt: new Date(),
-		})
-		.where(and(eq(sessions.id, sessionId), eq(sessions.ownerId, ownerId)))
-		.returning();
-
-	return updatedSession ?? null;
 }
 
 export async function isApprovedRequester(
