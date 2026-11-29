@@ -3,4 +3,5 @@
 // and index-violation translation are private to the module.
 export { approve, type ApproveInput } from "./approve.js";
 export { cancelSession, type CancelSessionInput } from "./cancel-session.js";
+export { decline, type DeclineInput } from "./decline.js";
 export { request, type RequestInput } from "./request.js";

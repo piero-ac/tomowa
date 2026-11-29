@@ -91,31 +91,6 @@ export async function getUserSessionRequests(
 		.limit(input.limit + 1);
 }
 
-export async function declineSessionRequest(
-	sessionId: string,
-	requestId: string,
-): Promise<SelectSessionRequest | null> {
-	const now = new Date();
-
-	const [declinedRequest] = await db
-		.update(sessionRequests)
-		.set({
-			status: "declined",
-			respondedAt: now,
-			updatedAt: now,
-		})
-		.where(
-			and(
-				eq(sessionRequests.id, requestId),
-				eq(sessionRequests.sessionId, sessionId),
-				eq(sessionRequests.status, "pending"),
-			),
-		)
-		.returning();
-
-	return declinedRequest ?? null;
-}
-
 export async function cancelPendingSessionRequest(
 	sessionId: string,
 	requestId: string,
