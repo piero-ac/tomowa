@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { sessions, type SelectSession } from "../db/schema.js";
 import { ConflictError, ForbiddenError } from "../errors/index.js";
 import type { UpdateSessionInput } from "../types/session.js";
-import { assertStartsInFuture } from "./start-time.js";
+import { assertSessionActive, assertStartsInFuture } from "./rules.js";
 import { inSchedulingTransaction, lockSession } from "./transaction.js";
 
 export interface UpdateInput {
@@ -25,11 +25,7 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			throw new ForbiddenError("Only the session owner can update it.");
 		}
 
-		if (session.status === "cancelled" || session.status === "completed") {
-			throw new ConflictError(
-				"Cancelled or completed sessions cannot be updated.",
-			);
-		}
+		assertSessionActive(session, "updated");
 
 		if (input.changes.startsAt !== undefined) {
 			if (session.status === "booked") {

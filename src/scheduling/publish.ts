@@ -1,17 +1,12 @@
 import { sessions } from "../db/schema.js";
-import type {
-	CreateSessionInput,
-	CreateSessionResponseDto,
-} from "../types/session.js";
-import { assertStartsInFuture } from "./start-time.js";
+import type { CreateSessionInput } from "../types/session.js";
+import { assertStartsInFuture } from "./rules.js";
 import { inSchedulingTransaction } from "./transaction.js";
 
 export type PublishInput = CreateSessionInput;
 
 /** An Owner publishes a new open Session. Returns the new Session's id. */
-export function publish(
-	input: PublishInput,
-): Promise<CreateSessionResponseDto> {
+export function publish(input: PublishInput): Promise<string> {
 	return inSchedulingTransaction(async (tx) => {
 		assertStartsInFuture(input.startsAt);
 
@@ -28,12 +23,12 @@ export function publish(
 				imageKey: input.imageKey ?? null,
 				description: input.description,
 			})
-			.returning({ sessionId: sessions.id });
+			.returning({ id: sessions.id });
 
 		if (!createdSession) {
 			throw new Error("Session could not be created.");
 		}
 
-		return createdSession;
+		return createdSession.id;
 	});
 }

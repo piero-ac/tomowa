@@ -148,3 +148,44 @@ describe("Decline", () => {
 		});
 	});
 });
+
+describe("approve and Decline with an unknown Session Request id", () => {
+	const unknownRequestId = "00000000-0000-4000-8000-000000000000";
+
+	function respond(verb: string, sessionId: string, requestId: string) {
+		return request(app)
+			.post(`/api/sessions/${sessionId}/requests/${requestId}/${verb}`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+	}
+
+	it.each(["approve", "decline"])(
+		"%s gives 404 on a booked Session",
+		async (verb) => {
+			const { sessionId, requestId } = await sessionWithPendingRequest();
+
+			expect((await respond("approve", sessionId, requestId)).status).toBe(200);
+
+			const response = await respond(verb, sessionId, unknownRequestId);
+
+			expect(response.status).toBe(404);
+			expect(response.body).toEqual({ message: "Session request not found." });
+		},
+	);
+
+	it.each(["approve", "decline"])(
+		"%s gives 404 on a started Session",
+		async (verb) => {
+			const { sessionId } = await sessionWithPendingRequest();
+
+			await db
+				.update(sessions)
+				.set({ startsAt: new Date(Date.now() - 60_000) })
+				.where(eq(sessions.id, sessionId));
+
+			const response = await respond(verb, sessionId, unknownRequestId);
+
+			expect(response.status).toBe(404);
+			expect(response.body).toEqual({ message: "Session request not found." });
+		},
+	);
+});

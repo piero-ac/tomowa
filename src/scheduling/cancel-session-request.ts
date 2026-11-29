@@ -1,18 +1,14 @@
 import type { SelectSessionRequest } from "../db/schema.js";
-import { ConflictError, ForbiddenError } from "../errors/index.js";
+import { ConflictError } from "../errors/index.js";
 import { cancelLockedBooking } from "./cancel-booking.js";
 import { cancelLockedRequest } from "./cancel-request.js";
 import {
-	inSchedulingTransaction,
-	lockSession,
-	lockSessionRequest,
-} from "./transaction.js";
+	lockRequestToCancel,
+	type CancelInput,
+} from "./lock-request-to-cancel.js";
+import { inSchedulingTransaction } from "./transaction.js";
 
-export interface CancelSessionRequestInput {
-	requesterId: string;
-	sessionId: string;
-	requestId: string;
-}
+export type CancelSessionRequestInput = CancelInput;
 
 /**
  * Entry point for the cancel endpoint. Decides from the locked request's
@@ -23,33 +19,14 @@ export function cancelSessionRequest(
 	input: CancelSessionRequestInput,
 ): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
-		const session = await lockSession(tx, input.sessionId);
-		const lockedRequest = await lockSessionRequest(
-			tx,
-			session,
-			input.requestId,
-		);
+		const { session, request } = await lockRequestToCancel(tx, input);
 
-		if (lockedRequest.requesterId !== input.requesterId) {
-			throw new ForbiddenError("Only the requester can cancel this request.");
-		}
-
-		switch (lockedRequest.status) {
+		switch (request.status) {
 			case "pending":
-				return cancelLockedRequest(
-					tx,
-					session,
-					lockedRequest,
-					input.requesterId,
-				);
+				return cancelLockedRequest(tx, session, request);
 
 			case "approved":
-				return cancelLockedBooking(
-					tx,
-					session,
-					lockedRequest,
-					input.requesterId,
-				);
+				return cancelLockedBooking(tx, session, request);
 
 			default:
 				throw new ConflictError(

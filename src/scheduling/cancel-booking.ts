@@ -5,21 +5,18 @@ import {
 	sessions,
 	type SelectSessionRequest,
 } from "../db/schema.js";
-import { ConflictError, ForbiddenError } from "../errors/index.js";
-import { assertSessionNotStarted } from "./rules.js";
+import {
+	lockRequestToCancel,
+	type CancelInput,
+} from "./lock-request-to-cancel.js";
+import { assertBooked, assertSessionNotStarted } from "./rules.js";
 import {
 	inSchedulingTransaction,
-	lockSession,
-	lockSessionRequest,
 	type LockedSession,
 	type SchedulingTx,
 } from "./transaction.js";
 
-export interface CancelBookingInput {
-	requesterId: string;
-	sessionId: string;
-	requestId: string;
-}
+export type CancelBookingInput = CancelInput;
 
 /**
  * The Partner ends a Booking before it starts: the approved request is
@@ -30,37 +27,20 @@ export function cancelBooking(
 	input: CancelBookingInput,
 ): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
-		const session = await lockSession(tx, input.sessionId);
-		const approvedRequest = await lockSessionRequest(
-			tx,
-			session,
-			input.requestId,
-		);
+		const { session, request } = await lockRequestToCancel(tx, input);
 
-		return cancelLockedBooking(tx, session, approvedRequest, input.requesterId);
+		return cancelLockedBooking(tx, session, request);
 	});
 }
 
-/** Cancel Booking on rows the caller has already locked. */
+/** Cancel Booking on rows already locked and checked by `lockRequestToCancel`. */
 export async function cancelLockedBooking(
 	tx: SchedulingTx,
 	session: LockedSession,
 	approvedRequest: SelectSessionRequest,
-	requesterId: string,
 ): Promise<SelectSessionRequest> {
-	if (approvedRequest.requesterId !== requesterId) {
-		throw new ForbiddenError("Only the requester can cancel this booking.");
-	}
-
 	assertSessionNotStarted(session);
-
-	if (approvedRequest.status !== "approved") {
-		throw new ConflictError("Request is no longer approved.");
-	}
-
-	if (session.status !== "booked") {
-		throw new ConflictError("Session is no longer booked.");
-	}
+	assertBooked(session, approvedRequest);
 
 	const now = new Date();
 

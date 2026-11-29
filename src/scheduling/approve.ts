@@ -35,14 +35,13 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 			throw new ForbiddenError("Only the session owner can approve requests.");
 		}
 
-		assertSessionOpenAndNotStarted(session);
-
 		const pendingRequest = await lockSessionRequest(
 			tx,
 			session,
 			input.requestId,
 		);
 
+		assertSessionOpenAndNotStarted(session);
 		assertRequestPending(pendingRequest, "approved");
 
 		const now = new Date();

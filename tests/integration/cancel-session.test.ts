@@ -139,7 +139,7 @@ describe("Cancel Session", () => {
 
 		expect(response.status).toBe(409);
 		expect(response.body).toEqual({
-			message: "Completed or cancelled sessions cannot be cancelled.",
+			message: "Cancelled or completed sessions cannot be cancelled.",
 		});
 	});
 
@@ -155,7 +155,7 @@ describe("Cancel Session", () => {
 
 		expect(response.status).toBe(409);
 		expect(response.body).toEqual({
-			message: "Completed or cancelled sessions cannot be cancelled.",
+			message: "Cancelled or completed sessions cannot be cancelled.",
 		});
 		expect((await storedStatuses(sessionId)).sessionStatus).toBe("completed");
 	});

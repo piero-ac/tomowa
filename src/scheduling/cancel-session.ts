@@ -1,8 +1,8 @@
 import { and, eq, inArray } from "drizzle-orm";
 
 import { sessionRequests, sessions } from "../db/schema.js";
-import { ConflictError, ForbiddenError } from "../errors/index.js";
-import { assertSessionNotStarted } from "./rules.js";
+import { ForbiddenError } from "../errors/index.js";
+import { assertSessionActive, assertSessionNotStarted } from "./rules.js";
 import { inSchedulingTransaction, lockSession } from "./transaction.js";
 
 export interface CancelSessionInput {
@@ -21,16 +21,11 @@ export function cancelSession(input: CancelSessionInput): Promise<void> {
 
 		if (session.ownerId !== input.ownerId) {
 			throw new ForbiddenError(
-				"Only the session owner can delete or cancel it.",
+				"Only the session owner can cancel this session.",
 			);
 		}
 
-		if (session.status === "cancelled" || session.status === "completed") {
-			throw new ConflictError(
-				"Completed or cancelled sessions cannot be cancelled.",
-			);
-		}
-
+		assertSessionActive(session, "cancelled");
 		assertSessionNotStarted(session);
 
 		const [anyRequest] = await tx

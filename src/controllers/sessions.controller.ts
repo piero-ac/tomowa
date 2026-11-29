@@ -11,6 +11,7 @@ import { toSessionDto } from "../mappers/session.mapper.js";
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
 import { decodeCursor } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
+import type { CreateSessionResponseDto } from "../types/session.js";
 
 export async function getSessions(req: Request, res: Response) {
 	const result = paginationQuerySchema.safeParse(req.query);
@@ -70,12 +71,13 @@ export async function createSession(req: Request, res: Response) {
 		);
 	}
 
-	const createdSession = await scheduling.publish({
+	const sessionId = await scheduling.publish({
 		...result.data,
 		ownerId: req.user.id,
 	});
+	const response: CreateSessionResponseDto = { sessionId };
 
-	res.status(201).json(createdSession);
+	res.status(201).json(response);
 }
 
 export async function updateSession(req: Request, res: Response) {

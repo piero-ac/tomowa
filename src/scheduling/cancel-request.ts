@@ -1,21 +1,18 @@
 import { eq } from "drizzle-orm";
 
 import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
-import { ForbiddenError } from "../errors/index.js";
+import {
+	lockRequestToCancel,
+	type CancelInput,
+} from "./lock-request-to-cancel.js";
 import { assertRequestPending, assertSessionNotStarted } from "./rules.js";
 import {
 	inSchedulingTransaction,
-	lockSession,
-	lockSessionRequest,
 	type LockedSession,
 	type SchedulingTx,
 } from "./transaction.js";
 
-export interface CancelRequestInput {
-	requesterId: string;
-	sessionId: string;
-	requestId: string;
-}
+export type CancelRequestInput = CancelInput;
 
 /**
  * A Requester ends their own pending Session Request before the Session
@@ -25,28 +22,18 @@ export function cancelRequest(
 	input: CancelRequestInput,
 ): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
-		const session = await lockSession(tx, input.sessionId);
-		const pendingRequest = await lockSessionRequest(
-			tx,
-			session,
-			input.requestId,
-		);
+		const { session, request } = await lockRequestToCancel(tx, input);
 
-		return cancelLockedRequest(tx, session, pendingRequest, input.requesterId);
+		return cancelLockedRequest(tx, session, request);
 	});
 }
 
-/** Cancel Request on rows the caller has already locked. */
+/** Cancel Request on rows already locked and checked by `lockRequestToCancel`. */
 export async function cancelLockedRequest(
 	tx: SchedulingTx,
 	session: LockedSession,
 	pendingRequest: SelectSessionRequest,
-	requesterId: string,
 ): Promise<SelectSessionRequest> {
-	if (pendingRequest.requesterId !== requesterId) {
-		throw new ForbiddenError("Only the requester can cancel this request.");
-	}
-
 	assertSessionNotStarted(session);
 	assertRequestPending(pendingRequest, "cancelled");
 

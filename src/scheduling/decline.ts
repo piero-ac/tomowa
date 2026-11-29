@@ -30,14 +30,13 @@ export function decline(input: DeclineInput): Promise<SelectSessionRequest> {
 			throw new ForbiddenError("Only the session owner can decline requests.");
 		}
 
-		assertSessionOpenAndNotStarted(session);
-
 		const pendingRequest = await lockSessionRequest(
 			tx,
 			session,
 			input.requestId,
 		);
 
+		assertSessionOpenAndNotStarted(session);
 		assertRequestPending(pendingRequest, "declined");
 
 		const now = new Date();
