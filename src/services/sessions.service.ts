@@ -1,9 +1,5 @@
 import * as sessionRepository from "../repositories/sessions.repository.js";
-import {
-	ConflictError,
-	ForbiddenError,
-	NotFoundError,
-} from "../errors/index.js";
+import { NotFoundError } from "../errors/index.js";
 import {
 	toBookedSessionDto,
 	toOwnedSessionDto,
@@ -72,41 +68,4 @@ export async function getSessionById(sessionId: string, viewerId: string) {
 		(await sessionRepository.isApprovedRequester(sessionId, viewerId));
 
 	return toSessionWithOwnerDto(result, canViewMeetingLink);
-}
-
-export async function deleteSession(sessionId: string, ownerId: string) {
-	const result = await sessionRepository.deleteOrCancelSession(
-		sessionId,
-		ownerId,
-	);
-
-	switch (result.outcome) {
-		case "deleted":
-		case "cancelled":
-			return;
-
-		case "session_not_found":
-			throw new NotFoundError("Session not found.");
-
-		case "forbidden":
-			throw new ForbiddenError(
-				"Only the session owner can delete or cancel it.",
-			);
-
-		case "session_started":
-			throw new ConflictError("Started sessions cannot be cancelled.");
-
-		case "session_not_cancellable":
-			throw new ConflictError(
-				"Completed or cancelled sessions cannot be cancelled.",
-			);
-
-		default: {
-			const unhandledResult: never = result;
-
-			throw new Error(
-				`Unhandled session cancellation result: ${JSON.stringify(unhandledResult)}`,
-			);
-		}
-	}
 }
