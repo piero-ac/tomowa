@@ -181,8 +181,9 @@ paths:
       description: >
         Updates one or more session fields. Only the owner may update a
         session. Cancelled and completed sessions cannot be updated, and the
-        start time of a booked session cannot be changed. A supplied start time
-        must be in the future.
+        start time of a booked session cannot be changed, even when an approval
+        lands at the same moment. A supplied start time must be in the future,
+        and an owner cannot have two active sessions at the same start time.
       operationId: updateSession
       requestBody:
         required: true
@@ -215,16 +216,16 @@ paths:
     delete:
       tags:
         - Sessions
-      summary: Delete or cancel a session
+      summary: Cancel a session
       description: >
-        Only the owner may perform this action. An unused open session is
-        permanently deleted. A session with request history is marked
-        cancelled and its pending or approved requests are cancelled. Started,
-        completed, and already-cancelled sessions cannot be cancelled.
+        Cancel Session. Only the owner may perform this action. An open session
+        that never received a request is removed entirely. Any other session is
+        marked cancelled and its pending or approved requests are cancelled.
+        Started, completed, and already-cancelled sessions cannot be cancelled.
       operationId: deleteSession
       responses:
         "204":
-          description: The session was deleted or cancelled
+          description: The session was cancelled or removed
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -278,9 +279,9 @@ paths:
       summary: Request a session
       description: >
         Creates a pending request from the authenticated user. The session must
-        exist, be open, and start in the future. Owners cannot request their own
-        sessions, and a requester cannot have more than one pending or approved
-        request for the same session.
+        exist, be open, and not have started. Owners cannot request their own
+        sessions (403), and a requester cannot have more than one pending or
+        approved request for the same session (409).
       operationId: createSessionRequest
       requestBody:
         required: false
@@ -320,9 +321,10 @@ paths:
         - Session Requests
       summary: Approve a session request
       description: >
-        Approves a pending request for an open future session. Only the session
-        owner may approve it. Approval atomically books the session and declines
-        every other pending request for that session.
+        Approves a pending request for an open session that has not started.
+        Only the session owner may approve it. Approval atomically books the
+        session and declines every other pending request for that session. If
+        two approvals race, exactly one succeeds and the other returns 409.
       operationId: approveSessionRequest
       responses:
         "200":
@@ -354,8 +356,8 @@ paths:
         - Session Requests
       summary: Decline a session request
       description: >
-        Declines a pending request. Only the owner of the associated session may
-        perform this action.
+        Declines a pending request on an open session that has not started.
+        Only the owner of the associated session may perform this action.
       operationId: declineSessionRequest
       responses:
         "200":
@@ -387,10 +389,14 @@ paths:
         - Session Requests
       summary: Cancel a session request
       description: >
-        Cancels the authenticated requester's own pending or approved request.
-        Cancelling a pending request changes only that request. Cancelling an
-        approved future booking atomically reopens the session and removes the
-        requester's access to its meeting link.
+        Cancels the authenticated requester's own pending or approved request,
+        choosing the action from the request's current status. A pending
+        request runs Cancel Request, which changes only that request. An
+        approved request runs Cancel Booking, which atomically reopens the
+        session and removes the Partner's access to its meeting link; requests
+        declined when the booking was made stay declined. Both are refused once
+        the session has started, and declined or cancelled requests cannot be
+        cancelled.
       operationId: cancelSessionRequest
       responses:
         "200":
@@ -532,7 +538,7 @@ paths:
       summary: List my upcoming bookings
       description: >
         Returns future booked sessions where the authenticated user is either
-        the owner or approved requester. Sessions are ordered by start time and
+        the owner or the Partner. Sessions are ordered by start time and
         session ID from earliest to latest, and meeting links are included.
       operationId: listMyBookedSessions
       parameters:

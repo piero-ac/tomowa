@@ -45,12 +45,12 @@ Supabase users are not accepted.
 | Browse and view sessions     | Any authenticated user                  |
 | Create a session             | Any authenticated user                  |
 | Edit an active session       | Session owner only                      |
-| Delete or cancel a session   | Session owner only                      |
+| Cancel Session               | Session owner only                      |
 | Request a session            | Any authenticated user except its owner |
-| Cancel a pending request     | Requester only                          |
-| Approve or decline a request | Session owner only                      |
-| Cancel an approved booking   | Approved requester only                 |
-| View a meeting link          | Session owner or approved requester     |
+| Cancel Request (pending)     | Requester only                          |
+| Approve or Decline a request | Session owner only                      |
+| Cancel Booking (approved)    | Partner only                            |
+| View a meeting link          | Session owner or Partner                |
 | View or edit a profile       | As specified by the profile endpoint    |
 
 ## Models
@@ -129,9 +129,10 @@ completed (reserved; no automatic transition yet)
 - New sessions start as `open`.
 - Approving a request changes the session to `booked`.
 - A booked session's time cannot be edited.
-- An owner may cancel a session.
-- If an approved requester cancels the booking before it starts, that request
-  becomes `cancelled` and the session returns to `open`.
+- An owner may Cancel Session before it starts.
+- If the Partner cancels the Booking (Cancel Booking) before the session
+  starts, the approved request becomes `cancelled` and the session is Reopened
+  (returns to `open`).
 - The `completed` status is reserved in the schema, but the API does not
   currently transition sessions to it automatically.
 
@@ -149,7 +150,11 @@ pending ─────> approved
 - A user may not have more than one active request for the same session.
 - Exactly one request may be approved.
 - Approval automatically declines every other pending request.
-- Declined and cancelled requests are retained as history.
+- Approve and Decline are allowed only while the session is open and has not
+  started.
+- A requester may Cancel Request only before the session starts.
+- Declined and cancelled requests are retained as history. Requests declined
+  when a Booking was made stay declined if the session is later Reopened.
 
 ## Endpoints
 
@@ -205,25 +210,28 @@ The default browse view returns upcoming `open` sessions ordered by
 ### `GET /sessions/:sessionId`
 
 View one session. Include `meetingLink` only when the authenticated viewer is
-the owner or approved requester.
+the owner or the Partner.
 
 ### `PATCH /sessions/:sessionId`
 
 Update a session. Owner only.
 
 - Open and booked sessions may be edited by their owner.
-- `startsAt` cannot be changed after the session becomes `booked`.
+- `startsAt` cannot be changed after the session becomes `booked`, including
+  when an approval lands at the same moment as the update.
+- A new `startsAt` must be in the future.
+- An owner cannot have two Active Sessions at the same start time (`409`).
 - Cancelled and completed sessions cannot be edited.
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
 ### `DELETE /sessions/:sessionId`
 
-Delete or cancel a session. Owner only.
+Cancel Session. Owner only.
 
-An open session with no request history is hard-deleted. A session with request
-history is instead marked `cancelled`, and its pending or approved requests are
-cancelled in the same transaction. A session cannot be deleted or cancelled
-after it has started.
+An open session that never received a request is removed entirely. Any other
+session is instead marked `cancelled`, and its pending or approved requests are
+cancelled in the same transaction. A session cannot be cancelled after it has
+started, or once it is already cancelled or completed.
 
 ### `GET /sessions/:sessionId/requests`
 
@@ -245,9 +253,9 @@ Request:
 
 Rules:
 
-- Session must exist, be open, and be in the future.
-- Owner cannot request their own session.
-- Requester cannot already have an active request for the session.
+- Session must exist, be open, and not have started.
+- Owner cannot request their own session (`403`).
+- Requester cannot already have an active request for the session (`409`).
 
 Response: `201 Created`
 
@@ -255,22 +263,34 @@ Response: `201 Created`
 
 Approve a pending request. Session owner only.
 
+- The session must be open and not have started.
+- The request must belong to the session (`404` otherwise) and be pending.
+
 Approval is transactional: approve the selected request, mark the session
-`booked`, and decline all other pending requests atomically.
+`booked`, and decline all other pending requests atomically. If two approvals
+race, exactly one succeeds and the other gets `409`.
 
 ### `POST /sessions/:sessionId/requests/:requestId/decline`
 
 Decline a pending request. Session owner only.
 
+- The session must be open and not have started.
+- The request must belong to the session (`404` otherwise) and be pending.
+
 ### `POST /sessions/:sessionId/requests/:requestId/cancel`
 
-Cancel a request or approved booking.
+Cancel Request or Cancel Booking. Requester only. The API picks the action from
+the request's current status, so clients don't need to check it first:
 
-- A requester may cancel their own pending request.
-- The approved requester may cancel an approved booking before the session
-  starts; the session returns to `open`.
-- The session owner cannot cancel a booking through this endpoint. To end a
-  booking, the owner cancels the whole session with `DELETE /sessions/:sessionId`.
+- A pending request runs Cancel Request: only that request is cancelled and
+  the session is unaffected.
+- An approved request runs Cancel Booking: the request is cancelled and the
+  session is Reopened. Requests declined when the Booking was made stay
+  declined.
+- Either action is refused once the session has started (`409`).
+- A declined or already cancelled request cannot be cancelled (`409`).
+- The session owner cannot cancel a Booking through this endpoint. To end a
+  Booking, the owner uses Cancel Session (`DELETE /sessions/:sessionId`).
 
 ### `GET /me/profile`
 
@@ -294,7 +314,7 @@ and owner details.
 ### `GET /me/sessions-booked`
 
 List upcoming booked sessions in start-time order where the authenticated user
-is either the owner or the approved requester. These results include the
+is either the owner or the Partner. These results include the
 meeting link.
 
 ## Error responses
@@ -315,7 +335,9 @@ Missing, malformed, expired, anonymous, or otherwise invalid access token.
 
 ### `403 Forbidden`
 
-The user is authenticated but does not own or control the resource.
+The user is authenticated but does not own or control the resource, or is
+requesting their own session. The message says who is allowed to act, for
+example `"Only the session owner can decline requests."`.
 
 ### `404 Not Found`
 
@@ -326,11 +348,19 @@ caller.
 
 A valid request conflicts with current state. Examples include:
 
+- Acting on a session that has already started: `"Session has already started."`
+- Requesting, approving, or declining on a session that isn't open:
+  `"Session is not open."`
+- Approving, declining, or cancelling a request that isn't pending, for example
+  `"Only pending requests can be declined."`
 - Requesting a session twice
-- Requesting one's own session
 - Approving a request after another request was approved
+- Two Active Sessions with the same owner and start time
 - Editing the time of a booked session
-- Cancelling a request from an invalid state
+- Editing or cancelling a cancelled or completed session
+
+Every partial-unique-index violation is returned as `409` with a domain
+message, never as a raw database error.
 
 ### `500 Internal Server Error`
 
