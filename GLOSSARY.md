@@ -34,6 +34,10 @@ _Avoid_: Reservation, match, appointment
 A Session that is open or booked: one that has not been cancelled or completed. An Owner can have only one Active Session at a given start time.
 _Avoid_: Live session, current session
 
+**Decline**:
+An Owner turns down a pending Session Request on their open Session before it starts. Approving one Session Request Declines every other pending request on that Session.
+_Avoid_: Reject, deny
+
 **Active Session Request**:
 A Session Request that is pending or approved. A Requester can have only one Active Session Request per Session.
 _Avoid_: Open request, live request
@@ -47,7 +51,7 @@ _Avoid_: Relist, republish, unbook
 Never say "cancel" on its own; always name what is being cancelled.
 
 **Cancel Request**:
-A Requester ends their own pending Session Request. The Session is unaffected.
+A Requester ends their own pending Session Request before the Session starts. The Session is unaffected.
 _Avoid_: Withdraw, retract
 
 **Cancel Booking**:
