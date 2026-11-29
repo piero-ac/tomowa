@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, inArray, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, lt, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
 	profiles,
@@ -13,18 +13,6 @@ import type {
 	UpdateSessionInput,
 } from "../types/session.js";
 import type { PaginationInput } from "../types/pagination.js";
-
-export type DeleteOrCancelSessionResult =
-	| {
-			outcome: "deleted" | "cancelled";
-	  }
-	| {
-			outcome:
-				| "session_not_found"
-				| "forbidden"
-				| "session_started"
-				| "session_not_cancellable";
-	  };
 
 export async function getSessions(input: PaginationInput) {
 	const cursorCondition = input.cursor
@@ -243,85 +231,4 @@ export async function isApprovedRequester(
 		.limit(1);
 
 	return request !== undefined;
-}
-
-export async function deleteOrCancelSession(
-	sessionId: string,
-	ownerId: string,
-): Promise<DeleteOrCancelSessionResult> {
-	return db.transaction(async (tx) => {
-		const [session] = await tx
-			.select()
-			.from(sessions)
-			.where(eq(sessions.id, sessionId))
-			.limit(1)
-			.for("update");
-
-		if (!session) {
-			return {
-				outcome: "session_not_found",
-			};
-		}
-
-		if (session.ownerId !== ownerId) {
-			return {
-				outcome: "forbidden",
-			};
-		}
-
-		if (session.status === "cancelled" || session.status === "completed") {
-			return {
-				outcome: "session_not_cancellable",
-			};
-		}
-
-		if (session.startsAt <= new Date()) {
-			return {
-				outcome: "session_started",
-			};
-		}
-
-		const [requestHistory] = await tx
-			.select({
-				id: sessionRequests.id,
-			})
-			.from(sessionRequests)
-			.where(eq(sessionRequests.sessionId, sessionId))
-			.limit(1);
-
-		if (!requestHistory && session.status === "open") {
-			await tx.delete(sessions).where(eq(sessions.id, sessionId));
-
-			return {
-				outcome: "deleted",
-			};
-		}
-
-		const now = new Date();
-
-		await tx
-			.update(sessions)
-			.set({
-				status: "cancelled",
-				updatedAt: now,
-			})
-			.where(eq(sessions.id, sessionId));
-
-		await tx
-			.update(sessionRequests)
-			.set({
-				status: "cancelled",
-				updatedAt: now,
-			})
-			.where(
-				and(
-					eq(sessionRequests.sessionId, sessionId),
-					inArray(sessionRequests.status, ["pending", "approved"]),
-				),
-			);
-
-		return {
-			outcome: "cancelled",
-		};
-	});
 }

@@ -98,13 +98,13 @@ export async function declineSessionRequest(req: Request, res: Response) {
 		);
 	}
 
-	const declinedRequest = await sessionRequestService.declineSessionRequest(
-		paramsResult.data.sessionId,
-		paramsResult.data.requestId,
-		req.user.id,
-	);
+	const declinedRequest = await scheduling.decline({
+		ownerId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+		requestId: paramsResult.data.requestId,
+	});
 
-	res.status(200).json(declinedRequest);
+	res.status(200).json(toSessionRequestDto(declinedRequest));
 }
 
 export async function cancelSessionRequest(req: Request, res: Response) {

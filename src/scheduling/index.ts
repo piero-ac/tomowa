@@ -4,8 +4,10 @@
 export { approve, type ApproveInput } from "./approve.js";
 export { cancelBooking, type CancelBookingInput } from "./cancel-booking.js";
 export { cancelRequest, type CancelRequestInput } from "./cancel-request.js";
+export { cancelSession, type CancelSessionInput } from "./cancel-session.js";
 export {
 	cancelSessionRequest,
 	type CancelSessionRequestInput,
 } from "./cancel-session-request.js";
+export { decline, type DeclineInput } from "./decline.js";
 export { request, type RequestInput } from "./request.js";

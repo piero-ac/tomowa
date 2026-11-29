@@ -70,7 +70,7 @@ describe("past session restrictions", () => {
 
 		expect(cancellationResponse.status).toBe(409);
 		expect(cancellationResponse.body).toEqual({
-			message: "Started sessions cannot be cancelled.",
+			message: "Session has already started.",
 		});
 	});
 

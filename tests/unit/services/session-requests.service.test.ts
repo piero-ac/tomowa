@@ -11,10 +11,8 @@ import * as sessionRepository from "../../../src/repositories/sessions.repositor
 import * as sessionRequestService from "../../../src/services/session-requests.service.js";
 
 vi.mock("../../../src/repositories/session-requests.repository.js", () => ({
-	getSessionRequest: vi.fn(),
 	getSessionRequests: vi.fn(),
 	getUserSessionRequests: vi.fn(),
-	declineSessionRequest: vi.fn(),
 }));
 
 vi.mock("../../../src/repositories/sessions.repository.js", () => ({
@@ -75,17 +73,11 @@ const ownerProfile: SelectProfile = {
 	username: "session_owner",
 };
 
-const getSessionRequestMock = vi.mocked(
-	sessionRequestRepository.getSessionRequest,
-);
 const getSessionRequestsMock = vi.mocked(
 	sessionRequestRepository.getSessionRequests,
 );
 const getUserSessionRequestsMock = vi.mocked(
 	sessionRequestRepository.getUserSessionRequests,
-);
-const declineSessionRequestMock = vi.mocked(
-	sessionRequestRepository.declineSessionRequest,
 );
 const getSessionByIdMock = vi.mocked(sessionRepository.getSessionById);
 
@@ -213,127 +205,5 @@ describe("request reads", () => {
 			nextCursor: null,
 		});
 		expect(getUserSessionRequestsMock).toHaveBeenCalledWith(requesterId, input);
-	});
-});
-
-describe("declineSessionRequest", () => {
-	it("throws not found when the request does not exist", async () => {
-		getSessionRequestMock.mockResolvedValue(null);
-
-		await expect(
-			sessionRequestService.declineSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toMatchObject({
-			name: "NotFoundError",
-			statusCode: 404,
-			message: "Session request not found.",
-		});
-		expect(getSessionByIdMock).not.toHaveBeenCalled();
-	});
-
-	it("throws not found when the session does not exist", async () => {
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		getSessionByIdMock.mockResolvedValue(null);
-
-		await expect(
-			sessionRequestService.declineSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toMatchObject({
-			name: "NotFoundError",
-			statusCode: 404,
-			message: "Session not found.",
-		});
-	});
-
-	it("prevents a non-owner from declining the request", async () => {
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		getSessionByIdMock.mockResolvedValue(session);
-
-		await expect(
-			sessionRequestService.declineSessionRequest(
-				sessionId,
-				requestId,
-				otherUserId,
-			),
-		).rejects.toMatchObject({
-			name: "ForbiddenError",
-			statusCode: 403,
-			message: "Only the session owner can decline requests.",
-		});
-		expect(declineSessionRequestMock).not.toHaveBeenCalled();
-	});
-
-	it("prevents declining a request that is not pending", async () => {
-		getSessionRequestMock.mockResolvedValue({
-			...pendingRequest,
-			status: "approved",
-		});
-		getSessionByIdMock.mockResolvedValue(session);
-
-		await expect(
-			sessionRequestService.declineSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toMatchObject({
-			name: "ConflictError",
-			statusCode: 409,
-			message: "Only pending requests can be declined.",
-		});
-		expect(declineSessionRequestMock).not.toHaveBeenCalled();
-	});
-
-	it("returns the declined request", async () => {
-		const declinedRequest = {
-			...pendingRequest,
-			status: "declined" as const,
-			respondedAt: new Date("2026-01-04T00:00:00.000Z"),
-			updatedAt: new Date("2026-01-04T00:00:00.000Z"),
-		};
-
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		getSessionByIdMock.mockResolvedValue(session);
-		declineSessionRequestMock.mockResolvedValue(declinedRequest);
-
-		const result = await sessionRequestService.declineSessionRequest(
-			sessionId,
-			requestId,
-			ownerId,
-		);
-
-		expect(result).toMatchObject({
-			requestId,
-			status: "declined",
-			respondedAt: "2026-01-04T00:00:00.000Z",
-		});
-		expect(declineSessionRequestMock).toHaveBeenCalledWith(
-			sessionId,
-			requestId,
-		);
-	});
-
-	it("detects when the request state changes before the decline update", async () => {
-		getSessionRequestMock.mockResolvedValue(pendingRequest);
-		getSessionByIdMock.mockResolvedValue(session);
-		declineSessionRequestMock.mockResolvedValue(null);
-
-		await expect(
-			sessionRequestService.declineSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toMatchObject({
-			name: "ConflictError",
-			statusCode: 409,
-			message: "Request could not be declined because its state changed.",
-		});
 	});
 });

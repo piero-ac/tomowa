@@ -6,6 +6,7 @@ import {
 } from "../validation/session.schema.js";
 import { z } from "zod";
 import * as sessionService from "../services/sessions.service.js";
+import * as scheduling from "../scheduling/index.js";
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
 import { decodeCursor } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
@@ -120,7 +121,10 @@ export async function deleteSession(req: Request, res: Response) {
 		);
 	}
 
-	await sessionService.deleteSession(paramsResult.data.sessionId, req.user.id);
+	await scheduling.cancelSession({
+		ownerId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+	});
 
 	res.status(204).send();
 }
