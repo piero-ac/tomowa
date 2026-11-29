@@ -211,7 +211,7 @@ npm run db:generate
 npm run db:migrate
 ```
 
-Never run `supabase db reset --linked` against a hosted project. It can delete
+Never run `supabase db reset --remote` against a hosted project. It can delete
 the remote project data.
 
 ## Demo data reset

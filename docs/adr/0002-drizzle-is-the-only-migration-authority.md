@@ -4,4 +4,4 @@ Schema changes are made in `src/db/schema.ts` and shipped as Drizzle Kit migrati
 
 ## Consequences
 
-- Never run `supabase db reset --linked` or `supabase migration` commands against the hosted project.
+- Never run `supabase db reset --remote` or `supabase migration` commands against the hosted project.
