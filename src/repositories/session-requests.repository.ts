@@ -1,24 +1,8 @@
 import { db } from "../db/index.js";
 import { profiles, sessionRequests, sessions } from "../db/schema.js";
-import type { CreateSessionRequestInput } from "../types/session-request.js";
-import { and, desc, eq, lt, ne, or } from "drizzle-orm";
+import { and, desc, eq, lt, or } from "drizzle-orm";
 import type { SelectSessionRequest } from "../db/schema.js";
 import type { PaginationInput } from "../types/pagination.js";
-
-export type ApproveSessionRequestResult =
-	| {
-			outcome: "approved";
-			request: SelectSessionRequest;
-	  }
-	| {
-			outcome:
-				| "session_not_found"
-				| "forbidden"
-				| "session_not_open"
-				| "session_started"
-				| "request_not_found"
-				| "request_not_pending";
-	  };
 
 export type CancelApprovedBookingResult =
 	| {
@@ -34,74 +18,6 @@ export type CancelApprovedBookingResult =
 				| "session_not_booked"
 				| "session_started";
 	  };
-
-export type CreateSessionRequestResult =
-	| {
-			outcome: "created";
-			request: SelectSessionRequest;
-	  }
-	| {
-			outcome:
-				| "session_not_found"
-				| "forbidden"
-				| "session_not_open"
-				| "session_started";
-	  };
-
-export async function createSessionRequest(
-	input: CreateSessionRequestInput,
-): Promise<CreateSessionRequestResult> {
-	return db.transaction(async (tx) => {
-		const [session] = await tx
-			.select()
-			.from(sessions)
-			.where(eq(sessions.id, input.sessionId))
-			.limit(1)
-			.for("update");
-
-		if (!session) {
-			return {
-				outcome: "session_not_found",
-			};
-		}
-
-		if (session.ownerId === input.requesterId) {
-			return {
-				outcome: "forbidden",
-			};
-		}
-
-		if (session.status !== "open") {
-			return {
-				outcome: "session_not_open",
-			};
-		}
-
-		if (session.startsAt <= new Date()) {
-			return {
-				outcome: "session_started",
-			};
-		}
-
-		const [createdRequest] = await tx
-			.insert(sessionRequests)
-			.values({
-				sessionId: input.sessionId,
-				requesterId: input.requesterId,
-				message: input.message ?? null,
-			})
-			.returning();
-
-		if (!createdRequest) {
-			throw new Error("Session request was not returned.");
-		}
-
-		return {
-			outcome: "created",
-			request: createdRequest,
-		};
-	});
-}
 
 export async function getSessionRequest(
 	sessionId: string,
@@ -222,113 +138,6 @@ export async function cancelPendingSessionRequest(
 		.returning();
 
 	return cancelledRequest ?? null;
-}
-
-export async function approveSessionRequest(
-	sessionId: string,
-	requestId: string,
-	ownerId: string,
-): Promise<ApproveSessionRequestResult> {
-	return db.transaction(async (tx) => {
-		const [session] = await tx
-			.select()
-			.from(sessions)
-			.where(eq(sessions.id, sessionId))
-			.limit(1)
-			.for("update");
-
-		if (!session) {
-			return {
-				outcome: "session_not_found",
-			};
-		}
-
-		if (session.ownerId !== ownerId) {
-			return {
-				outcome: "forbidden",
-			};
-		}
-
-		if (session.status !== "open") {
-			return {
-				outcome: "session_not_open",
-			};
-		}
-
-		if (session.startsAt <= new Date()) {
-			return {
-				outcome: "session_started",
-			};
-		}
-
-		const [request] = await tx
-			.select()
-			.from(sessionRequests)
-			.where(
-				and(
-					eq(sessionRequests.id, requestId),
-					eq(sessionRequests.sessionId, sessionId),
-				),
-			)
-			.limit(1)
-			.for("update");
-
-		if (!request) {
-			return {
-				outcome: "request_not_found",
-			};
-		}
-
-		if (request.status !== "pending") {
-			return {
-				outcome: "request_not_pending",
-			};
-		}
-
-		const now = new Date();
-
-		const [approvedRequest] = await tx
-			.update(sessionRequests)
-			.set({
-				status: "approved",
-				respondedAt: now,
-				updatedAt: now,
-			})
-			.where(eq(sessionRequests.id, requestId))
-			.returning();
-
-		if (!approvedRequest) {
-			throw new Error("Approved request was not returned.");
-		}
-
-		await tx
-			.update(sessionRequests)
-			.set({
-				status: "declined",
-				respondedAt: now,
-				updatedAt: now,
-			})
-			.where(
-				and(
-					eq(sessionRequests.sessionId, sessionId),
-					eq(sessionRequests.status, "pending"),
-					ne(sessionRequests.id, requestId),
-				),
-			);
-
-		await tx
-			.update(sessions)
-			.set({
-				status: "booked",
-				updatedAt: now,
-			})
-			.where(eq(sessions.id, sessionId));
-
-		return {
-			outcome: "approved",
-			request: approvedRequest,
-		};
-	});
 }
 
 export async function cancelApprovedBooking(

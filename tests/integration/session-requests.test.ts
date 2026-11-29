@@ -212,6 +212,15 @@ describe("session request lifecycle", () => {
 		expect(storedApprovedRequest?.status).toBe("approved");
 		expect(storedDeclinedRequest?.status).toBe("declined");
 
+		const bookedApprovalResponse = await request(app)
+			.post(`/api/sessions/${sessionId}/requests/${declinedRequestId}/approve`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+
+		expect(bookedApprovalResponse.status).toBe(409);
+		expect(bookedApprovalResponse.body).toEqual({
+			message: "Session is not open.",
+		});
+
 		const bookedUpdateResponse = await request(app)
 			.patch(`/api/sessions/${sessionId}`)
 			.set("Authorization", `Bearer ${ownerToken}`)
@@ -313,7 +322,7 @@ describe("session request lifecycle", () => {
 
 		expect(cancelledSessionRequestResponse.status).toBe(409);
 		expect(cancelledSessionRequestResponse.body).toEqual({
-			message: "Only open sessions can be requested.",
+			message: "Session is not open.",
 		});
 
 		const cancelledSessionUpdateResponse = await request(app)

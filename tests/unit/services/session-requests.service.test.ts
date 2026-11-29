@@ -9,17 +9,14 @@ import { decodeCursor } from "../../../src/lib/pagination.js";
 import * as sessionRequestRepository from "../../../src/repositories/session-requests.repository.js";
 import * as sessionRepository from "../../../src/repositories/sessions.repository.js";
 import * as sessionRequestService from "../../../src/services/session-requests.service.js";
-import type { CreateSessionRequestInput } from "../../../src/types/session-request.js";
 
 vi.mock("../../../src/repositories/session-requests.repository.js", () => ({
-	createSessionRequest: vi.fn(),
 	getSessionRequest: vi.fn(),
 	getSessionRequests: vi.fn(),
 	getUserSessionRequests: vi.fn(),
 	declineSessionRequest: vi.fn(),
 	cancelPendingSessionRequest: vi.fn(),
 	cancelApprovedBooking: vi.fn(),
-	approveSessionRequest: vi.fn(),
 }));
 
 vi.mock("../../../src/repositories/sessions.repository.js", () => ({
@@ -80,9 +77,6 @@ const ownerProfile: SelectProfile = {
 	username: "session_owner",
 };
 
-const createSessionRequestMock = vi.mocked(
-	sessionRequestRepository.createSessionRequest,
-);
 const getSessionRequestMock = vi.mocked(
 	sessionRequestRepository.getSessionRequest,
 );
@@ -101,116 +95,10 @@ const cancelPendingSessionRequestMock = vi.mocked(
 const cancelApprovedBookingMock = vi.mocked(
 	sessionRequestRepository.cancelApprovedBooking,
 );
-const approveSessionRequestMock = vi.mocked(
-	sessionRequestRepository.approveSessionRequest,
-);
 const getSessionByIdMock = vi.mocked(sessionRepository.getSessionById);
 
 beforeEach(() => {
 	vi.resetAllMocks();
-});
-
-describe("createSessionRequest", () => {
-	const input: CreateSessionRequestInput = {
-		sessionId,
-		requesterId,
-		message: "I would like to join.",
-	};
-
-	it("returns a mapped request when creation succeeds", async () => {
-		createSessionRequestMock.mockResolvedValue({
-			outcome: "created",
-			request: pendingRequest,
-		});
-
-		const result = await sessionRequestService.createSessionRequest(input);
-
-		expect(result).toEqual({
-			requestId,
-			sessionId,
-			requesterId,
-			status: "pending",
-			message: "I would like to join.",
-			createdAt: "2026-01-03T00:00:00.000Z",
-			respondedAt: null,
-			updatedAt: "2026-01-03T00:00:00.000Z",
-		});
-		expect(createSessionRequestMock).toHaveBeenCalledWith(input);
-	});
-
-	it.each([
-		["session_not_found", "NotFoundError", 404, "Session not found."],
-		[
-			"forbidden",
-			"ForbiddenError",
-			403,
-			"You cannot request your own session.",
-		],
-		[
-			"session_not_open",
-			"ConflictError",
-			409,
-			"Only open sessions can be requested.",
-		],
-		[
-			"session_started",
-			"ConflictError",
-			409,
-			"Past sessions cannot be requested.",
-		],
-	] as const)(
-		"translates the %s outcome",
-		async (outcome, errorName, statusCode, message) => {
-			createSessionRequestMock.mockResolvedValue({ outcome });
-
-			await expect(
-				sessionRequestService.createSessionRequest(input),
-			).rejects.toMatchObject({
-				name: errorName,
-				statusCode,
-				message,
-			});
-		},
-	);
-
-	it("translates the active-request unique constraint into a conflict", async () => {
-		const uniqueViolation = Object.assign(new Error("Duplicate request."), {
-			code: "23505",
-			constraint_name: "session_requests_one_active_per_user_idx",
-		});
-
-		createSessionRequestMock.mockRejectedValue(uniqueViolation);
-
-		await expect(
-			sessionRequestService.createSessionRequest(input),
-		).rejects.toMatchObject({
-			name: "ConflictError",
-			statusCode: 409,
-			message: "You already have an active request for this session.",
-		});
-	});
-
-	it("preserves unexpected repository errors", async () => {
-		const repositoryError = new Error("Database unavailable.");
-
-		createSessionRequestMock.mockRejectedValue(repositoryError);
-
-		await expect(
-			sessionRequestService.createSessionRequest(input),
-		).rejects.toBe(repositoryError);
-	});
-
-	it("rejects an unexpected repository outcome", async () => {
-		createSessionRequestMock.mockResolvedValue({
-			outcome: "unexpected",
-		} as never);
-
-		await expect(
-			sessionRequestService.createSessionRequest(input),
-		).rejects.toThrow(
-			'Unhandled request creation result: {"outcome":"unexpected"}',
-		);
-	});
 });
 
 describe("request reads", () => {
@@ -663,133 +551,5 @@ describe("cancelSessionRequest", () => {
 		).rejects.toThrow(
 			'Unhandled cancellation result: {"outcome":"unexpected"}',
 		);
-	});
-});
-
-describe("approveSessionRequest", () => {
-	it("returns the approved request", async () => {
-		const approvedRequest = {
-			...pendingRequest,
-			status: "approved" as const,
-			respondedAt: new Date("2026-01-04T00:00:00.000Z"),
-			updatedAt: new Date("2026-01-04T00:00:00.000Z"),
-		};
-
-		approveSessionRequestMock.mockResolvedValue({
-			outcome: "approved",
-			request: approvedRequest,
-		});
-
-		const result = await sessionRequestService.approveSessionRequest(
-			sessionId,
-			requestId,
-			ownerId,
-		);
-
-		expect(result).toMatchObject({
-			requestId,
-			status: "approved",
-			respondedAt: "2026-01-04T00:00:00.000Z",
-		});
-		expect(approveSessionRequestMock).toHaveBeenCalledWith(
-			sessionId,
-			requestId,
-			ownerId,
-		);
-	});
-
-	it.each([
-		["session_not_found", "NotFoundError", 404, "Session not found."],
-		[
-			"forbidden",
-			"ForbiddenError",
-			403,
-			"Only the session owner can approve requests.",
-		],
-		[
-			"session_not_open",
-			"ConflictError",
-			409,
-			"Only open sessions can approve requests.",
-		],
-		[
-			"session_started",
-			"ConflictError",
-			409,
-			"Past sessions cannot approve requests.",
-		],
-		["request_not_found", "NotFoundError", 404, "Session request not found."],
-		[
-			"request_not_pending",
-			"ConflictError",
-			409,
-			"Only pending requests can be approved.",
-		],
-	] as const)(
-		"translates the %s outcome",
-		async (outcome, errorName, statusCode, message) => {
-			approveSessionRequestMock.mockResolvedValue({ outcome });
-
-			await expect(
-				sessionRequestService.approveSessionRequest(
-					sessionId,
-					requestId,
-					ownerId,
-				),
-			).rejects.toMatchObject({
-				name: errorName,
-				statusCode,
-				message,
-			});
-		},
-	);
-
-	it("translates the approved-request unique constraint into a conflict", async () => {
-		const uniqueViolation = Object.assign(new Error("Duplicate approval."), {
-			code: "23505",
-			constraint_name: "session_requests_one_approved_idx",
-		});
-
-		approveSessionRequestMock.mockRejectedValue(uniqueViolation);
-
-		await expect(
-			sessionRequestService.approveSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toMatchObject({
-			name: "ConflictError",
-			statusCode: 409,
-			message: "This session already has an approved requester.",
-		});
-	});
-
-	it("preserves unexpected repository errors", async () => {
-		const repositoryError = new Error("Database unavailable.");
-
-		approveSessionRequestMock.mockRejectedValue(repositoryError);
-
-		await expect(
-			sessionRequestService.approveSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toBe(repositoryError);
-	});
-
-	it("rejects an unexpected repository outcome", async () => {
-		approveSessionRequestMock.mockResolvedValue({
-			outcome: "unexpected",
-		} as never);
-
-		await expect(
-			sessionRequestService.approveSessionRequest(
-				sessionId,
-				requestId,
-				ownerId,
-			),
-		).rejects.toThrow('Unhandled approval result: {"outcome":"unexpected"}');
 	});
 });

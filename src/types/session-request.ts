@@ -22,9 +22,3 @@ export interface SessionRequestWithRequesterDto extends SessionRequestDto {
 export interface UserSessionRequestDto extends SessionRequestDto {
 	session: SessionWithOwnerDto;
 }
-
-export interface CreateSessionRequestInput {
-	sessionId: string;
-	requesterId: string;
-	message?: string | null;
-}

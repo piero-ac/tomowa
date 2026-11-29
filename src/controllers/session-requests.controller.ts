@@ -2,6 +2,8 @@ import type { Request, Response } from "express";
 import { z } from "zod";
 
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
+import { toSessionRequestDto } from "../mappers/session-request.mapper.js";
+import * as scheduling from "../scheduling/index.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
 import { sessionIdSchema } from "../validation/session.schema.js";
 import {
@@ -34,13 +36,13 @@ export async function createSessionRequest(req: Request, res: Response) {
 		);
 	}
 
-	const createdRequest = await sessionRequestService.createSessionRequest({
-		sessionId: paramsResult.data.sessionId,
+	const createdRequest = await scheduling.request({
 		requesterId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
 		message: bodyResult.data.message,
 	});
 
-	res.status(201).json(createdRequest);
+	res.status(201).json(toSessionRequestDto(createdRequest));
 }
 
 export async function getSessionRequests(req: Request, res: Response) {
@@ -142,11 +144,11 @@ export async function approveSessionRequest(req: Request, res: Response) {
 		);
 	}
 
-	const approvedRequest = await sessionRequestService.approveSessionRequest(
-		paramsResult.data.sessionId,
-		paramsResult.data.requestId,
-		req.user.id,
-	);
+	const approvedRequest = await scheduling.approve({
+		ownerId: req.user.id,
+		sessionId: paramsResult.data.sessionId,
+		requestId: paramsResult.data.requestId,
+	});
 
-	res.status(200).json(approvedRequest);
+	res.status(200).json(toSessionRequestDto(approvedRequest));
 }
