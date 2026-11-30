@@ -23,6 +23,8 @@ tags:
     description: Language practice sessions
   - name: Session Requests
     description: Requests to join sessions
+  - name: Availabilities
+    description: Weekly hours in which an Owner offers practice
   - name: Me
     description: Resources belonging to the authenticated user
 
@@ -429,6 +431,171 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/availabilities:
+    get:
+      tags:
+        - Availabilities
+      summary: Browse Availabilities
+      description: >
+        Returns other Owners' Availabilities, newest first, optionally filtered
+        by Target Language and Help Language (case-insensitive exact match).
+        Deleted Availabilities and the caller's own are left out. Meeting links
+        are never included in this listing.
+      operationId: listAvailabilities
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: targetLanguage
+          in: query
+          required: false
+          description: Only Availabilities with this Target Language.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - name: helpLanguage
+          in: query
+          required: false
+          description: Only Availabilities with this Help Language.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+      responses:
+        "200":
+          description: A page of Availabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitiesPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags:
+        - Availabilities
+      summary: Create an Availability
+      description: >
+        Creates an Availability owned by the authenticated user. Its weekly
+        windows are in the Owner's Profile time zone, so the Profile must have
+        a time zone (`409` otherwise). Windows fall on quarter hours, start
+        before they end, stay within one local day, and must not overlap each
+        other on the same weekday (`400` otherwise).
+      operationId: createAvailability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateAvailabilityBody"
+      responses:
+        "201":
+          description: The Availability was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/CreateAvailabilityResponse"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/availabilities/{availabilityId}:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+
+    get:
+      tags:
+        - Availabilities
+      summary: Get an Availability
+      description: >
+        Returns a live Availability. The meeting link is included only for its
+        Owner. Deleted Availabilities return `404`.
+      operationId: getAvailability
+      responses:
+        "200":
+          description: The requested Availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/Availability"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    patch:
+      tags:
+        - Availabilities
+      summary: Update an Availability
+      description: >
+        Updates one or more fields. Only the Owner may update an Availability.
+        Supplying `windows` replaces the whole set of windows. Existing
+        Bookings and pending proposals are left untouched.
+      operationId: updateAvailability
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/UpdateAvailabilityBody"
+      responses:
+        "200":
+          description: The updated Availability, including its meeting link
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilityWithMeetingLink"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    delete:
+      tags:
+        - Availabilities
+      summary: Delete an Availability
+      description: >
+        Soft-deletes an Availability. Only the Owner may delete it. It leaves
+        every listing, while existing Bookings and proposals keep their
+        reference to it.
+      operationId: deleteAvailability
+      responses:
+        "204":
+          description: The Availability was deleted
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/profile:
     get:
       tags:
@@ -562,6 +729,32 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/BookedSessionsPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/me/availabilities:
+    get:
+      tags:
+        - Me
+      summary: List my Availabilities
+      description: >
+        Returns the authenticated user's Availabilities that are not deleted,
+        newest first, including meeting links.
+      operationId: listMyAvailabilities
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of the authenticated user's Availabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/AvailabilitiesPage"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -1234,6 +1427,237 @@ components:
             - "null"
           description: Opaque cursor for the next page, or null on the last page.
 
+    AvailabilityWindow:
+      type: object
+      additionalProperties: false
+      description: >
+        A weekly window in the Owner's local time. It starts before it ends and
+        never crosses midnight; "24:00" as an end means the end of the day.
+      required:
+        - weekday
+        - startTime
+        - endTime
+      properties:
+        weekday:
+          type: integer
+          minimum: 1
+          maximum: 7
+          description: ISO weekday, 1 is Monday and 7 is Sunday.
+        startTime:
+          type: string
+          pattern: "^([01][0-9]|2[0-3]):(00|15|30|45)$"
+          description: Local start time, on a quarter hour.
+        endTime:
+          type: string
+          pattern: "^(([01][0-9]|2[0-3]):(00|15|30|45)|24:00)$"
+          description: Local end time, on a quarter hour.
+
+    AvailabilityWindows:
+      type: array
+      minItems: 1
+      maxItems: 50
+      description: >
+        Windows on the same weekday must not overlap; touching windows are
+        fine.
+      items:
+        $ref: "#/components/schemas/AvailabilityWindow"
+
+    AllowedDurations:
+      type: array
+      minItems: 1
+      uniqueItems: true
+      items:
+        type: integer
+        enum:
+          - 30
+          - 45
+          - 60
+          - 90
+      description: Session lengths in minutes that can be proposed.
+
+    MinimumNoticeHours:
+      type: integer
+      minimum: 0
+      maximum: 168
+      description: How many hours ahead a proposed Session must start.
+
+    Availability:
+      type: object
+      additionalProperties: false
+      required:
+        - availabilityId
+        - ownerId
+        - owner
+        - timezone
+        - targetLanguage
+        - helpLanguage
+        - description
+        - allowedDurations
+        - minimumNoticeHours
+        - windows
+        - createdAt
+        - updatedAt
+      properties:
+        availabilityId:
+          type: string
+          format: uuid
+        ownerId:
+          type: string
+          format: uuid
+        owner:
+          $ref: "#/components/schemas/PublicProfileSummary"
+        timezone:
+          type:
+            - string
+            - "null"
+          description: The Owner's IANA time zone, in which the windows are written.
+        targetLanguage:
+          type: string
+        helpLanguage:
+          type: string
+        description:
+          type: string
+        allowedDurations:
+          $ref: "#/components/schemas/AllowedDurations"
+        minimumNoticeHours:
+          $ref: "#/components/schemas/MinimumNoticeHours"
+        windows:
+          $ref: "#/components/schemas/AvailabilityWindows"
+        createdAt:
+          type: string
+          format: date-time
+        updatedAt:
+          type: string
+          format: date-time
+        meetingLink:
+          type: string
+          format: uri
+          description: Present only for the Owner.
+
+    AvailabilityWithMeetingLink:
+      allOf:
+        - $ref: "#/components/schemas/Availability"
+        - type: object
+          required:
+            - meetingLink
+
+    CreateAvailabilityResponse:
+      type: object
+      additionalProperties: false
+      required:
+        - availabilityId
+      properties:
+        availabilityId:
+          type: string
+          format: uuid
+
+    CreateAvailabilityBody:
+      type: object
+      additionalProperties: false
+      required:
+        - targetLanguage
+        - helpLanguage
+        - meetingLink
+        - description
+        - windows
+      properties:
+        targetLanguage:
+          type: string
+          minLength: 1
+          maxLength: 50
+        helpLanguage:
+          type: string
+          minLength: 1
+          maxLength: 50
+        meetingLink:
+          type: string
+          format: uri
+          description: Must use HTTP or HTTPS.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        allowedDurations:
+          allOf:
+            - $ref: "#/components/schemas/AllowedDurations"
+          default:
+            - 30
+            - 60
+        minimumNoticeHours:
+          allOf:
+            - $ref: "#/components/schemas/MinimumNoticeHours"
+          default: 12
+        windows:
+          $ref: "#/components/schemas/AvailabilityWindows"
+      examples:
+        - targetLanguage: Japanese
+          helpLanguage: English
+          meetingLink: https://example.test/meeting/japanese-weekly
+          description: Weekly Japanese practice on weekday evenings.
+          allowedDurations:
+            - 30
+            - 60
+          minimumNoticeHours: 12
+          windows:
+            - weekday: 1
+              startTime: "18:00"
+              endTime: "21:00"
+            - weekday: 3
+              startTime: "18:00"
+              endTime: "21:00"
+
+    UpdateAvailabilityBody:
+      type: object
+      additionalProperties: false
+      minProperties: 1
+      description: Supplying `windows` replaces every window.
+      properties:
+        targetLanguage:
+          type: string
+          minLength: 1
+          maxLength: 50
+        helpLanguage:
+          type: string
+          minLength: 1
+          maxLength: 50
+        meetingLink:
+          type: string
+          format: uri
+          description: Must use HTTP or HTTPS.
+        description:
+          type: string
+          minLength: 1
+          maxLength: 1000
+        allowedDurations:
+          $ref: "#/components/schemas/AllowedDurations"
+        minimumNoticeHours:
+          $ref: "#/components/schemas/MinimumNoticeHours"
+        windows:
+          $ref: "#/components/schemas/AvailabilityWindows"
+      examples:
+        - minimumNoticeHours: 24
+          windows:
+            - weekday: 6
+              startTime: "09:00"
+              endTime: "11:30"
+
+    AvailabilitiesPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Availability"
+        nextCursor:
+          type:
+            - string
+            - "null"
+          description: Opaque cursor for the next page, or null on the last page.
+
   parameters:
     SessionId:
       name: sessionId
@@ -1249,6 +1673,15 @@ components:
       in: path
       required: true
       description: Session request identifier.
+      schema:
+        type: string
+        format: uuid
+
+    AvailabilityId:
+      name: availabilityId
+      in: path
+      required: true
+      description: Availability identifier.
       schema:
         type: string
         format: uuid
