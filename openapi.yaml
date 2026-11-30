@@ -596,6 +596,42 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/availabilities/{availabilityId}/openings:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+
+    get:
+      tags:
+        - Availabilities
+      summary: List the Openings of an Availability
+      description: >
+        For each allowed duration, the start instants (UTC, sorted) at which a
+        Session could be proposed: on a quarter hour inside a weekly window in
+        the Owner's time zone, ending by that window's end, no sooner than the
+        Owner's minimum notice, no later than 4 weeks from now, and not
+        overlapping any of the Owner's Commitments. A local time that doesn't
+        exist on a clock-change day is skipped; one that occurs twice uses its
+        first occurrence. If the Owner has no time zone, every duration has no
+        starts. Deleted Availabilities return `404`.
+      operationId: listAvailabilityOpenings
+      responses:
+        "200":
+          description: The Openings, one entry per allowed duration
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: "#/components/schemas/Openings"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/profile:
     get:
       tags:
@@ -1540,6 +1576,32 @@ components:
         - type: object
           required:
             - meetingLink
+
+    Openings:
+      type: object
+      additionalProperties: false
+      required:
+        - durationMinutes
+        - startsAt
+      properties:
+        durationMinutes:
+          type: integer
+          enum:
+            - 30
+            - 45
+            - 60
+            - 90
+        startsAt:
+          type: array
+          description: UTC start instants, sorted ascending.
+          items:
+            type: string
+            format: date-time
+      examples:
+        - durationMinutes: 30
+          startsAt:
+            - "2026-12-07T23:00:00.000Z"
+            - "2026-12-07T23:15:00.000Z"
 
     CreateAvailabilityResponse:
       type: object

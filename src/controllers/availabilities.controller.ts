@@ -150,3 +150,14 @@ export async function deleteAvailability(req: Request, res: Response) {
 
 	res.status(204).send();
 }
+
+export async function getOpenings(req: Request, res: Response) {
+	if (!req.user) {
+		throw new UnauthorizedError();
+	}
+
+	const availabilityId = parseAvailabilityId(req);
+	const dto = await availabilityService.getOpenings(availabilityId);
+
+	res.status(200).json(dto);
+}
