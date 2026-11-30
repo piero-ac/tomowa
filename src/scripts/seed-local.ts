@@ -58,17 +58,14 @@ const seedUsers = [
 	{
 		email: "owner@example.test",
 		displayName: "Session Owner",
-		timezone: "America/New_York",
 	},
 	{
 		email: "requester@example.test",
 		displayName: "Session Requester",
-		timezone: "Asia/Tokyo",
 	},
 	{
 		email: "other@example.test",
 		displayName: "Other User",
-		timezone: "Europe/Madrid",
 	},
 ] as const;
 
@@ -171,7 +168,7 @@ async function seed() {
 				avatarKey: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: seedUser.timezone,
+				timezone: null,
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, userId))
