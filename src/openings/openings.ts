@@ -1,30 +1,16 @@
 import { Temporal } from "temporal-polyfill";
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
+import type { AvailabilityWindow } from "../lib/availability-window.js";
+import type { CommitmentRange } from "../lib/commitment-range.js";
+import { DAY_MS, HOUR_MS, MINUTE_MS, QUARTER_HOUR_MS } from "../lib/time.js";
+
 const QUARTER_HOUR_MINUTES = 15;
-const QUARTER_HOUR_MS = QUARTER_HOUR_MINUTES * MINUTE_MS;
 
 /** How far ahead Openings reach: 4 weeks after `now`. */
 export const OPENINGS_HORIZON_DAYS = 28;
 
-export interface OpeningsWindow {
-	/** ISO weekday: 1 is Monday, 7 is Sunday. */
-	weekday: number;
-	/** Minutes after local midnight in the Owner's time zone. */
-	startMinute: number;
-	/** Minutes after local midnight; 1440 is midnight at the end of that day. */
-	endMinute: number;
-}
-
-/** A half-open instant range `[startsAt, endsAt)`. */
-export interface CommitmentRange {
-	startsAt: Date;
-	endsAt: Date;
-}
-
 export interface OpeningsInput {
-	windows: OpeningsWindow[];
+	windows: AvailabilityWindow[];
 	/** The Owner's IANA time zone. With none, there are no Openings. */
 	timezone: string | null;
 	allowedDurations: number[];
@@ -90,7 +76,7 @@ function openingsForDuration(
 	const timezone = input.timezone;
 	const nowMs = input.now.getTime();
 	const earliestMs = nowMs + input.minimumNoticeHours * HOUR_MS;
-	const latestMs = nowMs + OPENINGS_HORIZON_DAYS * 24 * HOUR_MS;
+	const latestMs = nowMs + OPENINGS_HORIZON_DAYS * DAY_MS;
 	const durationMs = durationMinutes * MINUTE_MS;
 
 	const firstDay = Temporal.Instant.fromEpochMilliseconds(nowMs)
@@ -116,9 +102,12 @@ function openingsForDuration(
 
 			const windowEndMs = localInstantMs(day, window.endMinute, timezone);
 
+			// Fit is judged in real time against `windowEndMs`, not in local
+			// clock minutes: a window that spans a clock change is longer or
+			// shorter than its clock minutes say.
 			for (
 				let minute = window.startMinute;
-				minute + durationMinutes <= window.endMinute;
+				minute < window.endMinute;
 				minute += QUARTER_HOUR_MINUTES
 			) {
 				const startMs = existingLocalInstantMs(day, minute, timezone);

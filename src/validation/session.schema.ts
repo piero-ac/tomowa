@@ -1,7 +1,6 @@
 import { z } from "zod";
 import { tryParseUrl } from "../lib/url.js";
-
-const QUARTER_HOUR_MS = 15 * 60_000;
+import { QUARTER_HOUR_MS } from "../lib/time.js";
 
 export const meetingLinkSchema = z.url("Meeting link must be a valid URL").pipe(
 	z.string().refine((value) => {

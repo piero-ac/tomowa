@@ -1,12 +1,6 @@
-import { and, eq, gt, inArray, lt, ne, or, type SQL } from "drizzle-orm";
-
-import {
-	sessionRequests,
-	sessions,
-	type SelectSession,
-	type SelectSessionRequest,
-} from "../db/schema.js";
+import { type SelectSession, type SelectSessionRequest } from "../db/schema.js";
 import { BadRequestError, ConflictError } from "../errors/index.js";
+import { getCommitmentsBetween } from "../repositories/commitments.repository.js";
 import {
 	requestNotPendingMessage,
 	schedulingMessages,
@@ -14,7 +8,7 @@ import {
 	type InactiveSessionAction,
 	type PendingRequestAction,
 } from "./messages.js";
-import type { SchedulingTx } from "./transaction.js";
+import type { Proposal, SchedulingTx } from "./transaction.js";
 
 export function hasStarted(session: SelectSession) {
 	return session.startsAt <= new Date();
@@ -46,37 +40,15 @@ export async function assertNoOverlappingCommitment(
 	endsAt: Date,
 	options: { excludeSessionId?: string; message?: string } = {},
 ) {
-	const partnerSessionIds = tx
-		.select({ sessionId: sessionRequests.sessionId })
-		.from(sessionRequests)
-		.where(
-			and(
-				eq(sessionRequests.requesterId, personId),
-				eq(sessionRequests.status, "approved"),
-			),
-		);
+	const overlapping = await getCommitmentsBetween(
+		personId,
+		startsAt,
+		endsAt,
+		tx,
+		{ excludeSessionId: options.excludeSessionId },
+	);
 
-	const conditions: SQL[] = [
-		inArray(sessions.status, ["open", "booked"]),
-		lt(sessions.startsAt, endsAt),
-		gt(sessions.endsAt, startsAt),
-		or(
-			eq(sessions.ownerId, personId),
-			inArray(sessions.id, partnerSessionIds),
-		)!,
-	];
-
-	if (options.excludeSessionId !== undefined) {
-		conditions.push(ne(sessions.id, options.excludeSessionId));
-	}
-
-	const [overlapping] = await tx
-		.select({ id: sessions.id })
-		.from(sessions)
-		.where(and(...conditions))
-		.limit(1);
-
-	if (overlapping) {
+	if (overlapping.length > 0) {
 		throw new ConflictError(
 			options.message ?? schedulingMessages.activeSessionOverlaps,
 		);
@@ -91,8 +63,8 @@ export function assertSessionNotStarted(session: SelectSession) {
 }
 
 /** Decline and Cancel Request on a proposal: refused once its time starts. */
-export function assertProposalNotStarted(proposal: SelectSessionRequest) {
-	if (proposal.proposedStartsAt && proposal.proposedStartsAt <= new Date()) {
+export function assertProposalNotStarted(proposal: Proposal) {
+	if (proposal.proposedStartsAt <= new Date()) {
 		throw new ConflictError(schedulingMessages.proposedTimeStarted);
 	}
 }

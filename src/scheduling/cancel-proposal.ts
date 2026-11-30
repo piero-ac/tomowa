@@ -12,9 +12,8 @@ export interface CancelProposalInput {
 }
 
 /**
- * Entry point for the cancel endpoint on a proposal: Cancel Request on a
- * pending proposal before its proposed time starts. Any other status is a
- * conflict.
+ * Cancel Request for a proposal: the Requester withdraws a pending proposal
+ * before its proposed time starts. Any other status is a conflict.
  */
 export function cancelProposal(
 	input: CancelProposalInput,

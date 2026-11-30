@@ -5,6 +5,7 @@ import { ConflictError, ForbiddenError } from "../errors/index.js";
 import type { UpdateSessionInput } from "../types/session.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
+import { schedulingMessages } from "./messages.js";
 import {
 	assertNoOverlappingCommitment,
 	assertSessionActive,
@@ -50,9 +51,7 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 
 		if (input.changes.startsAt !== undefined) {
 			if (session.status === "booked") {
-				throw new ConflictError(
-					"A booked session's start time cannot be changed.",
-				);
+				throw new ConflictError(schedulingMessages.bookedStartTimeLocked);
 			}
 
 			assertStartsInFuture(input.changes.startsAt);
@@ -62,7 +61,7 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			input.changes.durationMinutes !== undefined &&
 			session.status === "booked"
 		) {
-			throw new ConflictError("A booked session's duration cannot be changed.");
+			throw new ConflictError(schedulingMessages.bookedDurationLocked);
 		}
 
 		const startsAt = input.changes.startsAt ?? session.startsAt;

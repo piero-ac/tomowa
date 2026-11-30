@@ -1,10 +1,4 @@
-export interface AvailabilityWindowInput {
-	/** ISO weekday: 1 is Monday, 7 is Sunday. */
-	weekday: number;
-	/** Minutes after local midnight in the Owner's time zone. */
-	startMinute: number;
-	endMinute: number;
-}
+import type { AvailabilityWindow } from "../lib/availability-window.js";
 
 export interface AvailabilityFields {
 	targetLanguage: string;
@@ -13,7 +7,7 @@ export interface AvailabilityFields {
 	description: string;
 	allowedDurations: number[];
 	minimumNoticeHours: number;
-	windows: AvailabilityWindowInput[];
+	windows: AvailabilityWindow[];
 }
 
 export interface CreateAvailabilityInput extends AvailabilityFields {

@@ -8,24 +8,11 @@ import * as availabilityService from "../services/availabilities.service.js";
 import type { CreateAvailabilityResponseDto } from "../types/availability.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import {
-	availabilityIdSchema,
 	browseAvailabilitiesQuerySchema,
 	createAvailabilitySchema,
 	updateAvailabilitySchema,
 } from "../validation/availability.schema.js";
-
-function parseAvailabilityId(req: Request) {
-	const result = availabilityIdSchema.safeParse(req.params);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Invalid availability ID.",
-			z.flattenError(result.error),
-		);
-	}
-
-	return result.data.availabilityId;
-}
+import { parseAvailabilityId } from "./availability-params.js";
 
 export async function createAvailability(req: Request, res: Response) {
 	if (!req.user) {

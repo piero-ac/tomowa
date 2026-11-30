@@ -1,4 +1,4 @@
-const MINUTE_MS = 60_000;
+import { MINUTE_MS } from "./time.js";
 
 /**
  * When a Session ends. `ends_at` is stored so the database can compare

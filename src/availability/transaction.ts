@@ -7,8 +7,8 @@ import {
 	type SelectAvailability,
 } from "../db/schema.js";
 import { ForbiddenError, NotFoundError } from "../errors/index.js";
+import type { AvailabilityWindow } from "../lib/availability-window.js";
 import { availabilityMessages } from "./messages.js";
-import type { AvailabilityWindowInput } from "./types.js";
 
 export type AvailabilityTx = Parameters<
 	Parameters<typeof db.transaction>[0]
@@ -44,7 +44,7 @@ export async function lockOwnedAvailability(
 export async function insertWindows(
 	tx: AvailabilityTx,
 	availabilityId: string,
-	windows: AvailabilityWindowInput[],
+	windows: AvailabilityWindow[],
 ) {
 	await tx
 		.insert(availabilityWindows)

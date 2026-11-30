@@ -6,25 +6,12 @@ import { toSessionRequestDto } from "../mappers/session-request.mapper.js";
 import { decodeCursor } from "../lib/pagination.js";
 import * as scheduling from "../scheduling/index.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
-import { availabilityIdSchema } from "../validation/availability.schema.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import {
 	createProposalSchema,
 	proposalParamsSchema,
 } from "../validation/session-request.schema.js";
-
-function parseAvailabilityId(req: Request) {
-	const result = availabilityIdSchema.safeParse(req.params);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Invalid availability ID.",
-			z.flattenError(result.error),
-		);
-	}
-
-	return result.data.availabilityId;
-}
+import { parseAvailabilityId } from "./availability-params.js";
 
 export async function getProposals(req: Request, res: Response) {
 	if (!req.user) {

@@ -5,13 +5,12 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { availabilities, sessions } from "../../src/db/schema.js";
+import { MINUTE_MS } from "../../src/lib/time.js";
 import { getAccessToken } from "../helpers/auth.js";
 import { futureQuarterHour } from "../helpers/time.js";
 
 // Openings only reach 4 weeks ahead, so these tests can't use the far-off
 // days other files use. They use days 20 to 27 at 03:00 to 04:00 UTC.
-
-const MINUTE_MS = 60_000;
 
 let ownerToken: string;
 let requesterToken: string;

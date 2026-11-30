@@ -19,11 +19,8 @@ export {
 	declineProposal,
 	type DeclineProposalInput,
 } from "./decline-proposal.js";
-export {
-	MAX_PENDING_PROPOSALS_PER_OWNER,
-	propose,
-	type ProposeInput,
-} from "./propose.js";
+export { MAX_PENDING_PROPOSALS_PER_OWNER } from "./limits.js";
+export { propose, type ProposeInput } from "./propose.js";
 export { publish, type PublishInput } from "./publish.js";
 export { request, type RequestInput } from "./request.js";
 export { update, type UpdateInput } from "./update.js";

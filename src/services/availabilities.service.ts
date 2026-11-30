@@ -2,14 +2,13 @@ import { availabilityMessages } from "../availability/messages.js";
 import type { SelectAvailability, SelectProfile } from "../db/schema.js";
 import { NotFoundError } from "../errors/index.js";
 import { buildPaginatedResponse } from "../lib/pagination.js";
+import { DAY_MS } from "../lib/time.js";
 import { toAvailabilityDto } from "../mappers/availability.mapper.js";
 import { OPENINGS_HORIZON_DAYS, openings } from "../openings/index.js";
 import * as availabilityRepository from "../repositories/availabilities.repository.js";
 import * as commitmentsRepository from "../repositories/commitments.repository.js";
 import type { OpeningsDto } from "../types/availability.js";
 import type { PaginationInput } from "../types/pagination.js";
-
-const DAY_MS = 24 * 60 * 60_000;
 
 interface AvailabilityRow {
 	availability: SelectAvailability;

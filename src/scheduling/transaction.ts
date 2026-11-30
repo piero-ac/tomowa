@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 
+import { availabilityMessages } from "../availability/messages.js";
 import { db } from "../db/index.js";
 import {
 	availabilities,
@@ -69,6 +70,37 @@ export async function lockProfiles(tx: SchedulingTx, personIds: string[]) {
 		.for("update");
 }
 
+/**
+ * Locks the Owner's and the Requester's Profiles (`lockProfiles`) for a
+ * verb that gives both a Commitment. The Requester is read unlocked first,
+ * because Profiles come before the Session Request in the lock order; a
+ * request's Requester never changes. When the request doesn't exist, only
+ * the Owner is locked and the later request lock throws 404.
+ */
+export async function lockOwnerAndRequesterProfiles(
+	tx: SchedulingTx,
+	ownerId: string,
+	request:
+		| { requestId: string; sessionId: string }
+		| { requestId: string; availabilityId: string },
+) {
+	const parentMatch =
+		"sessionId" in request
+			? eq(sessionRequests.sessionId, request.sessionId)
+			: eq(sessionRequests.availabilityId, request.availabilityId);
+
+	const [unlocked] = await tx
+		.select({ requesterId: sessionRequests.requesterId })
+		.from(sessionRequests)
+		.where(and(eq(sessionRequests.id, request.requestId), parentMatch))
+		.limit(1);
+
+	await lockProfiles(
+		tx,
+		unlocked ? [ownerId, unlocked.requesterId] : [ownerId],
+	);
+}
+
 /** Locks the Session row, or throws 404. */
 export async function lockSession(
 	tx: SchedulingTx,
@@ -125,10 +157,29 @@ export async function findAvailability(
 		.limit(1);
 
 	if (!availability) {
-		throw new NotFoundError(schedulingMessages.availabilityNotFound);
+		throw new NotFoundError(availabilityMessages.availabilityNotFound);
 	}
 
 	return availability;
+}
+
+/**
+ * A proposal: a Session Request within an Availability (ADR-0006). The
+ * shape check constraint on `session_requests` guarantees these fields are
+ * set on every proposal row.
+ */
+export type Proposal = SelectSessionRequest & {
+	availabilityId: string;
+	proposedStartsAt: Date;
+	proposedDurationMinutes: number;
+};
+
+function isProposal(request: SelectSessionRequest): request is Proposal {
+	return (
+		request.availabilityId !== null &&
+		request.proposedStartsAt !== null &&
+		request.proposedDurationMinutes !== null
+	);
 }
 
 /**
@@ -140,7 +191,7 @@ export async function lockProposal(
 	tx: SchedulingTx,
 	availabilityId: string,
 	requestId: string,
-): Promise<SelectSessionRequest> {
+): Promise<Proposal> {
 	const [proposal] = await tx
 		.select()
 		.from(sessionRequests)
@@ -155,6 +206,12 @@ export async function lockProposal(
 
 	if (!proposal) {
 		throw new NotFoundError(schedulingMessages.sessionRequestNotFound);
+	}
+
+	if (!isProposal(proposal)) {
+		throw new Error(
+			"A Session Request within an Availability lacks its proposal fields.",
+		);
 	}
 
 	return proposal;
