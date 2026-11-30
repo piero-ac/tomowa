@@ -1,7 +1,7 @@
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { getAccessToken } from "../helpers/auth.js";
 import { futureQuarterHour } from "../helpers/time.js";
 
