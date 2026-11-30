@@ -1,6 +1,5 @@
 import { sessionEndsAt } from "../../src/lib/session-time.js";
-
-const QUARTER_HOUR_MS = 15 * 60_000;
+import { QUARTER_HOUR_MS } from "../../src/lib/time.js";
 
 /**
  * A future Session start on a quarter hour: `daysAhead` days from today (UTC)

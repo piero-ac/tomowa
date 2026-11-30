@@ -5,11 +5,11 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessions } from "../../src/db/schema.js";
+import { MINUTE_MS } from "../../src/lib/time.js";
 import { getAccessToken } from "../helpers/auth.js";
 import { futureQuarterHour } from "../helpers/time.js";
 
 const OVERLAP_MESSAGE = "You already have an active session during this time.";
-const MINUTE_MS = 60_000;
 
 let ownerToken: string;
 let otherToken: string;

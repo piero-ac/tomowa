@@ -1,6 +1,5 @@
 import { z } from "zod";
-
-const QUARTER_HOUR_MS = 15 * 60_000;
+import { QUARTER_HOUR_MS } from "../lib/time.js";
 
 const messageSchema = z
 	.string()

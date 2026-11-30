@@ -1,11 +1,9 @@
 import { Temporal } from "temporal-polyfill";
 
 import type { CommitmentRange } from "../lib/commitment-range.js";
+import { DAY_MS, HOUR_MS, MINUTE_MS, QUARTER_HOUR_MS } from "../lib/time.js";
 
-const MINUTE_MS = 60_000;
-const HOUR_MS = 60 * MINUTE_MS;
 const QUARTER_HOUR_MINUTES = 15;
-const QUARTER_HOUR_MS = QUARTER_HOUR_MINUTES * MINUTE_MS;
 
 /** How far ahead Openings reach: 4 weeks after `now`. */
 export const OPENINGS_HORIZON_DAYS = 28;
@@ -86,7 +84,7 @@ function openingsForDuration(
 	const timezone = input.timezone;
 	const nowMs = input.now.getTime();
 	const earliestMs = nowMs + input.minimumNoticeHours * HOUR_MS;
-	const latestMs = nowMs + OPENINGS_HORIZON_DAYS * 24 * HOUR_MS;
+	const latestMs = nowMs + OPENINGS_HORIZON_DAYS * DAY_MS;
 	const durationMs = durationMinutes * MINUTE_MS;
 
 	const firstDay = Temporal.Instant.fromEpochMilliseconds(nowMs)
