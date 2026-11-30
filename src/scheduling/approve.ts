@@ -6,12 +6,15 @@ import {
 	type SelectSessionRequest,
 } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
+import { schedulingMessages } from "./messages.js";
 import {
+	assertNoOverlappingCommitment,
 	assertRequestPending,
 	assertSessionOpenAndNotStarted,
 } from "./rules.js";
 import {
 	inSchedulingTransaction,
+	lockProfiles,
 	lockSession,
 	lockSessionRequest,
 } from "./transaction.js";
@@ -25,10 +28,29 @@ export interface ApproveInput {
 /**
  * The Owner approves one pending Session Request: it becomes the Booking,
  * every other pending request on the Session is Declined, and the Session is
- * booked.
+ * booked. The Requester gains a Commitment, so their Profile is locked first
+ * and their Commitments are checked again: they may have gained an
+ * overlapping one since requesting.
  */
 export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
+		// The Profile lock comes before the Session lock, so the Requester is
+		// read unlocked first. A request's requester never changes.
+		const [requester] = await tx
+			.select({ requesterId: sessionRequests.requesterId })
+			.from(sessionRequests)
+			.where(
+				and(
+					eq(sessionRequests.id, input.requestId),
+					eq(sessionRequests.sessionId, input.sessionId),
+				),
+			)
+			.limit(1);
+
+		if (requester) {
+			await lockProfiles(tx, [requester.requesterId]);
+		}
+
 		const session = await lockSession(tx, input.sessionId);
 
 		if (session.ownerId !== input.ownerId) {
@@ -43,6 +65,13 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 
 		assertSessionOpenAndNotStarted(session);
 		assertRequestPending(pendingRequest, "approved");
+		await assertNoOverlappingCommitment(
+			tx,
+			pendingRequest.requesterId,
+			session.startsAt,
+			session.endsAt,
+			{ message: schedulingMessages.requesterCommitmentOverlaps },
+		);
 
 		const now = new Date();
 

@@ -5,11 +5,15 @@ import { ConflictError, ForbiddenError } from "../errors/index.js";
 import type { UpdateSessionInput } from "../types/session.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 import {
-	assertNoOverlappingSession,
+	assertNoOverlappingCommitment,
 	assertSessionActive,
 	assertStartsInFuture,
 } from "./rules.js";
-import { inSchedulingTransaction, lockSession } from "./transaction.js";
+import {
+	inSchedulingTransaction,
+	lockProfiles,
+	lockSession,
+} from "./transaction.js";
 
 export interface UpdateInput {
 	ownerId: string;
@@ -20,10 +24,20 @@ export interface UpdateInput {
 /**
  * The Owner updates a Session's details. The Session is locked before its
  * rules are checked, so an approval can't land between the check and the
- * write and leave a booked Session at a new start time or duration.
+ * write and leave a booked Session at a new start time or duration. A new
+ * start or duration is a new Commitment for the Owner, so their Profile is
+ * locked before the Session.
  */
 export function update(input: UpdateInput): Promise<SelectSession> {
 	return inSchedulingTransaction(async (tx) => {
+		const timeChanges =
+			input.changes.startsAt !== undefined ||
+			input.changes.durationMinutes !== undefined;
+
+		if (timeChanges) {
+			await lockProfiles(tx, [input.ownerId]);
+		}
+
 		const session = await lockSession(tx, input.sessionId);
 
 		if (session.ownerId !== input.ownerId) {
@@ -54,16 +68,13 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			input.changes.durationMinutes ?? session.durationMinutes;
 		const endsAt = sessionEndsAt(startsAt, durationMinutes);
 
-		if (
-			input.changes.startsAt !== undefined ||
-			input.changes.durationMinutes !== undefined
-		) {
-			await assertNoOverlappingSession(
+		if (timeChanges) {
+			await assertNoOverlappingCommitment(
 				tx,
 				session.ownerId,
 				startsAt,
 				endsAt,
-				session.id,
+				{ excludeSessionId: session.id },
 			);
 		}
 

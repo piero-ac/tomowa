@@ -1,6 +1,7 @@
-import { and, eq, gt, inArray, lt, ne, type SQL } from "drizzle-orm";
+import { and, eq, gt, inArray, lt, ne, or, type SQL } from "drizzle-orm";
 
 import {
+	sessionRequests,
 	sessions,
 	type SelectSession,
 	type SelectSessionRequest,
@@ -27,27 +28,46 @@ export function assertStartsInFuture(startsAt: Date) {
 }
 
 /**
- * publish, and update when the start or duration changes: an Owner's Active
- * Sessions never overlap (ADR-0005). Ranges are half-open, so back-to-back
- * Sessions are fine. The exclusion constraint catches the race this check
- * can't see.
+ * A person's Commitments never overlap (ADR-0005): the Active Sessions they
+ * own, plus the booked Sessions where they hold the approved Session Request.
+ * Ranges are half-open, so back-to-back Sessions are fine. Pending requests
+ * are never Commitments.
+ *
+ * Used by publish and update (the Owner), request (the Requester, as early
+ * feedback) and approve (the Requester, re-checked). Callers that give the
+ * person a new Commitment must hold that person's Profile lock first
+ * (`lockProfiles`), because no constraint covers the Partner side. The
+ * exclusion constraint still guards the Owner side.
  */
-export async function assertNoOverlappingSession(
+export async function assertNoOverlappingCommitment(
 	tx: SchedulingTx,
-	ownerId: string,
+	personId: string,
 	startsAt: Date,
 	endsAt: Date,
-	excludeSessionId?: string,
+	options: { excludeSessionId?: string; message?: string } = {},
 ) {
+	const partnerSessionIds = tx
+		.select({ sessionId: sessionRequests.sessionId })
+		.from(sessionRequests)
+		.where(
+			and(
+				eq(sessionRequests.requesterId, personId),
+				eq(sessionRequests.status, "approved"),
+			),
+		);
+
 	const conditions: SQL[] = [
-		eq(sessions.ownerId, ownerId),
 		inArray(sessions.status, ["open", "booked"]),
 		lt(sessions.startsAt, endsAt),
 		gt(sessions.endsAt, startsAt),
+		or(
+			eq(sessions.ownerId, personId),
+			inArray(sessions.id, partnerSessionIds),
+		)!,
 	];
 
-	if (excludeSessionId !== undefined) {
-		conditions.push(ne(sessions.id, excludeSessionId));
+	if (options.excludeSessionId !== undefined) {
+		conditions.push(ne(sessions.id, options.excludeSessionId));
 	}
 
 	const [overlapping] = await tx
@@ -57,7 +77,9 @@ export async function assertNoOverlappingSession(
 		.limit(1);
 
 	if (overlapping) {
-		throw new ConflictError(schedulingMessages.activeSessionOverlaps);
+		throw new ConflictError(
+			options.message ?? schedulingMessages.activeSessionOverlaps,
+		);
 	}
 }
 

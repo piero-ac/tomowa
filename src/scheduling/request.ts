@@ -1,6 +1,9 @@
 import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
-import { assertSessionOpenAndNotStarted } from "./rules.js";
+import {
+	assertNoOverlappingCommitment,
+	assertSessionOpenAndNotStarted,
+} from "./rules.js";
 import { inSchedulingTransaction, lockSession } from "./transaction.js";
 
 export interface RequestInput {
@@ -9,7 +12,11 @@ export interface RequestInput {
 	message?: string | null;
 }
 
-/** A Requester submits a Session Request on someone else's Session. */
+/**
+ * A Requester submits a Session Request on someone else's Session. A pending
+ * request is not a Commitment, so nothing is locked for the Requester: the
+ * overlap check here is early feedback, and approve checks again under lock.
+ */
 export function request(input: RequestInput): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
 		const session = await lockSession(tx, input.sessionId);
@@ -19,6 +26,12 @@ export function request(input: RequestInput): Promise<SelectSessionRequest> {
 		}
 
 		assertSessionOpenAndNotStarted(session);
+		await assertNoOverlappingCommitment(
+			tx,
+			input.requesterId,
+			session.startsAt,
+			session.endsAt,
+		);
 
 		const [createdRequest] = await tx
 			.insert(sessionRequests)
