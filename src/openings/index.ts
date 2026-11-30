@@ -6,7 +6,6 @@ export {
 	isOpening,
 	openings,
 	OPENINGS_HORIZON_DAYS,
-	type CommitmentRange,
 	type DurationOpenings,
 	type OpeningsInput,
 	type OpeningsWindow,

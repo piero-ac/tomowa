@@ -1,5 +1,7 @@
 import { Temporal } from "temporal-polyfill";
 
+import type { CommitmentRange } from "../lib/commitment-range.js";
+
 const MINUTE_MS = 60_000;
 const HOUR_MS = 60 * MINUTE_MS;
 const QUARTER_HOUR_MINUTES = 15;
@@ -15,12 +17,6 @@ export interface OpeningsWindow {
 	startMinute: number;
 	/** Minutes after local midnight; 1440 is midnight at the end of that day. */
 	endMinute: number;
-}
-
-/** A half-open instant range `[startsAt, endsAt)`. */
-export interface CommitmentRange {
-	startsAt: Date;
-	endsAt: Date;
 }
 
 export interface OpeningsInput {
