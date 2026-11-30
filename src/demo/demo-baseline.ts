@@ -1,4 +1,9 @@
-import type { InsertSession, InsertSessionRequest } from "../db/schema.js";
+import type {
+	InsertAvailability,
+	InsertAvailabilityWindow,
+	InsertSession,
+	InsertSessionRequest,
+} from "../db/schema.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 
 export const demoUserEmails = {
@@ -28,6 +33,8 @@ export interface DemoProfileBaseline {
 export interface DemoBaseline {
 	profiles: DemoProfileBaseline[];
 	sessions: InsertSession[];
+	availabilities: InsertAvailability[];
+	availabilityWindows: InsertAvailabilityWindow[];
 	requests: InsertSessionRequest[];
 }
 
@@ -36,6 +43,10 @@ const sessionIds = {
 	pendingRequests: "20000000-0000-4000-8000-000000000002",
 	booked: "20000000-0000-4000-8000-000000000003",
 	requesterOwned: "20000000-0000-4000-8000-000000000004",
+} as const;
+
+const availabilityIds = {
+	ownerJapanese: "50000000-0000-4000-8000-000000000001",
 } as const;
 
 const requestIds = {
@@ -224,5 +235,28 @@ export function buildDemoBaseline(
 				updatedAt: createdAt,
 			},
 		],
+		availabilities: [
+			{
+				id: availabilityIds.ownerJapanese,
+				ownerId: userIds.owner,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: "https://example.test/meet/demo-availability",
+				description:
+					"Weekly Japanese practice on weekday evenings. Propose a time that suits you.",
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+				createdAt,
+				updatedAt: now,
+				deletedAt: null,
+			},
+		],
+		// Evenings in the owner's time zone (America/New_York).
+		availabilityWindows: [1, 2, 3, 4, 5].map((weekday) => ({
+			availabilityId: availabilityIds.ownerJapanese,
+			weekday,
+			startMinute: 18 * 60,
+			endMinute: 21 * 60,
+		})),
 	};
 }

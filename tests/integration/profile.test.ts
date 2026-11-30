@@ -45,7 +45,7 @@ afterAll(async () => {
 				bio: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: null,
+				timezone: "America/New_York",
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, ownerUserId)),
@@ -57,7 +57,7 @@ afterAll(async () => {
 				bio: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: null,
+				timezone: "Asia/Tokyo",
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, requesterUserId)),
@@ -79,7 +79,7 @@ describe("/api/me/profile", () => {
 			avatarKey: null,
 			nativeLanguage: null,
 			learningLanguage: null,
-			timezone: null,
+			timezone: "America/New_York",
 			createdAt: expect.any(String),
 			updatedAt: expect.any(String),
 		});

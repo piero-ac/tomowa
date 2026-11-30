@@ -81,6 +81,40 @@ describe("buildDemoBaseline", () => {
 		}
 	});
 
+	it("gives the owner persona one Japanese Availability on New York evenings", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const ownerProfile = baseline.profiles.find(
+			(profile) => profile.id === userIds.owner,
+		);
+
+		expect(ownerProfile?.timezone).toBe("America/New_York");
+		expect(baseline.availabilities).toEqual([
+			expect.objectContaining({
+				ownerId: userIds.owner,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+			}),
+		]);
+
+		const [availability] = baseline.availabilities;
+
+		expect(baseline.availabilityWindows.length).toBeGreaterThan(0);
+
+		for (const window of baseline.availabilityWindows) {
+			expect(window.availabilityId).toBe(availability?.id);
+			expect(window.weekday).toBeGreaterThanOrEqual(1);
+			expect(window.weekday).toBeLessThanOrEqual(7);
+			// Evening: between 17:00 and midnight, on quarter hours.
+			expect(window.startMinute).toBeGreaterThanOrEqual(17 * 60);
+			expect(window.endMinute).toBeLessThanOrEqual(24 * 60);
+			expect(window.startMinute).toBeLessThan(window.endMinute);
+			expect(window.startMinute % 15).toBe(0);
+			expect(window.endMinute % 15).toBe(0);
+		}
+	});
+
 	it("never overlaps a persona's Commitments", () => {
 		const baseline = buildDemoBaseline(userIds, now);
 		const activeSessions = baseline.sessions.filter(

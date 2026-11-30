@@ -3,6 +3,13 @@ import { tryParseUrl } from "../lib/url.js";
 
 const QUARTER_HOUR_MS = 15 * 60_000;
 
+export const meetingLinkSchema = z.url("Meeting link must be a valid URL").pipe(
+	z.string().refine((value) => {
+		const protocol = tryParseUrl(value)?.protocol;
+		return protocol === "https:" || protocol === "http:";
+	}, "Meeting link must use HTTP or HTTPS"),
+);
+
 export const sessionIdSchema = z.object({
 	sessionId: z.uuid(),
 });
@@ -34,12 +41,7 @@ export const createSessionSchema = z
 			.min(15, "Duration must be at least 15 minutes")
 			.max(120, "Duration cannot exceed 120 minutes"),
 
-		meetingLink: z.url("Meeting link must be a valid URL").pipe(
-			z.string().refine((value) => {
-				const protocol = tryParseUrl(value)?.protocol;
-				return protocol === "https:" || protocol === "http:";
-			}, "Meeting link must use HTTP or HTTPS"),
-		),
+		meetingLink: meetingLinkSchema,
 
 		imageKey: z.string().trim().min(1).max(500).nullable().optional(),
 

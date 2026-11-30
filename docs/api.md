@@ -52,6 +52,10 @@ Supabase users are not accepted.
 | Cancel Booking (approved)    | Partner only                            |
 | View a meeting link          | Session owner or Partner                |
 | View or edit a profile       | As specified by the profile endpoint    |
+| Browse and view Availability | Any authenticated user                  |
+| Create an Availability       | Any user whose Profile has a time zone  |
+| Edit or delete Availability  | Availability owner only                 |
+| View an Availability's link  | Availability owner only                 |
 
 ## Models
 

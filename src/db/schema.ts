@@ -2,6 +2,7 @@ import { sql } from "drizzle-orm";
 import {
 	integer,
 	pgEnum,
+	smallint,
 	pgTable,
 	text,
 	timestamp,
@@ -182,9 +183,100 @@ export const sessionRequests = pgTable(
 	],
 );
 
+export const availabilities = pgTable(
+	"availabilities",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		ownerId: uuid("owner_id")
+			.notNull()
+			.references(() => profiles.id, {
+				onDelete: "restrict",
+			}),
+		targetLanguage: text("target_language").notNull(),
+		helpLanguage: text("help_language").notNull(),
+		meetingLink: text("meeting_link").notNull(),
+		description: text("description").notNull(),
+		allowedDurations: integer("allowed_durations")
+			.array()
+			.default(sql`'{30,60}'`)
+			.notNull(),
+		minimumNoticeHours: integer("minimum_notice_hours").default(12).notNull(),
+		createdAt: timestamp("created_at", {
+			withTimezone: true,
+		})
+			.defaultNow()
+			.notNull(),
+		updatedAt: timestamp("updated_at", {
+			withTimezone: true,
+		})
+			.defaultNow()
+			.notNull(),
+		// Soft delete: proposals keep pointing at a deleted Availability.
+		deletedAt: timestamp("deleted_at", {
+			withTimezone: true,
+		}),
+	},
+	(table) => [
+		check(
+			"availabilities_allowed_durations_check",
+			sql`cardinality(${table.allowedDurations}) > 0 AND ${table.allowedDurations} <@ ARRAY[30, 45, 60, 90]`,
+		),
+		check(
+			"availabilities_minimum_notice_hours_check",
+			sql`${table.minimumNoticeHours} BETWEEN 0 AND 168`,
+		),
+		index("availabilities_live_created_at_id_idx")
+			.on(table.createdAt, table.id)
+			.where(sql`${table.deletedAt} IS NULL`),
+		index("availabilities_owner_created_at_id_idx").on(
+			table.ownerId,
+			table.createdAt,
+			table.id,
+		),
+	],
+);
+
+/**
+ * A weekly window of an Availability, in the Owner's local time. Times are
+ * minutes after local midnight (0 to 1440), so a window never crosses
+ * midnight. Windows of one Availability never overlap: the exclusion
+ * constraint `availability_windows_no_overlap_excl` lives only in the
+ * migration `*_availability`, because Drizzle can't declare it.
+ */
+export const availabilityWindows = pgTable(
+	"availability_windows",
+	{
+		id: uuid("id").defaultRandom().primaryKey(),
+		availabilityId: uuid("availability_id")
+			.notNull()
+			.references(() => availabilities.id, {
+				onDelete: "cascade",
+			}),
+		// ISO weekday: 1 is Monday, 7 is Sunday.
+		weekday: smallint("weekday").notNull(),
+		startMinute: smallint("start_minute").notNull(),
+		endMinute: smallint("end_minute").notNull(),
+	},
+	(table) => [
+		check(
+			"availability_windows_weekday_check",
+			sql`${table.weekday} BETWEEN 1 AND 7`,
+		),
+		check(
+			"availability_windows_minutes_check",
+			sql`${table.startMinute} >= 0 AND ${table.startMinute} < ${table.endMinute} AND ${table.endMinute} <= 1440 AND ${table.startMinute} % 15 = 0 AND ${table.endMinute} % 15 = 0`,
+		),
+		index("availability_windows_availability_id_idx").on(table.availabilityId),
+	],
+);
+
 export type InsertSession = typeof sessions.$inferInsert;
 export type SelectSession = typeof sessions.$inferSelect;
 export type InsertProfile = typeof profiles.$inferInsert;
 export type SelectProfile = typeof profiles.$inferSelect;
 export type InsertSessionRequest = typeof sessionRequests.$inferInsert;
 export type SelectSessionRequest = typeof sessionRequests.$inferSelect;
+export type InsertAvailability = typeof availabilities.$inferInsert;
+export type SelectAvailability = typeof availabilities.$inferSelect;
+export type InsertAvailabilityWindow = typeof availabilityWindows.$inferInsert;
+export type SelectAvailabilityWindow = typeof availabilityWindows.$inferSelect;

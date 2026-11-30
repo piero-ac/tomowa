@@ -2,7 +2,13 @@ import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
-import { profiles, sessionRequests, sessions } from "../db/schema.js";
+import {
+	availabilities,
+	availabilityWindows,
+	profiles,
+	sessionRequests,
+	sessions,
+} from "../db/schema.js";
 import {
 	buildDemoBaseline,
 	demoUserEmails,
@@ -21,6 +27,8 @@ export interface DemoResetResult {
 	requestsDeleted: number;
 	sessionsCreated: number;
 	requestsCreated: number;
+	availabilitiesDeleted: number;
+	availabilitiesCreated: number;
 }
 
 function resolveDemoUserIds(
@@ -103,6 +111,12 @@ export async function resetDemoData(
 				.where(inArray(sessions.ownerId, demoUserIds))
 				.returning({ id: sessions.id });
 
+			// Windows go with their Availability (ON DELETE CASCADE).
+			const deletedAvailabilities = await tx
+				.delete(availabilities)
+				.where(inArray(availabilities.ownerId, demoUserIds))
+				.returning({ id: availabilities.id });
+
 			let profilesUpdated = 0;
 
 			await tx
@@ -135,12 +149,21 @@ export async function resetDemoData(
 				.values(baseline.requests)
 				.returning({ id: sessionRequests.id });
 
+			const createdAvailabilities = await tx
+				.insert(availabilities)
+				.values(baseline.availabilities)
+				.returning({ id: availabilities.id });
+
+			await tx.insert(availabilityWindows).values(baseline.availabilityWindows);
+
 			return {
 				profilesUpdated,
 				sessionsDeleted: deletedSessions.length,
 				requestsDeleted: deletedRequests.length,
 				sessionsCreated: createdSessions.length,
 				requestsCreated: createdRequests.length,
+				availabilitiesDeleted: deletedAvailabilities.length,
+				availabilitiesCreated: createdAvailabilities.length,
 			};
 		},
 		{

@@ -8,7 +8,13 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
-import { profiles, sessionRequests, sessions } from "../../src/db/schema.js";
+import {
+	availabilities,
+	availabilityWindows,
+	profiles,
+	sessionRequests,
+	sessions,
+} from "../../src/db/schema.js";
 import { buildDemoBaseline } from "../../src/demo/demo-baseline.js";
 import { resetDemoData } from "../../src/demo/reset-demo-data.js";
 import { getAccessToken } from "../helpers/auth.js";
@@ -167,6 +173,14 @@ describe("resetDemoData", () => {
 			description: "This demo-owned session should be replaced.",
 		});
 
+		await db.insert(availabilities).values({
+			ownerId: userIds.other,
+			targetLanguage: "Spanish",
+			helpLanguage: "Japanese",
+			meetingLink: "https://example.test/meet/tester-availability",
+			description: "This demo-owned Availability should be replaced.",
+		});
+
 		const demoUserIds = Object.values(userIds);
 		const sessionsBeforeReset = await db
 			.select({ id: sessions.id })
@@ -183,6 +197,13 @@ describe("resetDemoData", () => {
 						.from(sessionRequests)
 						.where(inArray(sessionRequests.sessionId, sessionIdsBeforeReset));
 
+		const availabilitiesBeforeReset = await db
+			.select({ id: availabilities.id })
+			.from(availabilities)
+			.where(inArray(availabilities.ownerId, demoUserIds));
+
+		expect(availabilitiesBeforeReset.length).toBeGreaterThan(1);
+
 		const firstResult = await resetDemoData(db, fixedNow);
 		const expectedBaseline = buildDemoBaseline(userIds, fixedNow);
 
@@ -192,6 +213,8 @@ describe("resetDemoData", () => {
 			requestsDeleted: requestsBeforeReset.length,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			availabilitiesDeleted: availabilitiesBeforeReset.length,
+			availabilitiesCreated: 1,
 		});
 
 		const resetProfiles = await db
@@ -207,6 +230,19 @@ describe("resetDemoData", () => {
 			.select()
 			.from(sessionRequests)
 			.where(inArray(sessionRequests.sessionId, resetSessionIds));
+		const resetAvailabilities = await db
+			.select()
+			.from(availabilities)
+			.where(inArray(availabilities.ownerId, demoUserIds));
+		const resetWindows = await db
+			.select()
+			.from(availabilityWindows)
+			.where(
+				inArray(
+					availabilityWindows.availabilityId,
+					resetAvailabilities.map((availability) => availability.id),
+				),
+			);
 		const [unrelatedSession] = await db
 			.select({ id: sessions.id })
 			.from(sessions)
@@ -221,6 +257,14 @@ describe("resetDemoData", () => {
 		);
 		expect(resetSessions).toHaveLength(4);
 		expect(resetRequests).toHaveLength(5);
+		expect(resetAvailabilities).toEqual(
+			expectedBaseline.availabilities.map((availability) =>
+				expect.objectContaining(availability),
+			),
+		);
+		expect(resetWindows).toHaveLength(
+			expectedBaseline.availabilityWindows.length,
+		);
 		expect(unrelatedSession?.id).toBe(outsiderSessionId);
 
 		for (const userId of demoUserIds) {
@@ -239,6 +283,8 @@ describe("resetDemoData", () => {
 			requestsDeleted: 5,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			availabilitiesDeleted: 1,
+			availabilitiesCreated: 1,
 		});
 	});
 
