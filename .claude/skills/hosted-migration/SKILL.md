@@ -27,7 +27,7 @@ You plan the run. The user runs every command that touches the hosted database. 
 
 3. **Write pre-check queries.** For every guard from step 1, write a read-only SQL query that returns the rows that would make it fail. The user runs them in the Supabase SQL editor. Done when every query returns no rows. Rows that remain belong to real users, so the user fixes them by hand: never cancel or delete them on the user's behalf. The migration only refuses; nothing is fixed automatically.
 
-4. **Migrate, then deploy right away.** After the PR is approved, the user applies the migrations from the branch and then merges straight away:
+4. **Migrate, then deploy right away.** The hosted demo keeps taking writes under the old rules until the deploy, so the user reruns the step 3 queries just before migrating. Then, with the PR approved, the user applies the migrations from the branch and merges straight away:
    ```bash
    read -rs "DATABASE_URL?Hosted DATABASE_URL: " && DATABASE_URL="$DATABASE_URL" npm run db:migrate
    ```
