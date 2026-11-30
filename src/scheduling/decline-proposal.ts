@@ -16,8 +16,8 @@ export interface DeclineProposalInput {
 }
 
 /**
- * The Owner turns down a pending proposal in their Availability before its
- * proposed time starts. Works on a deleted Availability too: its pending
+ * Decline for a proposal: the Owner turns down a pending proposal in their
+ * Availability before its proposed time starts. Works on a deleted Availability too: its pending
  * proposals are left untouched by the delete.
  */
 export function declineProposal(

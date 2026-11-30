@@ -15,7 +15,7 @@ The user who published a Session.
 _Avoid_: Host, creator, tutor
 
 **Session Request**:
-A user's ask for a Session with another user, together with its decision history: either to join a published Session, or to have one at a proposed time and length within their Availability. A proposal has no Session until it is approved.
+A user's ask for a Session with another user, together with its decision history: either to join a published Session, or to have one at a proposed time and length within their Availability. A proposal has no Session until it is approved. A Session Request within an Availability is called a "proposal" in code and in the API (ADR-0006); that is a name for this shape, not a separate term.
 _Avoid_: Application, join request, RSVP
 
 **Requester**:
