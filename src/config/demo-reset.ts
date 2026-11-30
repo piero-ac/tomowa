@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tryParseUrl } from "../lib/url.js";
 
 export const DEMO_RESET_CONFIRMATION = "RESET_TOMOWA_DEMO_DATA";
 
@@ -8,16 +9,27 @@ export const demoResetEnvSchema = z
 	.object({
 		DATABASE_URL: z
 			.url()
-			.refine(
-				(value) =>
-					["postgres:", "postgresql:"].includes(new URL(value).protocol),
-				"DATABASE_URL must use the postgres or postgresql protocol",
+			.pipe(
+				z
+					.string()
+					.refine(
+						(value) =>
+							["postgres:", "postgresql:"].includes(
+								tryParseUrl(value)?.protocol ?? "",
+							),
+						"DATABASE_URL must use the postgres or postgresql protocol",
+					),
 			),
 		DEMO_RESET_TARGET: z.enum(["local", "hosted"]),
 		DEMO_RESET_CONFIRMATION: z.literal(DEMO_RESET_CONFIRMATION),
 	})
 	.superRefine((value, context) => {
-		const hostname = new URL(value.DATABASE_URL).hostname;
+		const hostname = tryParseUrl(value.DATABASE_URL)?.hostname;
+
+		if (hostname === undefined) {
+			return;
+		}
+
 		const isLocalDatabase = localDatabaseHosts.has(hostname);
 
 		if (value.DEMO_RESET_TARGET === "local" && !isLocalDatabase) {

@@ -1,11 +1,12 @@
 import type { CorsOptions } from "cors";
 import { z } from "zod";
+import { tryParseUrl } from "../lib/url.js";
 
-const corsOriginSchema = z
-	.url()
-	.refine((value) => new URL(value).origin === value, {
+const corsOriginSchema = z.url().pipe(
+	z.string().refine((value) => tryParseUrl(value)?.origin === value, {
 		message: "CORS origins must not include a path or trailing slash",
-	});
+	}),
+);
 
 export const corsAllowedOriginsSchema = z
 	.string()

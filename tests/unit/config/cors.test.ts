@@ -35,6 +35,15 @@ describe("CORS origin parsing", () => {
 		expect(corsAllowedOriginsSchema.parse(undefined)).toEqual([]);
 	});
 
+	it.each(["nope", "http://"])(
+		"reports %j as a validation error instead of throwing",
+		(value) => {
+			const result = corsAllowedOriginsSchema.safeParse(value);
+
+			expect(result.success).toBe(false);
+		},
+	);
+
 	it("rejects values that are not exact origins", () => {
 		expect(() =>
 			corsAllowedOriginsSchema.parse("https://app.example/path"),

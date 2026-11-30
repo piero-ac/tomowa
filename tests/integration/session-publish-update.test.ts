@@ -153,3 +153,83 @@ describe("update", () => {
 		expect(response.body.meetingLink).toBe("https://example.test/new-link");
 	});
 });
+
+describe("meeting link validation", () => {
+	const invalidMeetingLinks = [
+		["nope", "Meeting link must be a valid URL"],
+		["http://", "Meeting link must be a valid URL"],
+		["ftp://x.test/a", "Meeting link must use HTTP or HTTPS"],
+	] as const;
+
+	it.each(invalidMeetingLinks)(
+		"rejects %j when publishing a Session",
+		async (meetingLink, expectedError) => {
+			const response = await request(app)
+				.post("/api/sessions")
+				.set("Authorization", `Bearer ${ownerToken}`)
+				.send({
+					title: "Meeting Link Test",
+					targetLanguage: "Japanese",
+					helpLanguage: "English",
+					startsAt: daysFromNow(60),
+					durationMinutes: 30,
+					meetingLink,
+					description: "Invalid meeting link test.",
+				});
+
+			expect(response.status).toBe(400);
+			expect(response.body.message).toBe("Validation failed.");
+			expect(response.body.errors.fieldErrors.meetingLink).toEqual([
+				expectedError,
+			]);
+		},
+	);
+
+	it("accepts an HTTPS meeting link when publishing a Session", async () => {
+		const response = await request(app)
+			.post("/api/sessions")
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({
+				title: "Meeting Link Test",
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				startsAt: daysFromNow(61),
+				durationMinutes: 30,
+				meetingLink: "https://meet.example.test/valid",
+				description: "Valid meeting link test.",
+			});
+
+		expect(response.status).toBe(201);
+		createdSessionIds.push(response.body.sessionId);
+	});
+
+	it.each(invalidMeetingLinks)(
+		"rejects %j when updating a Session",
+		async (meetingLink, expectedError) => {
+			const sessionId = await publishSession(daysFromNow(62));
+
+			const response = await request(app)
+				.patch(`/api/sessions/${sessionId}`)
+				.set("Authorization", `Bearer ${ownerToken}`)
+				.send({ meetingLink });
+
+			expect(response.status).toBe(400);
+			expect(response.body.message).toBe("Validation failed.");
+			expect(response.body.errors.fieldErrors.meetingLink).toEqual([
+				expectedError,
+			]);
+		},
+	);
+
+	it("accepts an HTTPS meeting link when updating a Session", async () => {
+		const sessionId = await publishSession(daysFromNow(63));
+
+		const response = await request(app)
+			.patch(`/api/sessions/${sessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({ meetingLink: "https://meet.example.test/updated" });
+
+		expect(response.status).toBe(200);
+		expect(response.body.meetingLink).toBe("https://meet.example.test/updated");
+	});
+});
