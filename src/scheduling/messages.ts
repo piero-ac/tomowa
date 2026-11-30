@@ -10,6 +10,8 @@ export const schedulingMessages = {
 	sessionNotBooked: "Session is no longer booked.",
 	requestNotApproved: "Request is no longer approved.",
 	startTimeNotInFuture: "Session must start in the future.",
+	bookedStartTimeLocked: "A booked session's start time cannot be changed.",
+	bookedDurationLocked: "A booked session's duration cannot be changed.",
 	activeSessionOverlaps: "You already have an active session during this time.",
 	requesterCommitmentOverlaps:
 		"The requester already has a session during this time.",
