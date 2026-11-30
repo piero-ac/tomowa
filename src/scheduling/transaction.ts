@@ -1,7 +1,8 @@
-import { and, eq } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import {
+	profiles,
 	sessionRequests,
 	sessions,
 	type SelectSession,
@@ -10,6 +11,17 @@ import {
 import { NotFoundError } from "../errors/index.js";
 import { translateIndexViolation } from "./index-violations.js";
 import { schedulingMessages } from "./messages.js";
+
+// Lock order, the same in every Scheduling verb so two verbs never deadlock:
+//
+//   1. Profiles, sorted by id (`lockProfiles`), only in verbs that give
+//      someone a new Commitment (publish, update of time or duration,
+//      approve). They serialise each person's Commitments, which no
+//      constraint covers on the Partner side (ADR-0005).
+//   2. the Session (`lockSession`),
+//   3. the Session Request (`lockSessionRequest`).
+//
+// A verb may skip a step but never takes an earlier one after a later one.
 
 export type SchedulingTx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
@@ -34,6 +46,21 @@ export async function inSchedulingTransaction<T>(
 	} catch (error) {
 		throw translateIndexViolation(error);
 	}
+}
+
+/**
+ * Locks the Profile rows of the people about to gain a Commitment, in id
+ * order. Must run before any Session or Session Request lock.
+ */
+export async function lockProfiles(tx: SchedulingTx, personIds: string[]) {
+	const sortedIds = [...new Set(personIds)].sort();
+
+	await tx
+		.select({ id: profiles.id })
+		.from(profiles)
+		.where(inArray(profiles.id, sortedIds))
+		.orderBy(profiles.id)
+		.for("update");
 }
 
 /** Locks the Session row, or throws 404. */
