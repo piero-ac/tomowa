@@ -32,6 +32,7 @@ if (!configResult.success) {
 		console.log(`Requests deleted: ${result.requestsDeleted}`);
 		console.log(`Sessions created: ${result.sessionsCreated}`);
 		console.log(`Requests created: ${result.requestsCreated}`);
+		console.log(`Proposals deleted: ${result.proposalsDeleted}`);
 		console.log(`Availabilities deleted: ${result.availabilitiesDeleted}`);
 		console.log(`Availabilities created: ${result.availabilitiesCreated}`);
 	} catch (error) {

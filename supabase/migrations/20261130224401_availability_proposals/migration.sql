@@ -1,0 +1,8 @@
+ALTER TABLE "session_requests" ADD COLUMN "availability_id" uuid;--> statement-breakpoint
+ALTER TABLE "session_requests" ADD COLUMN "proposed_starts_at" timestamp with time zone;--> statement-breakpoint
+ALTER TABLE "session_requests" ADD COLUMN "proposed_duration_minutes" integer;--> statement-breakpoint
+ALTER TABLE "session_requests" ALTER COLUMN "session_id" DROP NOT NULL;--> statement-breakpoint
+CREATE INDEX "session_requests_availability_created_at_id_idx" ON "session_requests" ("availability_id","created_at","id") WHERE "availability_id" IS NOT NULL;--> statement-breakpoint
+ALTER TABLE "session_requests" ADD CONSTRAINT "session_requests_availability_id_availabilities_id_fkey" FOREIGN KEY ("availability_id") REFERENCES "availabilities"("id") ON DELETE RESTRICT;--> statement-breakpoint
+ALTER TABLE "session_requests" ADD CONSTRAINT "session_requests_shape_check" CHECK (("availability_id" IS NULL AND "proposed_starts_at" IS NULL AND "proposed_duration_minutes" IS NULL AND "session_id" IS NOT NULL) OR ("availability_id" IS NOT NULL AND "proposed_starts_at" IS NOT NULL AND "proposed_duration_minutes" IS NOT NULL AND (("status" IN ('pending', 'declined', 'cancelled') AND "session_id" IS NULL) OR ("status" = 'approved' AND "session_id" IS NOT NULL))));--> statement-breakpoint
+ALTER TABLE "session_requests" ADD CONSTRAINT "session_requests_proposed_time_check" CHECK ("proposed_starts_at" IS NULL OR (mod(extract(epoch from "proposed_starts_at")::numeric, 900) = 0 AND "proposed_duration_minutes" % 15 = 0));

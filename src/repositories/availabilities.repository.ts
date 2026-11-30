@@ -102,6 +102,17 @@ export async function getLiveAvailabilityWithOwner(availabilityId: string) {
 	return result ?? null;
 }
 
+/** An Availability by id, deleted or not. */
+export async function getAvailabilityById(availabilityId: string) {
+	const [result] = await db
+		.select()
+		.from(availabilities)
+		.where(eq(availabilities.id, availabilityId))
+		.limit(1);
+
+	return result ?? null;
+}
+
 /** Windows of the given Availabilities, grouped by Availability id. */
 export async function getWindowsByAvailabilityId(
 	availabilityIds: string[],

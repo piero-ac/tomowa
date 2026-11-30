@@ -173,12 +173,25 @@ describe("resetDemoData", () => {
 			description: "This demo-owned session should be replaced.",
 		});
 
-		await db.insert(availabilities).values({
-			ownerId: userIds.other,
-			targetLanguage: "Spanish",
-			helpLanguage: "Japanese",
-			meetingLink: "https://example.test/meet/tester-availability",
-			description: "This demo-owned Availability should be replaced.",
+		const [testerAvailability] = await db
+			.insert(availabilities)
+			.values({
+				ownerId: userIds.other,
+				targetLanguage: "Spanish",
+				helpLanguage: "Japanese",
+				meetingLink: "https://example.test/meet/tester-availability",
+				description: "This demo-owned Availability should be replaced.",
+			})
+			.returning({ id: availabilities.id });
+
+		// A proposal blocks deleting its Availability, so the reset must
+		// remove it first.
+		await db.insert(sessionRequests).values({
+			availabilityId: testerAvailability!.id,
+			requesterId: userIds.requester,
+			proposedStartsAt: new Date(fixedNow.getTime() + 9 * 24 * 60 * 60 * 1000),
+			proposedDurationMinutes: 30,
+			message: "This demo proposal should be removed.",
 		});
 
 		const demoUserIds = Object.values(userIds);
@@ -213,6 +226,7 @@ describe("resetDemoData", () => {
 			requestsDeleted: requestsBeforeReset.length,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			proposalsDeleted: 1,
 			availabilitiesDeleted: availabilitiesBeforeReset.length,
 			availabilitiesCreated: 1,
 		});
@@ -283,6 +297,7 @@ describe("resetDemoData", () => {
 			requestsDeleted: 5,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			proposalsDeleted: 0,
 			availabilitiesDeleted: 1,
 			availabilitiesCreated: 1,
 		});
@@ -321,5 +336,31 @@ describe("resetDemoData", () => {
 		await db
 			.delete(sessionRequests)
 			.where(eq(sessionRequests.id, crossRequestId));
+	});
+
+	it("aborts when a non-demo user has proposed within a demo Availability", async () => {
+		const [demoAvailability] = await db
+			.select({ id: availabilities.id })
+			.from(availabilities)
+			.where(eq(availabilities.ownerId, userIds.owner))
+			.limit(1);
+
+		await db.insert(sessionRequests).values({
+			id: crossRequestId,
+			availabilityId: demoAvailability!.id,
+			requesterId: outsiderUserId!,
+			proposedStartsAt: new Date(fixedNow.getTime() + 9 * 24 * 60 * 60 * 1000),
+			proposedDurationMinutes: 30,
+		});
+
+		try {
+			await expect(resetDemoData(db, fixedNow)).rejects.toThrow(
+				"Demo data is connected to a non-demo user; reset aborted.",
+			);
+		} finally {
+			await db
+				.delete(sessionRequests)
+				.where(eq(sessionRequests.id, crossRequestId));
+		}
 	});
 });

@@ -90,6 +90,13 @@ export function assertSessionNotStarted(session: SelectSession) {
 	}
 }
 
+/** Decline and Cancel Request on a proposal: refused once its time starts. */
+export function assertProposalNotStarted(proposal: SelectSessionRequest) {
+	if (proposal.proposedStartsAt && proposal.proposedStartsAt <= new Date()) {
+		throw new ConflictError(schedulingMessages.proposedTimeStarted);
+	}
+}
+
 /** request, approve, Decline. */
 export function assertSessionOpenAndNotStarted(session: SelectSession) {
 	if (session.status !== "open") {

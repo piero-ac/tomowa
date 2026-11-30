@@ -27,6 +27,7 @@ export interface DemoResetResult {
 	requestsDeleted: number;
 	sessionsCreated: number;
 	requestsCreated: number;
+	proposalsDeleted: number;
 	availabilitiesDeleted: number;
 	availabilitiesCreated: number;
 }
@@ -85,11 +86,45 @@ export async function resetDemoData(
 				)
 				.limit(1);
 
-			if (externalRelationship) {
+			// Proposals have no Session until approved, so they need their own
+			// check: by the Availability's Owner instead of the Session's.
+			const [externalProposal] = await tx
+				.select({ id: sessionRequests.id })
+				.from(sessionRequests)
+				.innerJoin(
+					availabilities,
+					eq(availabilities.id, sessionRequests.availabilityId),
+				)
+				.where(
+					or(
+						and(
+							inArray(availabilities.ownerId, demoUserIds),
+							notInArray(sessionRequests.requesterId, demoUserIds),
+						),
+						and(
+							notInArray(availabilities.ownerId, demoUserIds),
+							inArray(sessionRequests.requesterId, demoUserIds),
+						),
+					),
+				)
+				.limit(1);
+
+			if (externalRelationship || externalProposal) {
 				throw new Error(
 					"Demo data is connected to a non-demo user; reset aborted.",
 				);
 			}
+
+			// Proposals first: they keep their Availability from being deleted.
+			// Approved ones also point at a demo Session.
+			const demoAvailabilityIds = tx
+				.select({ id: availabilities.id })
+				.from(availabilities)
+				.where(inArray(availabilities.ownerId, demoUserIds));
+			const deletedProposals = await tx
+				.delete(sessionRequests)
+				.where(inArray(sessionRequests.availabilityId, demoAvailabilityIds))
+				.returning({ id: sessionRequests.id });
 
 			const existingSessions = await tx
 				.select({ id: sessions.id })
@@ -162,6 +197,7 @@ export async function resetDemoData(
 				requestsDeleted: deletedRequests.length,
 				sessionsCreated: createdSessions.length,
 				requestsCreated: createdRequests.length,
+				proposalsDeleted: deletedProposals.length,
 				availabilitiesDeleted: deletedAvailabilities.length,
 				availabilitiesCreated: createdAvailabilities.length,
 			};

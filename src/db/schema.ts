@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+	type AnyPgColumn,
 	integer,
 	pgEnum,
 	smallint,
@@ -123,11 +124,10 @@ export const sessionRequests = pgTable(
 	"session_requests",
 	{
 		id: uuid("id").defaultRandom().primaryKey(),
-		sessionId: uuid("session_id")
-			.notNull()
-			.references(() => sessions.id, {
-				onDelete: "cascade",
-			}),
+		// Null on a proposal until it is approved (ADR-0006).
+		sessionId: uuid("session_id").references(() => sessions.id, {
+			onDelete: "cascade",
+		}),
 		requesterId: uuid("requester_id")
 			.notNull()
 			.references(() => profiles.id, {
@@ -148,8 +148,29 @@ export const sessionRequests = pgTable(
 		})
 			.defaultNow()
 			.notNull(),
+		// A proposal within an Availability (ADR-0006): set together, or all
+		// null on a request for a published Session.
+		availabilityId: uuid("availability_id").references(
+			(): AnyPgColumn => availabilities.id,
+			{ onDelete: "restrict" },
+		),
+		proposedStartsAt: timestamp("proposed_starts_at", {
+			withTimezone: true,
+		}),
+		proposedDurationMinutes: integer("proposed_duration_minutes"),
 	},
 	(table) => [
+		// A request on a published Session; a pending, declined or cancelled
+		// proposal with no Session; or an approved proposal linked to the
+		// Session its approval created.
+		check(
+			"session_requests_shape_check",
+			sql`(${table.availabilityId} IS NULL AND ${table.proposedStartsAt} IS NULL AND ${table.proposedDurationMinutes} IS NULL AND ${table.sessionId} IS NOT NULL) OR (${table.availabilityId} IS NOT NULL AND ${table.proposedStartsAt} IS NOT NULL AND ${table.proposedDurationMinutes} IS NOT NULL AND ((${table.status} IN ('pending', 'declined', 'cancelled') AND ${table.sessionId} IS NULL) OR (${table.status} = 'approved' AND ${table.sessionId} IS NOT NULL)))`,
+		),
+		check(
+			"session_requests_proposed_time_check",
+			sql`${table.proposedStartsAt} IS NULL OR (mod(extract(epoch from ${table.proposedStartsAt})::numeric, 900) = 0 AND ${table.proposedDurationMinutes} % 15 = 0)`,
+		),
 		uniqueIndex("session_requests_one_approved_idx")
 			.on(table.sessionId)
 			.where(sql`${table.status} = 'approved'`),
@@ -180,6 +201,10 @@ export const sessionRequests = pgTable(
 			table.createdAt,
 			table.id,
 		),
+
+		index("session_requests_availability_created_at_id_idx")
+			.on(table.availabilityId, table.createdAt, table.id)
+			.where(sql`${table.availabilityId} IS NOT NULL`),
 	],
 );
 

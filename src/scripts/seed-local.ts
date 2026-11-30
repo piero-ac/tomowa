@@ -10,6 +10,7 @@ import {
 	availabilities,
 	availabilityWindows,
 	profiles,
+	sessionRequests,
 	sessions,
 } from "../db/schema.js";
 import { sessionEndsAt } from "../lib/session-time.js";
@@ -191,6 +192,18 @@ async function seed() {
 	}
 
 	await db.delete(sessions).where(inArray(sessions.ownerId, seededUserIds));
+	// Proposals keep their Availability from being deleted.
+	await db
+		.delete(sessionRequests)
+		.where(
+			inArray(
+				sessionRequests.availabilityId,
+				db
+					.select({ id: availabilities.id })
+					.from(availabilities)
+					.where(inArray(availabilities.ownerId, seededUserIds)),
+			),
+		);
 	await db
 		.delete(availabilities)
 		.where(inArray(availabilities.ownerId, seededUserIds));
