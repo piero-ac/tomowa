@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let approvedRequesterToken: string;
@@ -39,7 +40,7 @@ async function createTestSession(
 			title,
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + startsInDays * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(startsInDays).toISOString(),
 			durationMinutes: 30,
 			meetingLink,
 			description: "Temporary booked-session test.",
@@ -117,7 +118,7 @@ describe("GET /api/me/sessions-booked", () => {
 		await db
 			.update(sessions)
 			.set({
-				startsAt: new Date(Date.now() - 60_000),
+				startsAt: pastQuarterHour(),
 			})
 			.where(eq(sessions.id, pastSessionId));
 

@@ -74,6 +74,16 @@ const seededSessionIds = [
 	"10000000-0000-4000-8000-000000000002",
 ];
 
+// Session starts fall on quarter hours (ADR-0005), so seed them on the hour.
+function dateAtUtcHourAfterDays(days: number, hour: number) {
+	const date = new Date();
+
+	date.setUTCDate(date.getUTCDate() + days);
+	date.setUTCHours(hour, 0, 0, 0);
+
+	return date;
+}
+
 async function seed() {
 	const { data: existingUsersData, error: listUsersError } =
 		await supabaseAdmin.auth.admin.listUsers({
@@ -171,8 +181,6 @@ async function seed() {
 
 	await db.delete(sessions).where(inArray(sessions.ownerId, seededUserIds));
 
-	const now = Date.now();
-
 	await db.insert(sessions).values([
 		{
 			id: seededSessionIds[0],
@@ -180,7 +188,7 @@ async function seed() {
 			title: "Japanese Conversation Practice",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(now + 24 * 60 * 60 * 1000),
+			startsAt: dateAtUtcHourAfterDays(1, 18),
 			durationMinutes: 30,
 			status: "open",
 			meetingLink: "https://example.test/meeting/japanese",
@@ -193,7 +201,7 @@ async function seed() {
 			title: "Spanish Speaking Practice",
 			targetLanguage: "Spanish",
 			helpLanguage: "English",
-			startsAt: new Date(now + 48 * 60 * 60 * 1000),
+			startsAt: dateAtUtcHourAfterDays(2, 18),
 			durationMinutes: 45,
 			status: "open",
 			meetingLink: "https://example.test/meeting/spanish",

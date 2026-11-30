@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let dashboardOwnerToken: string;
 let firstRequesterToken: string;
@@ -49,7 +50,7 @@ describe("GET /api/me/sessions-created", () => {
 				title: "First Owned Session",
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 60 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(60).toISOString(),
 				durationMinutes: 30,
 				meetingLink: "https://example.test/first-owned",
 				description: "First owned-session test.",
@@ -62,7 +63,7 @@ describe("GET /api/me/sessions-created", () => {
 				title: "Second Owned Session",
 				targetLanguage: "Spanish",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 61 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(61).toISOString(),
 				durationMinutes: 45,
 				meetingLink: "https://example.test/second-owned",
 				description: "Second owned-session test.",

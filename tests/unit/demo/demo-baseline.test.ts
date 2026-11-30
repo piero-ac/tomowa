@@ -70,4 +70,46 @@ describe("buildDemoBaseline", () => {
 			userIds.other,
 		]);
 	});
+
+	it("starts and sizes every session on quarter hours", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+
+		for (const session of baseline.sessions) {
+			expect(session.startsAt.getUTCMinutes() % 15).toBe(0);
+			expect(session.startsAt.getUTCSeconds()).toBe(0);
+			expect(session.durationMinutes % 15).toBe(0);
+		}
+	});
+
+	it("never overlaps a persona's Commitments", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const activeSessions = baseline.sessions.filter(
+			(session) => session.status === "open" || session.status === "booked",
+		);
+		const partnerBySessionId = new Map(
+			baseline.requests
+				.filter((request) => request.status === "approved")
+				.map((request) => [request.sessionId, request.requesterId]),
+		);
+
+		for (const personId of Object.values(userIds)) {
+			const commitments = activeSessions
+				.filter(
+					(session) =>
+						session.ownerId === personId ||
+						partnerBySessionId.get(session.id ?? "") === personId,
+				)
+				.map((session) => {
+					const start = session.startsAt.getTime();
+					return { start, end: start + session.durationMinutes * 60_000 };
+				});
+
+			for (const [index, first] of commitments.entries()) {
+				for (const second of commitments.slice(index + 1)) {
+					const overlaps = first.start < second.end && second.start < first.end;
+					expect(overlaps).toBe(false);
+				}
+			}
+		}
+	});
 });

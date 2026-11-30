@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -24,7 +25,7 @@ beforeAll(async () => {
 			title: "Past Session Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 30 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(30).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/past-session",
 			description: "Temporary past-session test.",
@@ -39,7 +40,7 @@ beforeAll(async () => {
 	await db
 		.update(sessions)
 		.set({
-			startsAt: new Date(Date.now() - 60_000),
+			startsAt: pastQuarterHour(),
 		})
 		.where(eq(sessions.id, sessionId));
 });
@@ -82,7 +83,7 @@ describe("past session restrictions", () => {
 				title: "Started Approval Test",
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 31 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(31).toISOString(),
 				durationMinutes: 30,
 				meetingLink: "https://example.test/started-approval",
 				description: "Temporary started-approval test.",
@@ -104,7 +105,8 @@ describe("past session restrictions", () => {
 
 			await db
 				.update(sessions)
-				.set({ startsAt: new Date(Date.now() - 60_000) })
+				// Start before the file's other started Session so the two never overlap.
+				.set({ startsAt: pastQuarterHour(3) })
 				.where(eq(sessions.id, startedSessionId));
 
 			const approvalResponse = await request(app)
