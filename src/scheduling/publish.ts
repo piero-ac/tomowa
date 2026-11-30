@@ -1,6 +1,7 @@
 import { sessions } from "../db/schema.js";
 import type { CreateSessionInput } from "../types/session.js";
 import { sessionEndsAt } from "../lib/session-time.js";
+import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
 import {
 	assertNoOverlappingCommitment,
 	assertStartsInFuture,
@@ -9,7 +10,11 @@ import { inSchedulingTransaction, lockProfiles } from "./transaction.js";
 
 export type PublishInput = CreateSessionInput;
 
-/** An Owner publishes a new open Session. Returns the new Session's id. */
+/**
+ * An Owner publishes a new open Session. Returns the new Session's id. The
+ * Session is a new Commitment, so the Owner's overlapping pending proposals
+ * are Declined.
+ */
 export function publish(input: PublishInput): Promise<string> {
 	return inSchedulingTransaction(async (tx) => {
 		assertStartsInFuture(input.startsAt);
@@ -43,6 +48,13 @@ export function publish(input: PublishInput): Promise<string> {
 		if (!createdSession) {
 			throw new Error("Session could not be created.");
 		}
+
+		await declineOverlappingProposals(
+			tx,
+			input.ownerId,
+			input.startsAt,
+			endsAt,
+		);
 
 		return createdSession.id;
 	});

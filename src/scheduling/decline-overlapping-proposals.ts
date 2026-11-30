@@ -9,8 +9,8 @@ import type { SchedulingTx } from "./transaction.js";
  * (deleted ones included) whose proposed time overlaps it is Declined. Ranges
  * are half-open, so a proposal that only touches the Commitment stays pending.
  *
- * Runs inside the verb that creates the Commitment (approveProposal; #53 adds
- * publish, update of time and approve), after that verb has locked the
+ * Runs inside the verb that creates the Commitment (publish, update of start
+ * or duration, approve and approveProposal), after that verb has locked the
  * Owner's Profile, so no new overlapping proposal can appear meanwhile.
  * Returns the ids of the Declined proposals.
  */
