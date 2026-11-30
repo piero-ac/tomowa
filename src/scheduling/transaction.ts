@@ -1,5 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 
+import { availabilityMessages } from "../availability/messages.js";
 import { db } from "../db/index.js";
 import {
 	availabilities,
@@ -156,7 +157,7 @@ export async function findAvailability(
 		.limit(1);
 
 	if (!availability) {
-		throw new NotFoundError(schedulingMessages.availabilityNotFound);
+		throw new NotFoundError(availabilityMessages.availabilityNotFound);
 	}
 
 	return availability;

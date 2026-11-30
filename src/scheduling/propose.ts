@@ -11,6 +11,7 @@ import { ConflictError, ForbiddenError } from "../errors/index.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 import { isOpening } from "../openings/index.js";
 import { getCommitmentsBetween } from "../repositories/commitments.repository.js";
+import { MAX_PENDING_PROPOSALS_PER_OWNER } from "./limits.js";
 import { schedulingMessages } from "./messages.js";
 import { assertNoOverlappingCommitment } from "./rules.js";
 import {
@@ -18,9 +19,6 @@ import {
 	inSchedulingTransaction,
 	lockProfiles,
 } from "./transaction.js";
-
-/** How many pending proposals a Requester may hold with one Owner. */
-export const MAX_PENDING_PROPOSALS_PER_OWNER = 3;
 
 export interface ProposeInput {
 	requesterId: string;
