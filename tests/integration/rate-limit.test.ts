@@ -1,12 +1,12 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app, expressApp } from "../helpers/app.js";
 import { env } from "../../src/config/env.js";
 
 describe("request infrastructure", () => {
 	it("uses the configured proxy-hop count", () => {
-		expect(app.get("trust proxy")).toBe(env.TRUST_PROXY_HOPS);
+		expect(expressApp.get("trust proxy")).toBe(env.TRUST_PROXY_HOPS);
 	});
 
 	it("applies rate-limit headers to API routes", async () => {

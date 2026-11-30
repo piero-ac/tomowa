@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 
 describe("API authentication", () => {
 	it("rejects a request without an authorization header", async () => {

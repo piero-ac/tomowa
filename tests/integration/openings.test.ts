@@ -2,7 +2,7 @@ import { inArray } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { availabilities, sessions } from "../../src/db/schema.js";
 import { MINUTE_MS } from "../../src/lib/time.js";

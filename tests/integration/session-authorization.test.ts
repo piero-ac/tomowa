@@ -5,7 +5,7 @@ import { sessions } from "../../src/db/schema.js";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { getAccessToken } from "../helpers/auth.js";
 import { futureQuarterHour } from "../helpers/time.js";
 

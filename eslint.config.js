@@ -22,5 +22,22 @@ export default defineConfig(
 			"no-undef": "off",
 		},
 	},
+	{
+		files: ["tests/integration/**/*.ts"],
+		rules: {
+			"no-restricted-imports": [
+				"error",
+				{
+					patterns: [
+						{
+							group: ["**/src/app.js"],
+							message:
+								"Import `app` from tests/helpers/app.js: it listens on 127.0.0.1, so supertest can't reach another local process.",
+						},
+					],
+				},
+			],
+		},
+	},
 	eslintConfigPrettier,
 );
