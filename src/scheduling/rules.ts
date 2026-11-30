@@ -8,7 +8,7 @@ import {
 	type InactiveSessionAction,
 	type PendingRequestAction,
 } from "./messages.js";
-import type { SchedulingTx } from "./transaction.js";
+import type { Proposal, SchedulingTx } from "./transaction.js";
 
 export function hasStarted(session: SelectSession) {
 	return session.startsAt <= new Date();
@@ -63,8 +63,8 @@ export function assertSessionNotStarted(session: SelectSession) {
 }
 
 /** Decline and Cancel Request on a proposal: refused once its time starts. */
-export function assertProposalNotStarted(proposal: SelectSessionRequest) {
-	if (proposal.proposedStartsAt && proposal.proposedStartsAt <= new Date()) {
+export function assertProposalNotStarted(proposal: Proposal) {
+	if (proposal.proposedStartsAt <= new Date()) {
 		throw new ConflictError(schedulingMessages.proposedTimeStarted);
 	}
 }

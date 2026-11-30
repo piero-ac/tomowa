@@ -164,6 +164,25 @@ export async function findAvailability(
 }
 
 /**
+ * A proposal: a Session Request within an Availability (ADR-0006). The
+ * shape check constraint on `session_requests` guarantees these fields are
+ * set on every proposal row.
+ */
+export type Proposal = SelectSessionRequest & {
+	availabilityId: string;
+	proposedStartsAt: Date;
+	proposedDurationMinutes: number;
+};
+
+function isProposal(request: SelectSessionRequest): request is Proposal {
+	return (
+		request.availabilityId !== null &&
+		request.proposedStartsAt !== null &&
+		request.proposedDurationMinutes !== null
+	);
+}
+
+/**
  * Locks a proposal (a Session Request within an Availability), or throws
  * 404. Takes the place of `lockSession` then `lockSessionRequest` while the
  * proposal has no Session.
@@ -172,7 +191,7 @@ export async function lockProposal(
 	tx: SchedulingTx,
 	availabilityId: string,
 	requestId: string,
-): Promise<SelectSessionRequest> {
+): Promise<Proposal> {
 	const [proposal] = await tx
 		.select()
 		.from(sessionRequests)
@@ -187,6 +206,12 @@ export async function lockProposal(
 
 	if (!proposal) {
 		throw new NotFoundError(schedulingMessages.sessionRequestNotFound);
+	}
+
+	if (!isProposal(proposal)) {
+		throw new Error(
+			"A Session Request within an Availability lacks its proposal fields.",
+		);
 	}
 
 	return proposal;

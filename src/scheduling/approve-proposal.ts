@@ -63,9 +63,8 @@ export function approveProposal(
 		assertRequestPending(proposal, "approved");
 		assertProposalNotStarted(proposal);
 
-		// The shape check guarantees both are set on a proposal.
-		const startsAt = proposal.proposedStartsAt!;
-		const durationMinutes = proposal.proposedDurationMinutes!;
+		const startsAt = proposal.proposedStartsAt;
+		const durationMinutes = proposal.proposedDurationMinutes;
 		const endsAt = sessionEndsAt(startsAt, durationMinutes);
 
 		await assertNoOverlappingCommitment(
