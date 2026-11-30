@@ -69,6 +69,7 @@
 		"helmet": "^8.2.0",
 		"postgres": "^3.4.9",
 		"swagger-ui-express": "^5.0.1",
+		"temporal-polyfill": "^1.0.9",
 		"yaml": "^2.9.0",
 		"zod": "^4.4.3"
 	}

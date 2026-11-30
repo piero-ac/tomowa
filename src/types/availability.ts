@@ -29,3 +29,9 @@ export interface AvailabilityDto {
 	updatedAt: string;
 	meetingLink?: string;
 }
+
+export interface OpeningsDto {
+	durationMinutes: number;
+	/** UTC start instants, sorted. */
+	startsAt: string[];
+}
