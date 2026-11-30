@@ -82,6 +82,13 @@ export const sessions = pgTable(
 			"sessions_duration_minutes_check",
 			sql`${table.durationMinutes} BETWEEN 15 AND 120`,
 		),
+		// Active Sessions start and last in quarter hours (ADR-0005). Uses the
+		// epoch, not the minute field, which depends on the connection's time
+		// zone. Cancelled and completed Sessions keep whatever they had.
+		check(
+			"sessions_quarter_hour_check",
+			sql`${table.status} NOT IN ('open', 'booked') OR (mod(extract(epoch from ${table.startsAt})::numeric, 900) = 0 AND ${table.durationMinutes} % 15 = 0)`,
+		),
 		uniqueIndex("sessions_owner_active_start_unique_idx")
 			.on(table.ownerId, table.startsAt)
 			.where(sql`${table.status} IN ('open', 'booked')`),

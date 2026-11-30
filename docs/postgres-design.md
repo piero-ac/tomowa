@@ -216,6 +216,7 @@ profiles.id FOREIGN KEY → auth.users.id ON DELETE CASCADE
 sessions.id PRIMARY KEY
 sessions.owner_id FOREIGN KEY → profiles.id ON DELETE RESTRICT
 sessions.duration_minutes BETWEEN 15 AND 120
+active sessions start on a quarter hour (epoch mod 900 = 0) and last a multiple of 15 minutes
 active sessions UNIQUE by owner_id and starts_at
 
 session_requests.id PRIMARY KEY
