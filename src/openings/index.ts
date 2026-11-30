@@ -8,5 +8,4 @@ export {
 	OPENINGS_HORIZON_DAYS,
 	type DurationOpenings,
 	type OpeningsInput,
-	type OpeningsWindow,
 } from "./openings.js";

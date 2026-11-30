@@ -1,5 +1,6 @@
 import { Temporal } from "temporal-polyfill";
 
+import type { AvailabilityWindow } from "../lib/availability-window.js";
 import type { CommitmentRange } from "../lib/commitment-range.js";
 import { DAY_MS, HOUR_MS, MINUTE_MS, QUARTER_HOUR_MS } from "../lib/time.js";
 
@@ -8,17 +9,8 @@ const QUARTER_HOUR_MINUTES = 15;
 /** How far ahead Openings reach: 4 weeks after `now`. */
 export const OPENINGS_HORIZON_DAYS = 28;
 
-export interface OpeningsWindow {
-	/** ISO weekday: 1 is Monday, 7 is Sunday. */
-	weekday: number;
-	/** Minutes after local midnight in the Owner's time zone. */
-	startMinute: number;
-	/** Minutes after local midnight; 1440 is midnight at the end of that day. */
-	endMinute: number;
-}
-
 export interface OpeningsInput {
-	windows: OpeningsWindow[];
+	windows: AvailabilityWindow[];
 	/** The Owner's IANA time zone. With none, there are no Openings. */
 	timezone: string | null;
 	allowedDurations: number[];
