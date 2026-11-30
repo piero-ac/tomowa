@@ -6,7 +6,11 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
-import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
+import {
+	futureQuarterHour,
+	pastQuarterHour,
+	sessionTimes,
+} from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -39,9 +43,7 @@ beforeAll(async () => {
 
 	await db
 		.update(sessions)
-		.set({
-			startsAt: pastQuarterHour(),
-		})
+		.set(sessionTimes(pastQuarterHour()))
 		.where(eq(sessions.id, sessionId));
 });
 
@@ -106,7 +108,7 @@ describe("past session restrictions", () => {
 			await db
 				.update(sessions)
 				// Start before the file's other started Session so the two never overlap.
-				.set({ startsAt: pastQuarterHour(3) })
+				.set(sessionTimes(pastQuarterHour(3)))
 				.where(eq(sessions.id, startedSessionId));
 
 			const approvalResponse = await request(app)

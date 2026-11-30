@@ -3,7 +3,12 @@ import { eq } from "drizzle-orm";
 import { sessions, type SelectSession } from "../db/schema.js";
 import { ConflictError, ForbiddenError } from "../errors/index.js";
 import type { UpdateSessionInput } from "../types/session.js";
-import { assertSessionActive, assertStartsInFuture } from "./rules.js";
+import { sessionEndsAt } from "../lib/session-time.js";
+import {
+	assertNoOverlappingSession,
+	assertSessionActive,
+	assertStartsInFuture,
+} from "./rules.js";
 import { inSchedulingTransaction, lockSession } from "./transaction.js";
 
 export interface UpdateInput {
@@ -44,9 +49,27 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			throw new ConflictError("A booked session's duration cannot be changed.");
 		}
 
+		const startsAt = input.changes.startsAt ?? session.startsAt;
+		const durationMinutes =
+			input.changes.durationMinutes ?? session.durationMinutes;
+		const endsAt = sessionEndsAt(startsAt, durationMinutes);
+
+		if (
+			input.changes.startsAt !== undefined ||
+			input.changes.durationMinutes !== undefined
+		) {
+			await assertNoOverlappingSession(
+				tx,
+				session.ownerId,
+				startsAt,
+				endsAt,
+				session.id,
+			);
+		}
+
 		const [updatedSession] = await tx
 			.update(sessions)
-			.set({ ...input.changes, updatedAt: new Date() })
+			.set({ ...input.changes, endsAt, updatedAt: new Date() })
 			.where(eq(sessions.id, session.id))
 			.returning();
 

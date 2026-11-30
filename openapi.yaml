@@ -120,8 +120,8 @@ paths:
         owner ID is derived from the access token and cannot be supplied by the
         client. Sessions start on a quarter hour (:00, :15, :30 or :45, with
         zero seconds) and last a multiple of 15 minutes between 15 and 120;
-        anything else is refused with `400`. An owner cannot have two open or
-        booked sessions with the same start time.
+        anything else is refused with `400`. An owner's open or booked sessions
+        cannot overlap (`409`); back-to-back sessions are fine.
       operationId: createSession
       requestBody:
         required: true
@@ -186,8 +186,8 @@ paths:
         start time and duration of a booked session cannot be changed (`409`),
         even when an approval lands at the same moment. A supplied start time
         must be in the future and on a quarter hour, a supplied duration must
-        be a multiple of 15 minutes (`400` otherwise), and an owner cannot have
-        two active sessions at the same start time.
+        be a multiple of 15 minutes (`400` otherwise), and an owner's active
+        sessions cannot overlap (`409`).
       operationId: updateSession
       requestBody:
         required: true

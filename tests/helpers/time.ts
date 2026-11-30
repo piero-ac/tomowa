@@ -1,3 +1,5 @@
+import { sessionEndsAt } from "../../src/lib/session-time.js";
+
 const QUARTER_HOUR_MS = 15 * 60_000;
 
 /**
@@ -27,4 +29,12 @@ export function pastQuarterHour(quartersAgo = 1) {
 		Math.floor((Date.now() - 1) / QUARTER_HOUR_MS) * QUARTER_HOUR_MS;
 
 	return new Date(latestStarted - (quartersAgo - 1) * QUARTER_HOUR_MS);
+}
+
+/**
+ * The start and matching end of a Session, for tests that write Sessions
+ * directly. `ends_at` must always match the start and duration.
+ */
+export function sessionTimes(startsAt: Date, durationMinutes = 30) {
+	return { startsAt, endsAt: sessionEndsAt(startsAt, durationMinutes) };
 }

@@ -6,7 +6,11 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
-import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
+import {
+	futureQuarterHour,
+	pastQuarterHour,
+	sessionTimes,
+} from "../helpers/time.js";
 
 let ownerToken: string;
 let approvedRequesterToken: string;
@@ -117,9 +121,7 @@ describe("GET /api/me/sessions-booked", () => {
 
 		await db
 			.update(sessions)
-			.set({
-				startsAt: pastQuarterHour(),
-			})
+			.set(sessionTimes(pastQuarterHour()))
 			.where(eq(sessions.id, pastSessionId));
 
 		const ownerResponse = await request(app)

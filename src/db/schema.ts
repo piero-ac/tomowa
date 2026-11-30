@@ -62,6 +62,11 @@ export const sessions = pgTable(
 			withTimezone: true,
 		}).notNull(),
 		durationMinutes: integer("duration_minutes").notNull(),
+		// Always written with startsAt and durationMinutes, so the overlap
+		// constraint can compare ranges (ADR-0005).
+		endsAt: timestamp("ends_at", {
+			withTimezone: true,
+		}).notNull(),
 		status: sessionStatusEnum("status").default("open").notNull(),
 		meetingLink: text("meeting_link").notNull(),
 		imageKey: text("image_key"),
@@ -89,9 +94,14 @@ export const sessions = pgTable(
 			"sessions_quarter_hour_check",
 			sql`${table.status} NOT IN ('open', 'booked') OR (mod(extract(epoch from ${table.startsAt})::numeric, 900) = 0 AND ${table.durationMinutes} % 15 = 0)`,
 		),
-		uniqueIndex("sessions_owner_active_start_unique_idx")
-			.on(table.ownerId, table.startsAt)
-			.where(sql`${table.status} IN ('open', 'booked')`),
+		check(
+			"sessions_ends_at_check",
+			sql`${table.endsAt} = ${table.startsAt} + make_interval(mins => ${table.durationMinutes})`,
+		),
+		// An Owner's Active Sessions never overlap (ADR-0005). Drizzle can't
+		// declare exclusion constraints, so
+		// `sessions_owner_active_range_excl` lives only in the migration
+		// `*_sessions_never_overlap`.
 		index("sessions_open_starts_at_id_idx")
 			.on(table.startsAt, table.id)
 			.where(sql`${table.status} = 'open'`),

@@ -43,13 +43,14 @@ const validCreateInput: CreateSessionInput = {
 const existingSession: SelectSession = {
 	id: sessionId,
 	...validCreateInput,
+	endsAt: new Date("2030-01-15T18:30:00.000Z"),
 	status: "open",
 	imageKey: null,
 	createdAt: new Date("2026-01-01T00:00:00.000Z"),
 	updatedAt: new Date("2026-01-02T00:00:00.000Z"),
 };
 
-const publicSession: Omit<SelectSession, "meetingLink"> = {
+const publicSession: Omit<SelectSession, "meetingLink" | "endsAt"> = {
 	id: existingSession.id,
 	ownerId: existingSession.ownerId,
 	title: existingSession.title,

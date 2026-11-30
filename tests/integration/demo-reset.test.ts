@@ -12,6 +12,7 @@ import { profiles, sessionRequests, sessions } from "../../src/db/schema.js";
 import { buildDemoBaseline } from "../../src/demo/demo-baseline.js";
 import { resetDemoData } from "../../src/demo/reset-demo-data.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { sessionTimes } from "../helpers/time.js";
 
 const execFileAsync = promisify(execFile);
 const fixedNow = new Date("2026-08-11T12:00:00.000Z");
@@ -119,7 +120,7 @@ beforeAll(async () => {
 		title: "Unrelated Session",
 		targetLanguage: "French",
 		helpLanguage: "English",
-		startsAt: new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000),
+		...sessionTimes(new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000)),
 		durationMinutes: 30,
 		status: "open",
 		meetingLink: "https://example.test/meet/unrelated",
@@ -158,7 +159,7 @@ describe("resetDemoData", () => {
 			title: "Tester-created Session",
 			targetLanguage: "Japanese",
 			helpLanguage: "Spanish",
-			startsAt: new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000),
+			...sessionTimes(new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000)),
 			durationMinutes: 30,
 			status: "open",
 			meetingLink: "https://example.test/meet/tester-created",

@@ -7,6 +7,7 @@ import postgres from "postgres";
 import { z } from "zod";
 
 import { profiles, sessions } from "../db/schema.js";
+import { sessionEndsAt } from "../lib/session-time.js";
 
 const seedEnvSchema = z.object({
 	DATABASE_URL: z.url(),
@@ -190,6 +191,7 @@ async function seed() {
 			helpLanguage: "English",
 			startsAt: dateAtUtcHourAfterDays(1, 18),
 			durationMinutes: 30,
+			endsAt: sessionEndsAt(dateAtUtcHourAfterDays(1, 18), 30),
 			status: "open",
 			meetingLink: "https://example.test/meeting/japanese",
 			imageKey: null,
@@ -203,6 +205,7 @@ async function seed() {
 			helpLanguage: "English",
 			startsAt: dateAtUtcHourAfterDays(2, 18),
 			durationMinutes: 45,
+			endsAt: sessionEndsAt(dateAtUtcHourAfterDays(2, 18), 45),
 			status: "open",
 			meetingLink: "https://example.test/meeting/spanish",
 			imageKey: null,

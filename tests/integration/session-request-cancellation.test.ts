@@ -6,7 +6,11 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
-import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
+import {
+	futureQuarterHour,
+	pastQuarterHour,
+	sessionTimes,
+} from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -82,7 +86,7 @@ function cancelRequest(sessionId: string, requestId: string, token: string) {
 async function markSessionStarted(sessionId: string) {
 	await db
 		.update(sessions)
-		.set({ startsAt: pastQuarterHour() })
+		.set(sessionTimes(pastQuarterHour()))
 		.where(eq(sessions.id, sessionId));
 }
 

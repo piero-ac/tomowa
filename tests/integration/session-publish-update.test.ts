@@ -106,7 +106,7 @@ describe("update", () => {
 		});
 	});
 
-	it("rejects a start time that clashes with another Active Session", async () => {
+	it("rejects a start time that overlaps another Active Session", async () => {
 		const occupiedStartsAt = futureQuarterHour(52).toISOString();
 		await publishSession(occupiedStartsAt);
 		const sessionId = await publishSession(futureQuarterHour(53).toISOString());
@@ -118,7 +118,7 @@ describe("update", () => {
 
 		expect(response.status).toBe(409);
 		expect(response.body).toEqual({
-			message: "You already have an active session at this start time.",
+			message: "You already have an active session during this time.",
 		});
 	});
 

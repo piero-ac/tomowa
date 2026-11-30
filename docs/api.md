@@ -59,16 +59,16 @@ Supabase users are not accepted.
 
 ```ts
 interface Profile {
-  userId: string;
-  displayName: string | null;
-  username: string | null;
-  bio: string | null;
-  avatarKey: string | null;
-  nativeLanguage: string | null;
-  learningLanguage: string | null;
-  timezone: string | null;
-  createdAt: string;
-  updatedAt: string;
+	userId: string;
+	displayName: string | null;
+	username: string | null;
+	bio: string | null;
+	avatarKey: string | null;
+	nativeLanguage: string | null;
+	learningLanguage: string | null;
+	timezone: string | null;
+	createdAt: string;
+	updatedAt: string;
 }
 ```
 
@@ -80,19 +80,19 @@ Each session represents one available one-to-one practice time.
 type SessionStatus = "open" | "booked" | "completed" | "cancelled";
 
 interface Session {
-  sessionId: string;
-  ownerId: string;
-  title: string;
-  targetLanguage: string;
-  helpLanguage: string;
-  startsAt: string;
-  durationMinutes: number;
-  status: SessionStatus;
-  imageKey: string | null;
-  description: string;
-  meetingLink?: string;
-  createdAt: string;
-  updatedAt: string;
+	sessionId: string;
+	ownerId: string;
+	title: string;
+	targetLanguage: string;
+	helpLanguage: string;
+	startsAt: string;
+	durationMinutes: number;
+	status: SessionStatus;
+	imageKey: string | null;
+	description: string;
+	meetingLink?: string;
+	createdAt: string;
+	updatedAt: string;
 }
 ```
 
@@ -105,14 +105,14 @@ requester.
 type SessionRequestStatus = "pending" | "approved" | "declined" | "cancelled";
 
 interface SessionRequest {
-  requestId: string;
-  sessionId: string;
-  requesterId: string;
-  status: SessionRequestStatus;
-  message: string | null;
-  createdAt: string;
-  respondedAt: string | null;
-  updatedAt: string;
+	requestId: string;
+	sessionId: string;
+	requesterId: string;
+	status: SessionRequestStatus;
+	message: string | null;
+	createdAt: string;
+	respondedAt: string | null;
+	updatedAt: string;
 }
 ```
 
@@ -175,13 +175,13 @@ Request:
 
 ```json
 {
-  "title": "Japanese Conversation",
-  "targetLanguage": "Japanese",
-  "helpLanguage": "English",
-  "startsAt": "2030-08-15T18:00:00Z",
-  "durationMinutes": 30,
-  "meetingLink": "https://meet.google.com/example",
-  "description": "Practice speaking Japanese."
+	"title": "Japanese Conversation",
+	"targetLanguage": "Japanese",
+	"helpLanguage": "English",
+	"startsAt": "2030-08-15T18:00:00Z",
+	"durationMinutes": 30,
+	"meetingLink": "https://meet.google.com/example",
+	"description": "Practice speaking Japanese."
 }
 ```
 
@@ -189,7 +189,7 @@ Response: `201 Created`
 
 ```json
 {
-  "sessionId": "550e8400-e29b-41d4-a716-446655440000"
+	"sessionId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
@@ -220,7 +220,8 @@ Update a session. Owner only.
 - `startsAt` cannot be changed after the session becomes `booked`, including
   when an approval lands at the same moment as the update.
 - A new `startsAt` must be in the future.
-- An owner cannot have two Active Sessions at the same start time (`409`).
+- An owner's Active Sessions cannot overlap (`409`). Back-to-back sessions are
+  fine, and a session never conflicts with itself.
 - Cancelled and completed sessions cannot be edited.
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
@@ -247,7 +248,7 @@ Request:
 
 ```json
 {
-  "message": "I would like to practice conversational Japanese."
+	"message": "I would like to practice conversational Japanese."
 }
 ```
 
@@ -329,7 +330,7 @@ Missing, malformed, expired, anonymous, or otherwise invalid access token.
 
 ```json
 {
-  "message": "Authentication required."
+	"message": "Authentication required."
 }
 ```
 
