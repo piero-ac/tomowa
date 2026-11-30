@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { tryParseUrl } from "../lib/url.js";
 
 export const sessionIdSchema = z.object({
 	sessionId: z.uuid(),
@@ -24,10 +25,12 @@ export const createSessionSchema = z
 			.min(15, "Duration must be at least 15 minutes")
 			.max(120, "Duration cannot exceed 120 minutes"),
 
-		meetingLink: z.url("Meeting link must be a valid URL").refine((value) => {
-			const protocol = new URL(value).protocol;
-			return protocol === "https:" || protocol === "http:";
-		}, "Meeting link must use HTTP or HTTPS"),
+		meetingLink: z.url("Meeting link must be a valid URL").pipe(
+			z.string().refine((value) => {
+				const protocol = tryParseUrl(value)?.protocol;
+				return protocol === "https:" || protocol === "http:";
+			}, "Meeting link must use HTTP or HTTPS"),
+		),
 
 		imageKey: z.string().trim().min(1).max(500).nullable().optional(),
 

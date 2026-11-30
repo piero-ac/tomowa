@@ -61,4 +61,20 @@ describe("demo reset configuration", () => {
 
 		expect(result.success).toBe(false);
 	});
+
+	it.each(["nope", "http://"])(
+		"reports %j as a DATABASE_URL validation error instead of throwing",
+		(value) => {
+			const result = demoResetEnvSchema.safeParse({
+				DATABASE_URL: value,
+				DEMO_RESET_TARGET: "local",
+				DEMO_RESET_CONFIRMATION,
+			});
+
+			expect(result.success).toBe(false);
+			expect(result.error?.issues.map((issue) => issue.path)).toContainEqual([
+				"DATABASE_URL",
+			]);
+		},
+	);
 });
