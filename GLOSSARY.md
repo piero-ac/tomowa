@@ -1,13 +1,13 @@
 # Tomowa
 
-Tomowa arranges one-to-one language-exchange practice between two people: one publishes a time, others ask to join it, and the publisher picks one.
+Tomowa arranges one-to-one language-exchange practice between two people. Either one publishes a time, others ask to join it, and the publisher picks one; or one offers weekly Availability, others propose a time within it, and the offerer approves.
 
 ## Language
 
 ### Scheduling
 
 **Session**:
-One published one-to-one practice time, with a start, a duration, and the languages it practises.
+One published one-to-one practice time, with a start, a duration, and the languages it practises. Its start and duration fall on quarter hours.
 _Avoid_: Slot, practice time, availability, event
 
 **Owner**:
@@ -15,7 +15,7 @@ The user who published a Session.
 _Avoid_: Host, creator, tutor
 
 **Session Request**:
-A user's ask to take part in another user's Session, together with its decision history.
+A user's ask for a Session with another user, together with its decision history: either to join a published Session, or to have one at a proposed time and length within their Availability. A proposal has no Session until it is approved.
 _Avoid_: Application, join request, RSVP
 
 **Requester**:
@@ -31,11 +31,23 @@ A booked Session together with its approved Session Request; the pairing of an O
 _Avoid_: Reservation, match, appointment
 
 **Active Session**:
-A Session that is open or booked: one that has not been cancelled or completed. An Owner can have only one Active Session at a given start time.
+A Session that is open or booked: one that has not been cancelled or completed.
 _Avoid_: Live session, current session
 
+**Commitment**:
+A time a person is held to: an Active Session they own, or a Booking in which they are the Partner. A person's Commitments never overlap; touching end-to-start is not an overlap. Pending Session Requests are not Commitments.
+_Avoid_: Busy time, engagement, conflict
+
+**Availability**:
+The recurring weekly hours, in the Owner's own time zone and for one Target Language and Help Language, in which Requesters may propose a Session at a time and length of their choosing. Time already taken by the Owner's Commitments is not free within it.
+_Avoid_: Slot, open hours, schedule, calendar
+
+**Opening**:
+A start time and allowed length within an Availability that is free of the Owner's Commitments and far enough ahead to meet their notice. Requesters propose Sessions at Openings.
+_Avoid_: Slot, free time
+
 **Decline**:
-An Owner turns down a pending Session Request on their open Session before it starts. Approving one Session Request Declines every other pending request on that Session.
+An Owner turns down a pending Session Request before its time starts. Approving one Session Request Declines every other pending request on that Session, and every pending proposal in the Owner's Availability that overlaps it.
 _Avoid_: Reject, deny
 
 **Active Session Request**:
@@ -43,7 +55,7 @@ A Session Request that is pending or approved. A Requester can have only one Act
 _Avoid_: Open request, live request
 
 **Reopen**:
-After a Cancel Booking, the Session becomes open again. Requests declined when the Booking was made stay declined; new requests may be submitted.
+After a Cancel Booking on a published Session, the Session becomes open again. Requests declined when the Booking was made stay declined; new requests may be submitted.
 _Avoid_: Relist, republish, unbook
 
 ### Cancellation
@@ -55,7 +67,7 @@ A Requester ends their own pending Session Request before the Session starts. Th
 _Avoid_: Withdraw, retract
 
 **Cancel Booking**:
-A Partner ends a Booking before it starts, and the Session is Reopened. Only the Partner can do this; an Owner who wants out must Cancel Session.
+A Partner ends a Booking before it starts. A published Session is Reopened; a Session that came from Availability is cancelled and its time is free again. Only the Partner can do this; an Owner who wants out must Cancel Session.
 _Avoid_: Back out, unbook, drop out
 
 **Cancel Session**:
