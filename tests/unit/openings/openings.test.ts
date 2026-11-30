@@ -195,6 +195,27 @@ describe("openings", () => {
 		]);
 	});
 
+	it("judges fit by real time when America/New_York clocks go back inside a window", () => {
+		const result = openings(
+			input({
+				timezone: "America/New_York",
+				now: new Date("2026-10-28T00:00:00.000Z"),
+				allowedDurations: [90],
+				windows: [{ weekday: 7, startMinute: 30, endMinute: 2 * 60 }],
+			}),
+		);
+
+		// Sunday 1 November 2026: 00:30 local (04:30 UTC) to 02:00 local
+		// (07:00 UTC) lasts 2.5 real hours, so 90-minute starts run to 05:30 UTC.
+		expect(startsOn(result, 90, "2026-11-01")).toEqual([
+			"2026-11-01T04:30:00.000Z",
+			"2026-11-01T04:45:00.000Z",
+			"2026-11-01T05:00:00.000Z",
+			"2026-11-01T05:15:00.000Z",
+			"2026-11-01T05:30:00.000Z",
+		]);
+	});
+
 	it("handles a zone whose offset isn't a whole hour (Asia/Kolkata)", () => {
 		const result = openings(
 			input({
@@ -270,5 +291,23 @@ describe("isOpening", () => {
 				durationMinutes: 30,
 			}),
 		).toBe(false);
+	});
+
+	it("accepts a start that fits in real time when America/New_York clocks go back", () => {
+		const fallBackNight = input({
+			timezone: "America/New_York",
+			now: new Date("2026-10-28T00:00:00.000Z"),
+			allowedDurations: [90],
+			windows: [{ weekday: 7, startMinute: 30, endMinute: 2 * 60 }],
+		});
+
+		// 01:00 local, first occurrence, ends at 01:30 local standard time,
+		// before the window ends at 02:00 local (07:00 UTC).
+		expect(
+			isOpening(fallBackNight, {
+				startsAt: new Date("2026-11-01T05:00:00.000Z"),
+				durationMinutes: 90,
+			}),
+		).toBe(true);
 	});
 });

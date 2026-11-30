@@ -116,9 +116,12 @@ function openingsForDuration(
 
 			const windowEndMs = localInstantMs(day, window.endMinute, timezone);
 
+			// Fit is judged in real time against `windowEndMs`, not in local
+			// clock minutes: a window that spans a clock change is longer or
+			// shorter than its clock minutes say.
 			for (
 				let minute = window.startMinute;
-				minute + durationMinutes <= window.endMinute;
+				minute < window.endMinute;
 				minute += QUARTER_HOUR_MINUTES
 			) {
 				const startMs = existingLocalInstantMs(day, minute, timezone);
