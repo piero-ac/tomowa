@@ -22,7 +22,7 @@ tags:
   - name: Sessions
     description: Language practice sessions
   - name: Session Requests
-    description: Requests to join sessions
+    description: Requests to join sessions, and proposals within Availabilities
   - name: Availabilities
     description: Weekly hours in which an Owner offers practice
   - name: Me
@@ -632,6 +632,155 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/availabilities/{availabilityId}/requests:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+
+    get:
+      tags:
+        - Session Requests
+      summary: List proposals within an Availability
+      description: >
+        Returns every proposal within the Availability, from newest to oldest,
+        including each requester's public profile. Only the Availability's
+        owner may view this list. A deleted Availability still lists its
+        proposals, since pending ones can still be declined.
+      operationId: listProposals
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+      responses:
+        "200":
+          description: A page of proposals within the Availability
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionRequestsPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+    post:
+      tags:
+        - Session Requests
+      summary: Propose a session within an Availability
+      description: >
+        Creates a pending proposal: a Session Request with the Availability,
+        a proposed start and a proposed duration, and no Session until it is
+        approved. A start off the quarter hours, or a duration that isn't a
+        multiple of 15 minutes, returns 400. The time must be an Opening (see
+        the Openings endpoint): a duration the Availability allows, inside a
+        weekly window, meeting the owner's notice, within 4 weeks, and not
+        overlapping the owner's Commitments; otherwise 409. It also returns
+        409 when the time overlaps one of the requester's own Commitments, when
+        the Availability has been deleted, or when the requester already has 3
+        pending proposals with this owner across their Availabilities. Pending
+        proposals are not Commitments, so a requester's proposals may overlap
+        each other. Proposing on your own Availability returns 403.
+      operationId: createProposal
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/CreateProposalBody"
+      responses:
+        "201":
+          description: The pending proposal was created
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "413":
+          $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/availabilities/{availabilityId}/requests/{requestId}/decline:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+      - $ref: "#/components/parameters/RequestId"
+
+    post:
+      tags:
+        - Session Requests
+      summary: Decline a proposal
+      description: >
+        Declines a pending proposal before its proposed time starts. Only the
+        Availability's owner may perform this action. It works on a deleted
+        Availability too.
+      operationId: declineProposal
+      responses:
+        "200":
+          description: The declined proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/availabilities/{availabilityId}/requests/{requestId}/cancel:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+      - $ref: "#/components/parameters/RequestId"
+
+    post:
+      tags:
+        - Session Requests
+      summary: Cancel a proposal
+      description: >
+        Cancel Request on the authenticated requester's own pending proposal,
+        before its proposed time starts. Declined or cancelled proposals
+        cannot be cancelled.
+      operationId: cancelProposal
+      responses:
+        "200":
+          description: The cancelled proposal
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/profile:
     get:
       tags:
@@ -724,9 +873,12 @@ paths:
       summary: List my session requests
       description: >
         Returns the authenticated user's complete request history, ordered by
-        request creation time and request ID from newest to oldest. Each item
-        includes the session and its owner's public profile. A meeting link is
-        included only while the request is approved.
+        request creation time and request ID from newest to oldest, including
+        proposals within Availabilities. Each item includes the session and its
+        owner's public profile; a proposal that has not been approved has no
+        session (`null`) and carries `availabilityId`, `proposedStartsAt` and
+        `proposedDurationMinutes` instead. A meeting link is included only
+        while the request is approved.
       operationId: listMySessionRequests
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1308,9 +1460,17 @@ components:
 
     SessionRequest:
       type: object
+      description: >
+        A request on a published Session, or a proposal within an
+        Availability. A proposal has `availabilityId`, `proposedStartsAt` and
+        `proposedDurationMinutes`, and no `sessionId` until it is approved. A
+        request on a published Session has those three set to `null`.
       required:
         - requestId
         - sessionId
+        - availabilityId
+        - proposedStartsAt
+        - proposedDurationMinutes
         - requesterId
         - status
         - message
@@ -1322,8 +1482,24 @@ components:
           type: string
           format: uuid
         sessionId:
-          type: string
+          type:
+            - string
+            - "null"
           format: uuid
+        availabilityId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        proposedStartsAt:
+          type:
+            - string
+            - "null"
+          format: date-time
+        proposedDurationMinutes:
+          type:
+            - integer
+            - "null"
         requesterId:
           type: string
           format: uuid
@@ -1358,6 +1534,35 @@ components:
       examples:
         - message: I would like to practice conversational Japanese.
 
+    CreateProposalBody:
+      type: object
+      additionalProperties: false
+      required:
+        - startsAt
+        - durationMinutes
+      properties:
+        startsAt:
+          type: string
+          format: date-time
+          description: >
+            UTC, on a quarter hour (:00, :15, :30 or :45) with no seconds.
+        durationMinutes:
+          type: integer
+          minimum: 15
+          maximum: 120
+          multipleOf: 15
+          description: One of the Availability's allowed durations.
+        message:
+          type:
+            - string
+            - "null"
+          minLength: 1
+          maxLength: 500
+      examples:
+        - startsAt: "2026-12-01T23:00:00Z"
+          durationMinutes: 30
+          message: Could we practise then?
+
     SessionRequestWithRequester:
       allOf:
         - $ref: "#/components/schemas/SessionRequest"
@@ -1376,7 +1581,10 @@ components:
             - session
           properties:
             session:
-              $ref: "#/components/schemas/SessionWithOwner"
+              description: Null on a proposal that has not been approved.
+              oneOf:
+                - $ref: "#/components/schemas/SessionWithOwner"
+                - type: "null"
 
     SessionsPage:
       type: object

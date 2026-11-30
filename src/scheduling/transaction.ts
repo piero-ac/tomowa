@@ -2,9 +2,11 @@ import { and, eq, inArray } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import {
+	availabilities,
 	profiles,
 	sessionRequests,
 	sessions,
+	type SelectAvailability,
 	type SelectSession,
 	type SelectSessionRequest,
 } from "../db/schema.js";
@@ -16,10 +18,14 @@ import { schedulingMessages } from "./messages.js";
 //
 //   1. Profiles, sorted by id (`lockProfiles`), only in verbs that give
 //      someone a new Commitment (publish, update of time or duration,
-//      approve). They serialise each person's Commitments, which no
-//      constraint covers on the Partner side (ADR-0005).
-//   2. the Session (`lockSession`),
-//   3. the Session Request (`lockSessionRequest`).
+//      approve) and in propose. They serialise each person's Commitments,
+//      which no constraint covers on the Partner side (ADR-0005), and each
+//      Requester's pending proposals with one Owner.
+//   2. the Availability (shared, in propose), so its windows can't change
+//      while a proposal is checked against them,
+//   3. the Session (`lockSession`),
+//   4. the Session Request (`lockSessionRequest`, or `lockProposal` for a
+//      proposal, which has no Session yet).
 //
 // A verb may skip a step but never takes an earlier one after a later one.
 
@@ -105,4 +111,51 @@ export async function lockSessionRequest(
 	}
 
 	return request;
+}
+
+/** Reads an Availability, deleted or not, without locking it; or throws 404. */
+export async function findAvailability(
+	tx: SchedulingTx,
+	availabilityId: string,
+): Promise<SelectAvailability> {
+	const [availability] = await tx
+		.select()
+		.from(availabilities)
+		.where(eq(availabilities.id, availabilityId))
+		.limit(1);
+
+	if (!availability) {
+		throw new NotFoundError(schedulingMessages.availabilityNotFound);
+	}
+
+	return availability;
+}
+
+/**
+ * Locks a proposal (a Session Request within an Availability), or throws
+ * 404. Takes the place of `lockSession` then `lockSessionRequest` while the
+ * proposal has no Session.
+ */
+export async function lockProposal(
+	tx: SchedulingTx,
+	availabilityId: string,
+	requestId: string,
+): Promise<SelectSessionRequest> {
+	const [proposal] = await tx
+		.select()
+		.from(sessionRequests)
+		.where(
+			and(
+				eq(sessionRequests.id, requestId),
+				eq(sessionRequests.availabilityId, availabilityId),
+			),
+		)
+		.limit(1)
+		.for("update");
+
+	if (!proposal) {
+		throw new NotFoundError(schedulingMessages.sessionRequestNotFound);
+	}
+
+	return proposal;
 }

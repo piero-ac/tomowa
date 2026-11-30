@@ -57,6 +57,9 @@ Supabase users are not accepted.
 | Create an Availability       | Any user whose Profile has a time zone  |
 | Edit or delete Availability  | Availability owner only                 |
 | View an Availability's link  | Availability owner only                 |
+| Propose within Availability  | Any authenticated user except its owner |
+| View or Decline proposals    | Availability owner only                 |
+| Cancel Request on a proposal | Requester only                          |
 
 ## Models
 
@@ -111,7 +114,12 @@ type SessionRequestStatus = "pending" | "approved" | "declined" | "cancelled";
 
 interface SessionRequest {
 	requestId: string;
-	sessionId: string;
+	// Null on a proposal until it is approved.
+	sessionId: string | null;
+	// Set on a proposal within an Availability, null otherwise.
+	availabilityId: string | null;
+	proposedStartsAt: string | null;
+	proposedDurationMinutes: number | null;
 	requesterId: string;
 	status: SessionRequestStatus;
 	message: string | null;

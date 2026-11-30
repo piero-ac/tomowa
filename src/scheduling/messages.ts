@@ -13,6 +13,12 @@ export const schedulingMessages = {
 		"The requester already has a session during this time.",
 	sessionAlreadyApproved: "This session already has a Partner.",
 	activeRequestExists: "You already have an active request for this session.",
+	availabilityNotFound: "Availability not found.",
+	availabilityDeleted: "This Availability has been deleted.",
+	notAnOpening: "That time is not an Opening.",
+	tooManyPendingProposals:
+		"You already have 3 pending requests with this owner.",
+	proposedTimeStarted: "The proposed time has already started.",
 } as const;
 
 export type PendingRequestAction = "approved" | "declined" | "cancelled";
