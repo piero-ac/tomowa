@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 const missingSessionId = "00000000-0000-4000-8000-000000000099";
 
@@ -28,7 +29,7 @@ beforeAll(async () => {
 			title: "Request List Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 50 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(50).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/request-list",
 			description: "Temporary request-list test.",

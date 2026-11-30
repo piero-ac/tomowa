@@ -7,6 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
 import { app } from "../../src/app.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let otherToken: string;
@@ -25,7 +26,7 @@ beforeAll(async () => {
 			title: "Authorization Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(7).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/authorization",
 			description: "Temporary integration-test session.",

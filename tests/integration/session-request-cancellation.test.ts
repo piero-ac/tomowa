@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -38,7 +39,7 @@ async function publishSession(title: string): Promise<string> {
 			title,
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + dayOffset * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(dayOffset).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/cancellation",
 			description: "Temporary cancellation test.",
@@ -81,7 +82,7 @@ function cancelRequest(sessionId: string, requestId: string, token: string) {
 async function markSessionStarted(sessionId: string) {
 	await db
 		.update(sessions)
-		.set({ startsAt: new Date(Date.now() - 60_000) })
+		.set({ startsAt: pastQuarterHour() })
 		.where(eq(sessions.id, sessionId));
 }
 

@@ -6,6 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -35,7 +36,7 @@ async function sessionWithPendingRequest() {
 			title: "Decline Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + dayOffset * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(dayOffset).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/decline",
 			description: "Temporary decline test.",
@@ -77,7 +78,7 @@ describe("Decline", () => {
 
 		await db
 			.update(sessions)
-			.set({ startsAt: new Date(Date.now() - 60_000) })
+			.set({ startsAt: pastQuarterHour() })
 			.where(eq(sessions.id, sessionId));
 
 		const response = await decline(sessionId, requestId);
@@ -179,7 +180,7 @@ describe("approve and Decline with an unknown Session Request id", () => {
 
 			await db
 				.update(sessions)
-				.set({ startsAt: new Date(Date.now() - 60_000) })
+				.set({ startsAt: pastQuarterHour() })
 				.where(eq(sessions.id, sessionId));
 
 			const response = await respond(verb, sessionId, unknownRequestId);
