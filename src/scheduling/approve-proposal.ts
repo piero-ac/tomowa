@@ -1,4 +1,4 @@
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 
 import {
 	sessionRequests,
@@ -17,7 +17,7 @@ import {
 import {
 	findAvailability,
 	inSchedulingTransaction,
-	lockProfiles,
+	lockOwnerAndRequesterProfiles,
 	lockProposal,
 } from "./transaction.js";
 
@@ -49,23 +49,10 @@ export function approveProposal(
 			);
 		}
 
-		const [unlocked] = await tx
-			.select({ requesterId: sessionRequests.requesterId })
-			.from(sessionRequests)
-			.where(
-				and(
-					eq(sessionRequests.id, input.requestId),
-					eq(sessionRequests.availabilityId, input.availabilityId),
-				),
-			)
-			.limit(1);
-
-		await lockProfiles(
-			tx,
-			unlocked
-				? [availability.ownerId, unlocked.requesterId]
-				: [availability.ownerId],
-		);
+		await lockOwnerAndRequesterProfiles(tx, availability.ownerId, {
+			requestId: input.requestId,
+			availabilityId: input.availabilityId,
+		});
 
 		const proposal = await lockProposal(
 			tx,

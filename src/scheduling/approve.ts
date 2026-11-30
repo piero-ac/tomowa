@@ -15,7 +15,7 @@ import {
 } from "./rules.js";
 import {
 	inSchedulingTransaction,
-	lockProfiles,
+	lockOwnerAndRequesterProfiles,
 	lockSession,
 	lockSessionRequest,
 } from "./transaction.js";
@@ -36,24 +36,12 @@ export interface ApproveInput {
  */
 export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
-		// The Profile locks come before the Session lock, so the Requester is
-		// read unlocked first. A request's requester never changes. The Owner
-		// is the caller here; a caller who isn't the Owner is refused below.
-		const [requester] = await tx
-			.select({ requesterId: sessionRequests.requesterId })
-			.from(sessionRequests)
-			.where(
-				and(
-					eq(sessionRequests.id, input.requestId),
-					eq(sessionRequests.sessionId, input.sessionId),
-				),
-			)
-			.limit(1);
-
-		await lockProfiles(
-			tx,
-			requester ? [input.ownerId, requester.requesterId] : [input.ownerId],
-		);
+		// The Owner is the caller here; a caller who isn't the Owner is
+		// refused below.
+		await lockOwnerAndRequesterProfiles(tx, input.ownerId, {
+			requestId: input.requestId,
+			sessionId: input.sessionId,
+		});
 
 		const session = await lockSession(tx, input.sessionId);
 

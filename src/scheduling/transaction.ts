@@ -69,6 +69,37 @@ export async function lockProfiles(tx: SchedulingTx, personIds: string[]) {
 		.for("update");
 }
 
+/**
+ * Locks the Owner's and the Requester's Profiles (`lockProfiles`) for a
+ * verb that gives both a Commitment. The Requester is read unlocked first,
+ * because Profiles come before the Session Request in the lock order; a
+ * request's Requester never changes. When the request doesn't exist, only
+ * the Owner is locked and the later request lock throws 404.
+ */
+export async function lockOwnerAndRequesterProfiles(
+	tx: SchedulingTx,
+	ownerId: string,
+	request:
+		| { requestId: string; sessionId: string }
+		| { requestId: string; availabilityId: string },
+) {
+	const parentMatch =
+		"sessionId" in request
+			? eq(sessionRequests.sessionId, request.sessionId)
+			: eq(sessionRequests.availabilityId, request.availabilityId);
+
+	const [unlocked] = await tx
+		.select({ requesterId: sessionRequests.requesterId })
+		.from(sessionRequests)
+		.where(and(eq(sessionRequests.id, request.requestId), parentMatch))
+		.limit(1);
+
+	await lockProfiles(
+		tx,
+		unlocked ? [ownerId, unlocked.requesterId] : [ownerId],
+	);
+}
+
 /** Locks the Session row, or throws 404. */
 export async function lockSession(
 	tx: SchedulingTx,
