@@ -4,6 +4,8 @@ import type {
 	InsertSession,
 	InsertSessionRequest,
 } from "../db/schema.js";
+import { Temporal } from "temporal-polyfill";
+
 import { sessionEndsAt } from "../lib/session-time.js";
 
 export const demoUserEmails = {
@@ -36,6 +38,8 @@ export interface DemoBaseline {
 	availabilities: InsertAvailability[];
 	availabilityWindows: InsertAvailabilityWindow[];
 	requests: InsertSessionRequest[];
+	/** Inserted after the Availabilities they point at. */
+	proposals: InsertSessionRequest[];
 }
 
 const sessionIds = {
@@ -55,7 +59,13 @@ const requestIds = {
 	approvedRequester: "30000000-0000-4000-8000-000000000003",
 	declinedOther: "30000000-0000-4000-8000-000000000004",
 	requesterOwnedPending: "30000000-0000-4000-8000-000000000005",
+	proposalRequester: "30000000-0000-4000-8000-000000000006",
 } as const;
+
+const ownerTimezone = "America/New_York";
+const availabilityWeekdays = [1, 2, 3, 4, 5];
+const availabilityStartHour = 18;
+const availabilityEndHour = 21;
 
 function dateAtUtcHourAfterDays(now: Date, days: number, hour: number) {
 	const date = new Date(now);
@@ -64,6 +74,28 @@ function dateAtUtcHourAfterDays(now: Date, days: number, hour: number) {
 	date.setUTCHours(hour, 0, 0, 0);
 
 	return date;
+}
+
+/**
+ * 19:00 in the owner's time zone on the first weekday at least two local days
+ * after `now`: inside the Availability's evening windows, past its 12-hour
+ * notice, and clear of every baseline Commitment (all earlier in the day).
+ */
+function ownerWeekdayEvening(now: Date) {
+	let date = Temporal.Instant.fromEpochMilliseconds(now.getTime())
+		.toZonedDateTimeISO(ownerTimezone)
+		.toPlainDate()
+		.add({ days: 2 });
+
+	while (!availabilityWeekdays.includes(date.dayOfWeek)) {
+		date = date.add({ days: 1 });
+	}
+
+	const evening = date
+		.toPlainDateTime({ hour: 19 })
+		.toZonedDateTime(ownerTimezone, { disambiguation: "earlier" });
+
+	return new Date(evening.epochMilliseconds);
 }
 
 function dateBeforeHours(now: Date, hours: number) {
@@ -87,7 +119,7 @@ export function buildDemoBaseline(
 				avatarKey: null,
 				nativeLanguage: "English",
 				learningLanguage: "Japanese",
-				timezone: "America/New_York",
+				timezone: ownerTimezone,
 				updatedAt: now,
 			},
 			{
@@ -252,11 +284,26 @@ export function buildDemoBaseline(
 			},
 		],
 		// Evenings in the owner's time zone (America/New_York).
-		availabilityWindows: [1, 2, 3, 4, 5].map((weekday) => ({
+		availabilityWindows: availabilityWeekdays.map((weekday) => ({
 			availabilityId: availabilityIds.ownerJapanese,
 			weekday,
-			startMinute: 18 * 60,
-			endMinute: 21 * 60,
+			startMinute: availabilityStartHour * 60,
+			endMinute: availabilityEndHour * 60,
 		})),
+		proposals: [
+			{
+				id: requestIds.proposalRequester,
+				sessionId: null,
+				availabilityId: availabilityIds.ownerJapanese,
+				proposedStartsAt: ownerWeekdayEvening(now),
+				proposedDurationMinutes: 30,
+				requesterId: userIds.requester,
+				status: "pending",
+				message: "Could we practise Japanese one evening this week?",
+				createdAt,
+				respondedAt: null,
+				updatedAt: createdAt,
+			},
+		],
 	};
 }

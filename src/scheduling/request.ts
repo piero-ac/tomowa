@@ -1,5 +1,6 @@
 import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
-import { ForbiddenError } from "../errors/index.js";
+import { ConflictError, ForbiddenError } from "../errors/index.js";
+import { schedulingMessages } from "./messages.js";
 import {
 	assertNoOverlappingCommitment,
 	assertSessionOpenAndNotStarted,
@@ -23,6 +24,11 @@ export function request(input: RequestInput): Promise<SelectSessionRequest> {
 
 		if (session.ownerId === input.requesterId) {
 			throw new ForbiddenError("You cannot request your own session.");
+		}
+
+		// Unlisted: its only request is the approved proposal (ADR-0006).
+		if (session.availabilityId) {
+			throw new ConflictError(schedulingMessages.sessionFromAvailability);
 		}
 
 		assertSessionOpenAndNotStarted(session);

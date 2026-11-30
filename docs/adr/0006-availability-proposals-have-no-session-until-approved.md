@@ -10,7 +10,7 @@ An Owner can offer weekly Availability (in their Profile's time zone, for one la
 
 ## Consequences
 
-- A Session Request references either a Session or an Availability with a proposed time, never both. ADR-0003's "the approved Session Request is the Booking" still holds once the Session exists.
+- A Session Request references either a published Session, or an Availability with a proposed time. Approving a proposal links it to the Session it created, and it keeps that link if the Booking is later cancelled. ADR-0003's "the approved Session Request is the Booking" still holds once the Session exists.
 - Cancel Booking on a Session that came from Availability cancels the Session instead of Reopening it, so the time is free again.
 - Once a Session is booked, its start time and duration can't be changed. This now applies to published Sessions too.
 - Openings are calculated when they're requested, from the Availability windows minus the Owner's Commitments, the Owner's notice (12 hours by default), and a fixed 4-week horizon. They are never stored.

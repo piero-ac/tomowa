@@ -94,7 +94,8 @@ paths:
       summary: List upcoming sessions
       description: >
         Returns future open sessions ordered by start time and session ID.
-        Meeting links are never included in this listing.
+        Sessions created by approving a proposal are unlisted and never
+        appear here. Meeting links are never included in this listing.
       operationId: listSessions
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -292,6 +293,7 @@ paths:
         approved request for the same session (409). The session cannot overlap
         one of the requester's Commitments (409); pending requests are not
         Commitments, so several pending requests may overlap each other.
+        Sessions created by approving a proposal cannot be requested (409).
       operationId: createSessionRequest
       requestBody:
         required: false
@@ -406,8 +408,10 @@ paths:
         choosing the action from the request's current status. A pending
         request runs Cancel Request, which changes only that request. An
         approved request runs Cancel Booking, which atomically reopens the
-        session and removes the Partner's access to its meeting link; requests
-        declined when the booking was made stay declined. Both are refused once
+        session (or cancels it, if it was created by approving a proposal, so
+        its time becomes an Opening again) and removes the Partner's access to
+        its meeting link; requests declined when the booking was made stay
+        declined. Both are refused once
         the session has started, and declined or cancelled requests cannot be
         cancelled.
       operationId: cancelSessionRequest
@@ -710,6 +714,51 @@ paths:
           $ref: "#/components/responses/Conflict"
         "413":
           $ref: "#/components/responses/PayloadTooLarge"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/availabilities/{availabilityId}/requests/{requestId}/approve:
+    parameters:
+      - $ref: "#/components/parameters/AvailabilityId"
+      - $ref: "#/components/parameters/RequestId"
+
+    post:
+      tags:
+        - Session Requests
+      summary: Approve a proposal
+      description: >
+        Approves a pending proposal before its proposed time starts. Only the
+        Availability's owner may approve it, and it works on a deleted
+        Availability too. Approval atomically creates a booked Session at the
+        proposed time, titled "<Target Language> practice" and copying the
+        Availability's languages, meeting link and description; links the
+        proposal to it as the approved request, so the requester is the
+        Partner; and declines every other pending proposal across the owner's
+        Availabilities that overlaps the new Session. The new Session is
+        unlisted: it never appears in GET /api/sessions and cannot be
+        requested directly. Returns 409 if the proposed time has started or
+        overlaps either person's Commitments. If two approvals of overlapping
+        proposals race, exactly one succeeds and the other returns 409.
+      operationId: approveProposal
+      responses:
+        "200":
+          description: >
+            The approved proposal. Its sessionId is the id of the new booked
+            Session.
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/SessionRequest"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "403":
+          $ref: "#/components/responses/Forbidden"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "409":
+          $ref: "#/components/responses/Conflict"
         "500":
           $ref: "#/components/responses/InternalServerError"
 

@@ -73,6 +73,12 @@ export const sessions = pgTable(
 		meetingLink: text("meeting_link").notNull(),
 		imageKey: text("image_key"),
 		description: text("description").notNull(),
+		// Set when the Session was created by approving a proposal (ADR-0006).
+		// Such a Session is unlisted: never browsed, never requested directly.
+		availabilityId: uuid("availability_id").references(
+			(): AnyPgColumn => availabilities.id,
+			{ onDelete: "restrict" },
+		),
 		createdAt: timestamp("created_at", {
 			withTimezone: true,
 		})
@@ -160,12 +166,13 @@ export const sessionRequests = pgTable(
 		proposedDurationMinutes: integer("proposed_duration_minutes"),
 	},
 	(table) => [
-		// A request on a published Session; a pending, declined or cancelled
-		// proposal with no Session; or an approved proposal linked to the
-		// Session its approval created.
+		// A request on a published Session; a pending or declined proposal
+		// with no Session; an approved proposal linked to the Session its
+		// approval created; or a cancelled proposal, linked to its Session
+		// only if it was approved before Cancel Booking or Cancel Session.
 		check(
 			"session_requests_shape_check",
-			sql`(${table.availabilityId} IS NULL AND ${table.proposedStartsAt} IS NULL AND ${table.proposedDurationMinutes} IS NULL AND ${table.sessionId} IS NOT NULL) OR (${table.availabilityId} IS NOT NULL AND ${table.proposedStartsAt} IS NOT NULL AND ${table.proposedDurationMinutes} IS NOT NULL AND ((${table.status} IN ('pending', 'declined', 'cancelled') AND ${table.sessionId} IS NULL) OR (${table.status} = 'approved' AND ${table.sessionId} IS NOT NULL)))`,
+			sql`(${table.availabilityId} IS NULL AND ${table.proposedStartsAt} IS NULL AND ${table.proposedDurationMinutes} IS NULL AND ${table.sessionId} IS NOT NULL) OR (${table.availabilityId} IS NOT NULL AND ${table.proposedStartsAt} IS NOT NULL AND ${table.proposedDurationMinutes} IS NOT NULL AND ((${table.status} IN ('pending', 'declined') AND ${table.sessionId} IS NULL) OR (${table.status} = 'approved' AND ${table.sessionId} IS NOT NULL) OR ${table.status} = 'cancelled'))`,
 		),
 		check(
 			"session_requests_proposed_time_check",
