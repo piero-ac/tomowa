@@ -226,6 +226,11 @@ session_requests.session_id FOREIGN KEY → sessions.id ON DELETE CASCADE
 session_requests.requester_id FOREIGN KEY → profiles.id ON DELETE RESTRICT
 ```
 
+`sessions_quarter_hour_check` deliberately covers Active Sessions (`open` and
+`booked`) only. Cancelled and completed Sessions keep whatever start and
+duration they had, so history from before the quarter-hour rule (ADR-0005) is
+never rejected, and the constraint could be added without rewriting past rows.
+
 ### Exactly one Partner per session
 
 Use a partial unique index:
