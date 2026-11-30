@@ -220,8 +220,9 @@ Update a session. Owner only.
 - `startsAt` cannot be changed after the session becomes `booked`, including
   when an approval lands at the same moment as the update.
 - A new `startsAt` must be in the future.
-- An owner's Active Sessions cannot overlap (`409`). Back-to-back sessions are
-  fine, and a session never conflicts with itself.
+- An owner's Commitments (their Active Sessions, plus Bookings where they are
+  the Partner) cannot overlap (`409`). Back-to-back sessions are fine, and a
+  session never conflicts with itself.
 - Cancelled and completed sessions cannot be edited.
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
@@ -257,6 +258,9 @@ Rules:
 - Session must exist, be open, and not have started.
 - Owner cannot request their own session (`403`).
 - Requester cannot already have an active request for the session (`409`).
+- The session cannot overlap one of the requester's Commitments (`409`).
+  Pending requests are not Commitments, so a requester may hold several
+  pending requests that overlap each other.
 
 Response: `201 Created`
 
@@ -266,6 +270,9 @@ Approve a pending request. Session owner only.
 
 - The session must be open and not have started.
 - The request must belong to the session (`404` otherwise) and be pending.
+- The session cannot overlap one of the requester's Commitments, which they
+  may have gained since requesting (`409`). If two owners approve the same
+  requester at once for overlapping sessions, exactly one succeeds.
 
 Approval is transactional: approve the selected request, mark the session
 `booked`, and decline all other pending requests atomically. If two approvals
@@ -277,6 +284,9 @@ Decline a pending request. Session owner only.
 
 - The session must be open and not have started.
 - The request must belong to the session (`404` otherwise) and be pending.
+- The session cannot overlap one of the requester's Commitments, which they
+  may have gained since requesting (`409`). If two owners approve the same
+  requester at once for overlapping sessions, exactly one succeeds.
 
 ### `POST /sessions/:sessionId/requests/:requestId/cancel`
 

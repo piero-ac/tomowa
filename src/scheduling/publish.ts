@@ -1,8 +1,11 @@
 import { sessions } from "../db/schema.js";
 import type { CreateSessionInput } from "../types/session.js";
 import { sessionEndsAt } from "../lib/session-time.js";
-import { assertNoOverlappingSession, assertStartsInFuture } from "./rules.js";
-import { inSchedulingTransaction } from "./transaction.js";
+import {
+	assertNoOverlappingCommitment,
+	assertStartsInFuture,
+} from "./rules.js";
+import { inSchedulingTransaction, lockProfiles } from "./transaction.js";
 
 export type PublishInput = CreateSessionInput;
 
@@ -11,8 +14,15 @@ export function publish(input: PublishInput): Promise<string> {
 	return inSchedulingTransaction(async (tx) => {
 		assertStartsInFuture(input.startsAt);
 
+		await lockProfiles(tx, [input.ownerId]);
+
 		const endsAt = sessionEndsAt(input.startsAt, input.durationMinutes);
-		await assertNoOverlappingSession(tx, input.ownerId, input.startsAt, endsAt);
+		await assertNoOverlappingCommitment(
+			tx,
+			input.ownerId,
+			input.startsAt,
+			endsAt,
+		);
 
 		const [createdSession] = await tx
 			.insert(sessions)

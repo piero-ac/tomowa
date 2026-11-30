@@ -9,6 +9,8 @@ export const schedulingMessages = {
 	requestNotApproved: "Request is no longer approved.",
 	startTimeNotInFuture: "Session must start in the future.",
 	activeSessionOverlaps: "You already have an active session during this time.",
+	requesterCommitmentOverlaps:
+		"The requester already has a session during this time.",
 	sessionAlreadyApproved: "This session already has a Partner.",
 	activeRequestExists: "You already have an active request for this session.",
 } as const;
