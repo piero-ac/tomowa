@@ -6,7 +6,11 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
-import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
+import {
+	futureQuarterHour,
+	pastQuarterHour,
+	sessionTimes,
+} from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -78,7 +82,7 @@ describe("Decline", () => {
 
 		await db
 			.update(sessions)
-			.set({ startsAt: pastQuarterHour() })
+			.set(sessionTimes(pastQuarterHour()))
 			.where(eq(sessions.id, sessionId));
 
 		const response = await decline(sessionId, requestId);
@@ -180,7 +184,7 @@ describe("approve and Decline with an unknown Session Request id", () => {
 
 			await db
 				.update(sessions)
-				.set({ startsAt: pastQuarterHour() })
+				.set(sessionTimes(pastQuarterHour()))
 				.where(eq(sessions.id, sessionId));
 
 			const response = await respond(verb, sessionId, unknownRequestId);

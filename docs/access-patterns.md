@@ -383,7 +383,9 @@ starts_at ASC, id ASC
 - Partial index on `(starts_at, id)` for browsing open sessions.
 - Index on `(owner_id, starts_at, id)` for owner listings.
 - Partial index on `(starts_at, id)` for booked-session listings.
-- Partial unique index on `(owner_id, starts_at)` for active sessions.
+- Exclusion constraint on `owner_id` and `[starts_at, ends_at)` so an owner's
+  active sessions never overlap.
+- Check constraint keeping `ends_at` equal to `starts_at` plus the duration.
 - Check constraint requiring a duration from 15 through 120 minutes.
 
 ### Session requests

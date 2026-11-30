@@ -1,4 +1,5 @@
 import type { InsertSession, InsertSessionRequest } from "../db/schema.js";
+import { sessionEndsAt } from "../lib/session-time.js";
 
 export const demoUserEmails = {
 	owner: "owner@example.test",
@@ -110,6 +111,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 2, 18),
 				durationMinutes: 30,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 2, 18), 30),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-open",
 				imageKey: null,
@@ -126,6 +128,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 3, 19),
 				durationMinutes: 45,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 3, 19), 45),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-approval",
 				imageKey: null,
@@ -142,6 +145,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 4, 17),
 				durationMinutes: 60,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 4, 17), 60),
 				status: "booked",
 				meetingLink: "https://example.test/meet/demo-booked",
 				imageKey: null,
@@ -158,6 +162,7 @@ export function buildDemoBaseline(
 				helpLanguage: "Japanese",
 				startsAt: dateAtUtcHourAfterDays(now, 5, 20),
 				durationMinutes: 30,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 5, 20), 30),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-requester-owned",
 				imageKey: null,

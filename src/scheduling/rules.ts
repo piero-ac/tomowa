@@ -1,4 +1,10 @@
-import type { SelectSession, SelectSessionRequest } from "../db/schema.js";
+import { and, eq, gt, inArray, lt, ne, type SQL } from "drizzle-orm";
+
+import {
+	sessions,
+	type SelectSession,
+	type SelectSessionRequest,
+} from "../db/schema.js";
 import { BadRequestError, ConflictError } from "../errors/index.js";
 import {
 	requestNotPendingMessage,
@@ -7,6 +13,7 @@ import {
 	type InactiveSessionAction,
 	type PendingRequestAction,
 } from "./messages.js";
+import type { SchedulingTx } from "./transaction.js";
 
 export function hasStarted(session: SelectSession) {
 	return session.startsAt <= new Date();
@@ -16,6 +23,41 @@ export function hasStarted(session: SelectSession) {
 export function assertStartsInFuture(startsAt: Date) {
 	if (startsAt <= new Date()) {
 		throw new BadRequestError(schedulingMessages.startTimeNotInFuture);
+	}
+}
+
+/**
+ * publish, and update when the start or duration changes: an Owner's Active
+ * Sessions never overlap (ADR-0005). Ranges are half-open, so back-to-back
+ * Sessions are fine. The exclusion constraint catches the race this check
+ * can't see.
+ */
+export async function assertNoOverlappingSession(
+	tx: SchedulingTx,
+	ownerId: string,
+	startsAt: Date,
+	endsAt: Date,
+	excludeSessionId?: string,
+) {
+	const conditions: SQL[] = [
+		eq(sessions.ownerId, ownerId),
+		inArray(sessions.status, ["open", "booked"]),
+		lt(sessions.startsAt, endsAt),
+		gt(sessions.endsAt, startsAt),
+	];
+
+	if (excludeSessionId !== undefined) {
+		conditions.push(ne(sessions.id, excludeSessionId));
+	}
+
+	const [overlapping] = await tx
+		.select({ id: sessions.id })
+		.from(sessions)
+		.where(and(...conditions))
+		.limit(1);
+
+	if (overlapping) {
+		throw new ConflictError(schedulingMessages.activeSessionOverlaps);
 	}
 }
 

@@ -6,7 +6,7 @@ import { app } from "../../src/app.js";
 import { db } from "../../src/db/index.js";
 import { sessions, type InsertSession } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
-import { futureQuarterHour } from "../helpers/time.js";
+import { futureQuarterHour, sessionTimes } from "../helpers/time.js";
 
 const START_MESSAGE =
 	"Start time must be on a quarter hour (:00, :15, :30 or :45) with no seconds";
@@ -98,13 +98,16 @@ describe("database quarter-hour constraint", () => {
 	it.each<[string, Partial<InsertSession>]>([
 		[
 			"an off-grid start",
-			{ startsAt: new Date(offGrid(futureQuarterHour(84), 7)) },
+			sessionTimes(new Date(offGrid(futureQuarterHour(84), 7))),
 		],
 		[
 			"a start with seconds",
-			{ startsAt: new Date(offGrid(futureQuarterHour(84), 0, 1)) },
+			sessionTimes(new Date(offGrid(futureQuarterHour(84), 0, 1))),
 		],
-		["an off-grid duration", { durationMinutes: 20 }],
+		[
+			"an off-grid duration",
+			{ durationMinutes: 20, ...sessionTimes(futureQuarterHour(84), 20) },
+		],
 	])("rejects %s on an Active Session", async (_label, changes) => {
 		const write = db
 			.update(sessions)

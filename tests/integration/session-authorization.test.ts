@@ -71,7 +71,7 @@ describe("session ownership", () => {
 		expect(response.body.title).toBe("Updated by Owner");
 	});
 
-	it("prevents an owner from creating two active sessions at the same start time", async () => {
+	it("prevents an owner from creating two overlapping active sessions", async () => {
 		const existingSessionResponse = await request(app)
 			.get(`/api/sessions/${sessionId}`)
 			.set("Authorization", `Bearer ${ownerToken}`);
@@ -93,7 +93,7 @@ describe("session ownership", () => {
 
 		expect(duplicateResponse.status).toBe(409);
 		expect(duplicateResponse.body).toEqual({
-			message: "You already have an active session at this start time.",
+			message: "You already have an active session during this time.",
 		});
 	});
 
