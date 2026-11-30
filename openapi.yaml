@@ -118,8 +118,10 @@ paths:
       description: >
         Creates a future open session owned by the authenticated user. The
         owner ID is derived from the access token and cannot be supplied by the
-        client. An owner cannot have two open or booked sessions with the same
-        start time.
+        client. Sessions start on a quarter hour (:00, :15, :30 or :45, with
+        zero seconds) and last a multiple of 15 minutes between 15 and 120;
+        anything else is refused with `400`. An owner cannot have two open or
+        booked sessions with the same start time.
       operationId: createSession
       requestBody:
         required: true
@@ -181,9 +183,11 @@ paths:
       description: >
         Updates one or more session fields. Only the owner may update a
         session. Cancelled and completed sessions cannot be updated, and the
-        start time of a booked session cannot be changed, even when an approval
-        lands at the same moment. A supplied start time must be in the future,
-        and an owner cannot have two active sessions at the same start time.
+        start time and duration of a booked session cannot be changed (`409`),
+        even when an approval lands at the same moment. A supplied start time
+        must be in the future and on a quarter hour, a supplied duration must
+        be a multiple of 15 minutes (`400` otherwise), and an owner cannot have
+        two active sessions at the same start time.
       operationId: updateSession
       requestBody:
         required: true
@@ -979,11 +983,14 @@ components:
         startsAt:
           type: string
           format: date-time
-          description: Must be in the future.
+          description: >
+            Must be in the future and on a quarter hour (:00, :15, :30 or :45)
+            with zero seconds and milliseconds.
         durationMinutes:
           type: integer
           minimum: 15
           maximum: 120
+          multipleOf: 15
         meetingLink:
           type: string
           format: uri
@@ -1028,11 +1035,15 @@ components:
         startsAt:
           type: string
           format: date-time
-          description: Must be in the future and cannot change when booked.
+          description: >
+            Must be in the future and on a quarter hour (:00, :15, :30 or :45)
+            with zero seconds and milliseconds. Cannot change once booked.
         durationMinutes:
           type: integer
           minimum: 15
           maximum: 120
+          multipleOf: 15
+          description: Cannot change once booked.
         meetingLink:
           type: string
           format: uri

@@ -15,7 +15,7 @@ export interface UpdateInput {
 /**
  * The Owner updates a Session's details. The Session is locked before its
  * rules are checked, so an approval can't land between the check and the
- * write and leave a booked Session at a new start time.
+ * write and leave a booked Session at a new start time or duration.
  */
 export function update(input: UpdateInput): Promise<SelectSession> {
 	return inSchedulingTransaction(async (tx) => {
@@ -35,6 +35,13 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			}
 
 			assertStartsInFuture(input.changes.startsAt);
+		}
+
+		if (
+			input.changes.durationMinutes !== undefined &&
+			session.status === "booked"
+		) {
+			throw new ConflictError("A booked session's duration cannot be changed.");
 		}
 
 		const [updatedSession] = await tx
