@@ -4,6 +4,7 @@ import { sessions, type SelectSession } from "../db/schema.js";
 import { ConflictError, ForbiddenError } from "../errors/index.js";
 import type { UpdateSessionInput } from "../types/session.js";
 import { sessionEndsAt } from "../lib/session-time.js";
+import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
 import {
 	assertNoOverlappingCommitment,
 	assertSessionActive,
@@ -26,7 +27,8 @@ export interface UpdateInput {
  * rules are checked, so an approval can't land between the check and the
  * write and leave a booked Session at a new start time or duration. A new
  * start or duration is a new Commitment for the Owner, so their Profile is
- * locked before the Session.
+ * locked before the Session, and their overlapping pending proposals are
+ * Declined.
  */
 export function update(input: UpdateInput): Promise<SelectSession> {
 	return inSchedulingTransaction(async (tx) => {
@@ -86,6 +88,10 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 
 		if (!updatedSession) {
 			throw new Error("Updated session was not returned.");
+		}
+
+		if (timeChanges) {
+			await declineOverlappingProposals(tx, session.ownerId, startsAt, endsAt);
 		}
 
 		return updatedSession;

@@ -6,6 +6,7 @@ import {
 	type SelectSessionRequest,
 } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
+import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
 import { schedulingMessages } from "./messages.js";
 import {
 	assertNoOverlappingCommitment,
@@ -30,12 +31,14 @@ export interface ApproveInput {
  * every other pending request on the Session is Declined, and the Session is
  * booked. The Requester gains a Commitment, so their Profile is locked first
  * and their Commitments are checked again: they may have gained an
- * overlapping one since requesting.
+ * overlapping one since requesting. The Owner's Profile is locked too, and
+ * their pending proposals that overlap the Booking are Declined.
  */
 export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
-		// The Profile lock comes before the Session lock, so the Requester is
-		// read unlocked first. A request's requester never changes.
+		// The Profile locks come before the Session lock, so the Requester is
+		// read unlocked first. A request's requester never changes. The Owner
+		// is the caller here; a caller who isn't the Owner is refused below.
 		const [requester] = await tx
 			.select({ requesterId: sessionRequests.requesterId })
 			.from(sessionRequests)
@@ -47,9 +50,10 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 			)
 			.limit(1);
 
-		if (requester) {
-			await lockProfiles(tx, [requester.requesterId]);
-		}
+		await lockProfiles(
+			tx,
+			requester ? [input.ownerId, requester.requesterId] : [input.ownerId],
+		);
 
 		const session = await lockSession(tx, input.sessionId);
 
@@ -100,6 +104,14 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 			.update(sessions)
 			.set({ status: "booked", updatedAt: now })
 			.where(eq(sessions.id, session.id));
+
+		await declineOverlappingProposals(
+			tx,
+			session.ownerId,
+			session.startsAt,
+			session.endsAt,
+			now,
+		);
 
 		return approvedRequest;
 	});
