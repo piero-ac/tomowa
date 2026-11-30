@@ -8,10 +8,10 @@ import type {
 import { toPublicProfileSummaryDto } from "./profile.mapper.js";
 
 // `endsAt` is storage for the overlap constraint; the API exposes the start
-// and duration only.
+// and duration only. `availabilityId` only makes the Session unlisted.
 interface SessionDtoSource extends Omit<
 	SelectSession,
-	"meetingLink" | "endsAt"
+	"meetingLink" | "endsAt" | "availabilityId"
 > {
 	meetingLink?: string;
 }

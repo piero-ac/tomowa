@@ -10,6 +10,7 @@ const router = express.Router({
 
 router.get("/", proposalController.getProposals);
 router.post("/", proposalController.createProposal);
+router.post("/:requestId/approve", proposalController.approveProposal);
 router.post("/:requestId/decline", proposalController.declineProposal);
 router.post("/:requestId/cancel", proposalController.cancelProposal);
 

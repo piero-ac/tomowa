@@ -227,6 +227,7 @@ describe("resetDemoData", () => {
 			sessionsCreated: 4,
 			requestsCreated: 5,
 			proposalsDeleted: 1,
+			proposalsCreated: 1,
 			availabilitiesDeleted: availabilitiesBeforeReset.length,
 			availabilitiesCreated: 1,
 		});
@@ -279,6 +280,22 @@ describe("resetDemoData", () => {
 		expect(resetWindows).toHaveLength(
 			expectedBaseline.availabilityWindows.length,
 		);
+
+		const resetProposals = await db
+			.select()
+			.from(sessionRequests)
+			.where(
+				inArray(
+					sessionRequests.availabilityId,
+					resetAvailabilities.map((availability) => availability.id),
+				),
+			);
+
+		expect(resetProposals).toEqual(
+			expectedBaseline.proposals.map((proposal) =>
+				expect.objectContaining(proposal),
+			),
+		);
 		expect(unrelatedSession?.id).toBe(outsiderSessionId);
 
 		for (const userId of demoUserIds) {
@@ -297,7 +314,8 @@ describe("resetDemoData", () => {
 			requestsDeleted: 5,
 			sessionsCreated: 4,
 			requestsCreated: 5,
-			proposalsDeleted: 0,
+			proposalsDeleted: 1,
+			proposalsCreated: 1,
 			availabilitiesDeleted: 1,
 			availabilitiesCreated: 1,
 		});

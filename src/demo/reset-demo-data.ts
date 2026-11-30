@@ -28,6 +28,7 @@ export interface DemoResetResult {
 	sessionsCreated: number;
 	requestsCreated: number;
 	proposalsDeleted: number;
+	proposalsCreated: number;
 	availabilitiesDeleted: number;
 	availabilitiesCreated: number;
 }
@@ -191,6 +192,11 @@ export async function resetDemoData(
 
 			await tx.insert(availabilityWindows).values(baseline.availabilityWindows);
 
+			const createdProposals = await tx
+				.insert(sessionRequests)
+				.values(baseline.proposals)
+				.returning({ id: sessionRequests.id });
+
 			return {
 				profilesUpdated,
 				sessionsDeleted: deletedSessions.length,
@@ -198,6 +204,7 @@ export async function resetDemoData(
 				sessionsCreated: createdSessions.length,
 				requestsCreated: createdRequests.length,
 				proposalsDeleted: deletedProposals.length,
+				proposalsCreated: createdProposals.length,
 				availabilitiesDeleted: deletedAvailabilities.length,
 				availabilitiesCreated: createdAvailabilities.length,
 			};

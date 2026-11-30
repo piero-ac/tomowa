@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, lt, or, sql } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
 	profiles,
@@ -44,6 +44,8 @@ export async function getSessions(input: PaginationInput) {
 			and(
 				eq(sessions.status, "open"),
 				gte(sessions.startsAt, new Date()),
+				// Sessions created from an Availability are unlisted (ADR-0006).
+				isNull(sessions.availabilityId),
 				cursorCondition,
 			),
 		)

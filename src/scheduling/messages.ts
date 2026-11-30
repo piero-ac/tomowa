@@ -19,6 +19,8 @@ export const schedulingMessages = {
 	tooManyPendingProposals:
 		"You already have 3 pending requests with this owner.",
 	proposedTimeStarted: "The proposed time has already started.",
+	sessionFromAvailability:
+		"Sessions created from an Availability cannot be requested.",
 } as const;
 
 export type PendingRequestAction = "approved" | "declined" | "cancelled";

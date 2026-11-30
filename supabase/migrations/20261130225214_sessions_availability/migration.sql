@@ -1,0 +1,2 @@
+ALTER TABLE "sessions" ADD COLUMN "availability_id" uuid;--> statement-breakpoint
+ALTER TABLE "sessions" ADD CONSTRAINT "sessions_availability_id_availabilities_id_fkey" FOREIGN KEY ("availability_id") REFERENCES "availabilities"("id") ON DELETE RESTRICT;

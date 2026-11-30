@@ -4,6 +4,7 @@ import {
 	buildDemoBaseline,
 	type DemoUserIds,
 } from "../../../src/demo/demo-baseline.js";
+import { isOpening } from "../../../src/openings/index.js";
 
 const now = new Date("2026-08-11T12:00:00.000Z");
 const userIds: DemoUserIds = {
@@ -146,4 +147,78 @@ describe("buildDemoBaseline", () => {
 			}
 		}
 	});
+
+	// A weekday, a Friday evening in New York, a Saturday, and the day
+	// before clocks go back.
+	it.each([
+		"2026-08-11T12:00:00.000Z",
+		"2026-08-14T23:30:00.000Z",
+		"2026-08-15T09:00:00.000Z",
+		"2026-10-31T16:00:00.000Z",
+	])(
+		"adds one pending proposal from requester at an Opening of the owner's Availability (now %s)",
+		(nowIso) => {
+			const at = new Date(nowIso);
+			const baseline = buildDemoBaseline(userIds, at);
+			const [availability] = baseline.availabilities;
+			const owner = baseline.profiles.find(
+				(profile) => profile.id === userIds.owner,
+			);
+
+			expect(baseline.proposals).toEqual([
+				expect.objectContaining({
+					availabilityId: availability?.id,
+					requesterId: userIds.requester,
+					status: "pending",
+					sessionId: null,
+				}),
+			]);
+
+			const [proposal] = baseline.proposals;
+			const startsAt = proposal!.proposedStartsAt!;
+			const durationMinutes = proposal!.proposedDurationMinutes!;
+			const activeSessions = baseline.sessions.filter(
+				(session) => session.status === "open" || session.status === "booked",
+			);
+			const partnerBySessionId = new Map(
+				baseline.requests
+					.filter((request) => request.status === "approved")
+					.map((request) => [request.sessionId, request.requesterId]),
+			);
+			const commitmentsOf = (personId: string) =>
+				activeSessions
+					.filter(
+						(session) =>
+							session.ownerId === personId ||
+							partnerBySessionId.get(session.id ?? "") === personId,
+					)
+					.map((session) => ({
+						startsAt: session.startsAt,
+						endsAt: session.endsAt,
+					}));
+
+			expect(
+				isOpening(
+					{
+						windows: baseline.availabilityWindows,
+						timezone: owner!.timezone,
+						allowedDurations: availability!.allowedDurations!,
+						minimumNoticeHours: availability!.minimumNoticeHours!,
+						commitments: commitmentsOf(userIds.owner),
+						now: at,
+					},
+					{ startsAt, durationMinutes },
+				),
+			).toBe(true);
+
+			const endsAt = startsAt.getTime() + durationMinutes * 60_000;
+
+			for (const commitment of commitmentsOf(userIds.requester)) {
+				const overlaps =
+					startsAt.getTime() < commitment.endsAt.getTime() &&
+					commitment.startsAt.getTime() < endsAt;
+				expect(overlaps).toBe(false);
+			}
+		},
+	);
 });

@@ -92,6 +92,20 @@ function parseProposalParams(req: Request) {
 	return result.data;
 }
 
+export async function approveProposal(req: Request, res: Response) {
+	if (!req.user) {
+		throw new UnauthorizedError();
+	}
+
+	const params = parseProposalParams(req);
+	const approved = await scheduling.approveProposal({
+		ownerId: req.user.id,
+		...params,
+	});
+
+	res.status(200).json(toSessionRequestDto(approved));
+}
+
 export async function declineProposal(req: Request, res: Response) {
 	if (!req.user) {
 		throw new UnauthorizedError();
