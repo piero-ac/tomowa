@@ -16,12 +16,6 @@ const soonestFirst: PageOrder = {
 	direction: "asc",
 };
 
-const latestStartFirst: PageOrder = {
-	sortColumn: sessions.startsAt,
-	idColumn: sessions.id,
-	direction: "desc",
-};
-
 export async function getSessions(input: PaginationInput) {
 	const page = nextPage(soonestFirst, input);
 
@@ -62,7 +56,7 @@ export async function getOwnedSessions(
 	ownerId: string,
 	input: PaginationInput,
 ) {
-	const page = nextPage(latestStartFirst, input);
+	const page = nextPage(soonestFirst, input);
 
 	return db
 		.select({
