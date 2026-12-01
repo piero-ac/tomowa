@@ -1,25 +1,20 @@
 import { db } from "../db/index.js";
 import { profiles, sessionRequests, sessions } from "../db/schema.js";
-import { and, desc, eq, lt, or } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
+import { nextPage, type PageOrder } from "../lib/pagination.js";
 import type { PaginationInput } from "../types/pagination.js";
 
-function newestFirstCursor(input: PaginationInput) {
-	return input.cursor
-		? or(
-				lt(sessionRequests.createdAt, input.cursor.sortValue),
-				and(
-					eq(sessionRequests.createdAt, input.cursor.sortValue),
-					lt(sessionRequests.id, input.cursor.id),
-				),
-			)
-		: undefined;
-}
+const newestFirst: PageOrder = {
+	sortColumn: sessionRequests.createdAt,
+	idColumn: sessionRequests.id,
+	direction: "desc",
+};
 
 export async function getSessionRequests(
 	sessionId: string,
 	input: PaginationInput,
 ) {
-	const cursorCondition = newestFirstCursor(input);
+	const page = nextPage(newestFirst, input);
 
 	return db
 		.select({
@@ -28,9 +23,9 @@ export async function getSessionRequests(
 		})
 		.from(sessionRequests)
 		.innerJoin(profiles, eq(profiles.id, sessionRequests.requesterId))
-		.where(and(eq(sessionRequests.sessionId, sessionId), cursorCondition))
-		.orderBy(desc(sessionRequests.createdAt), desc(sessionRequests.id))
-		.limit(input.limit + 1);
+		.where(and(eq(sessionRequests.sessionId, sessionId), page.after))
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 /** Proposals within an Availability, with their Requesters, newest first. */
@@ -38,6 +33,8 @@ export async function getProposals(
 	availabilityId: string,
 	input: PaginationInput,
 ) {
+	const page = nextPage(newestFirst, input);
+
 	return db
 		.select({
 			request: sessionRequests,
@@ -45,21 +42,16 @@ export async function getProposals(
 		})
 		.from(sessionRequests)
 		.innerJoin(profiles, eq(profiles.id, sessionRequests.requesterId))
-		.where(
-			and(
-				eq(sessionRequests.availabilityId, availabilityId),
-				newestFirstCursor(input),
-			),
-		)
-		.orderBy(desc(sessionRequests.createdAt), desc(sessionRequests.id))
-		.limit(input.limit + 1);
+		.where(and(eq(sessionRequests.availabilityId, availabilityId), page.after))
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 export async function getUserSessionRequests(
 	requesterId: string,
 	input: PaginationInput,
 ) {
-	const cursorCondition = newestFirstCursor(input);
+	const page = nextPage(newestFirst, input);
 
 	return (
 		db
@@ -72,8 +64,8 @@ export async function getUserSessionRequests(
 			// A proposal has no Session until it is approved (ADR-0006).
 			.leftJoin(sessions, eq(sessions.id, sessionRequests.sessionId))
 			.leftJoin(profiles, eq(profiles.id, sessions.ownerId))
-			.where(and(eq(sessionRequests.requesterId, requesterId), cursorCondition))
-			.orderBy(desc(sessionRequests.createdAt), desc(sessionRequests.id))
-			.limit(input.limit + 1)
+			.where(and(eq(sessionRequests.requesterId, requesterId), page.after))
+			.orderBy(...page.orderBy)
+			.limit(page.limit)
 	);
 }

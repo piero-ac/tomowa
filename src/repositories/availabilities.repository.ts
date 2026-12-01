@@ -1,15 +1,4 @@
-import {
-	and,
-	asc,
-	desc,
-	eq,
-	inArray,
-	isNull,
-	lt,
-	ne,
-	or,
-	sql,
-} from "drizzle-orm";
+import { and, asc, eq, inArray, isNull, ne, sql } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import {
@@ -18,6 +7,7 @@ import {
 	profiles,
 	type SelectAvailabilityWindow,
 } from "../db/schema.js";
+import { nextPage, type PageOrder } from "../lib/pagination.js";
 import type { PaginationInput } from "../types/pagination.js";
 
 export interface BrowseAvailabilitiesInput extends PaginationInput {
@@ -26,17 +16,11 @@ export interface BrowseAvailabilitiesInput extends PaginationInput {
 	helpLanguage?: string;
 }
 
-function newestFirstCursor(input: PaginationInput) {
-	return input.cursor
-		? or(
-				lt(availabilities.createdAt, input.cursor.sortValue),
-				and(
-					eq(availabilities.createdAt, input.cursor.sortValue),
-					lt(availabilities.id, input.cursor.id),
-				),
-			)
-		: undefined;
-}
+const newestFirst: PageOrder = {
+	sortColumn: availabilities.createdAt,
+	idColumn: availabilities.id,
+	direction: "desc",
+};
 
 function sameLanguage(
 	column: typeof availabilities.targetLanguage,
@@ -49,6 +33,8 @@ function sameLanguage(
 
 /** Live Availabilities of other Owners, newest first. */
 export async function browseAvailabilities(input: BrowseAvailabilitiesInput) {
+	const page = nextPage(newestFirst, input);
+
 	return db
 		.select({ availability: availabilities, owner: profiles })
 		.from(availabilities)
@@ -59,11 +45,11 @@ export async function browseAvailabilities(input: BrowseAvailabilitiesInput) {
 				ne(availabilities.ownerId, input.viewerId),
 				sameLanguage(availabilities.targetLanguage, input.targetLanguage),
 				sameLanguage(availabilities.helpLanguage, input.helpLanguage),
-				newestFirstCursor(input),
+				page.after,
 			),
 		)
-		.orderBy(desc(availabilities.createdAt), desc(availabilities.id))
-		.limit(input.limit + 1);
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 /** The Owner's own live Availabilities, newest first. */
@@ -71,6 +57,8 @@ export async function getOwnedAvailabilities(
 	ownerId: string,
 	input: PaginationInput,
 ) {
+	const page = nextPage(newestFirst, input);
+
 	return db
 		.select({ availability: availabilities, owner: profiles })
 		.from(availabilities)
@@ -79,11 +67,11 @@ export async function getOwnedAvailabilities(
 			and(
 				eq(availabilities.ownerId, ownerId),
 				isNull(availabilities.deletedAt),
-				newestFirstCursor(input),
+				page.after,
 			),
 		)
-		.orderBy(desc(availabilities.createdAt), desc(availabilities.id))
-		.limit(input.limit + 1);
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 export async function getLiveAvailabilityWithOwner(availabilityId: string) {

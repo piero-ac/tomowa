@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import * as availability from "../availability/index.js";
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
-import { decodeCursor } from "../lib/pagination.js";
+import { toPaginationInput } from "../lib/pagination.js";
 import * as availabilityService from "../services/availabilities.service.js";
 import type { CreateAvailabilityResponseDto } from "../types/availability.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
@@ -51,11 +51,11 @@ export async function browseAvailabilities(req: Request, res: Response) {
 		);
 	}
 
-	const { cursor, ...query } = result.data;
+	const { cursor, limit, ...filters } = result.data;
 	const page = await availabilityService.browseAvailabilities({
-		...query,
+		...filters,
+		...toPaginationInput({ limit, cursor }),
 		viewerId: req.user.id,
-		...(cursor ? { cursor: decodeCursor(cursor) } : {}),
 	});
 
 	res.status(200).json(page);
@@ -75,10 +75,10 @@ export async function getOwnAvailabilities(req: Request, res: Response) {
 		);
 	}
 
-	const page = await availabilityService.getOwnedAvailabilities(req.user.id, {
-		limit: result.data.limit,
-		...(result.data.cursor ? { cursor: decodeCursor(result.data.cursor) } : {}),
-	});
+	const page = await availabilityService.getOwnedAvailabilities(
+		req.user.id,
+		toPaginationInput(result.data),
+	);
 
 	res.status(200).json(page);
 }
