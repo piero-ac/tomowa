@@ -26,7 +26,8 @@ export async function requireAuth(
 		!data?.claims ||
 		typeof data.claims.sub !== "string" ||
 		!data.claims.sub ||
-		data.claims.role !== "authenticated"
+		data.claims.role !== "authenticated" ||
+		data.claims.is_anonymous === true
 	) {
 		throw new UnauthorizedError();
 	}
