@@ -1,3 +1,5 @@
+import type { SQL } from "drizzle-orm";
+import { PgDialect, pgTable, timestamp, uuid } from "drizzle-orm/pg-core";
 import { describe, expect, it, vi } from "vitest";
 
 import { BadRequestError } from "../../../src/errors/index.js";
@@ -5,6 +7,8 @@ import {
 	buildPaginatedResponse,
 	decodeCursor,
 	encodeCursor,
+	nextPage,
+	toPaginationInput,
 } from "../../../src/lib/pagination.js";
 
 const firstId = "10000000-0000-4000-8000-000000000001";
@@ -114,5 +118,94 @@ describe("buildPaginatedResponse", () => {
 		});
 		expect(mapItem).not.toHaveBeenCalled();
 		expect(getCursor).not.toHaveBeenCalled();
+	});
+});
+
+describe("nextPage", () => {
+	const items = pgTable("items", {
+		id: uuid("id").primaryKey(),
+		startsAt: timestamp("starts_at", { withTimezone: true }).notNull(),
+	});
+	const dialect = new PgDialect();
+	const render = (condition: SQL | undefined) =>
+		condition ? dialect.sqlToQuery(condition) : undefined;
+	const cursor = {
+		sortValue: new Date("2027-01-15T18:00:00.000Z"),
+		id: secondId,
+	};
+
+	it("continues a descending list after the cursor, using id as the tie-break", () => {
+		const page = nextPage(
+			{ sortColumn: items.startsAt, idColumn: items.id, direction: "desc" },
+			{ limit: 2, cursor },
+		);
+
+		expect(render(page.after)).toEqual({
+			sql: '(("items"."starts_at" < $1) or ((("items"."starts_at" = $2) and ("items"."id" < $3))))',
+			params: [
+				"2027-01-15T18:00:00.000Z",
+				"2027-01-15T18:00:00.000Z",
+				secondId,
+			],
+		});
+		expect(page.orderBy.map(render).map((query) => query?.sql)).toEqual([
+			'"items"."starts_at" desc',
+			'"items"."id" desc',
+		]);
+		expect(page.limit).toBe(3);
+	});
+
+	it("continues an ascending list after the cursor, using id as the tie-break", () => {
+		const page = nextPage(
+			{ sortColumn: items.startsAt, idColumn: items.id, direction: "asc" },
+			{ limit: 20, cursor },
+		);
+
+		expect(render(page.after)).toEqual({
+			sql: '(("items"."starts_at" > $1) or ((("items"."starts_at" = $2) and ("items"."id" > $3))))',
+			params: [
+				"2027-01-15T18:00:00.000Z",
+				"2027-01-15T18:00:00.000Z",
+				secondId,
+			],
+		});
+		expect(page.orderBy.map(render).map((query) => query?.sql)).toEqual([
+			'"items"."starts_at" asc',
+			'"items"."id" asc',
+		]);
+		expect(page.limit).toBe(21);
+	});
+
+	it("starts from the beginning when there is no cursor", () => {
+		const page = nextPage(
+			{ sortColumn: items.startsAt, idColumn: items.id, direction: "asc" },
+			{ limit: 5 },
+		);
+
+		expect(page.after).toBeUndefined();
+		expect(page.limit).toBe(6);
+	});
+});
+
+describe("toPaginationInput", () => {
+	it("decodes the page cursor from a validated pagination query", () => {
+		const cursor = {
+			sortValue: new Date("2027-01-15T18:00:00.000Z"),
+			id: thirdId,
+		};
+
+		expect(
+			toPaginationInput({ limit: 10, cursor: encodeCursor(cursor) }),
+		).toEqual({ limit: 10, cursor });
+	});
+
+	it("leaves the cursor out on the first page", () => {
+		expect(toPaginationInput({ limit: 10 })).toEqual({ limit: 10 });
+	});
+
+	it("rejects a malformed cursor", () => {
+		expect(() => toPaginationInput({ limit: 10, cursor: "nope" })).toThrow(
+			"Invalid pagination cursor.",
+		);
 	});
 });

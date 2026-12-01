@@ -1,7 +1,8 @@
-import { and, eq, inArray } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 
 import { sessionRequests, sessions } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
+import { activeSessionRequestCondition } from "../lib/active-status.js";
 import { assertSessionActive, assertSessionNotStarted } from "./rules.js";
 import { inSchedulingTransaction, lockSession } from "./transaction.js";
 
@@ -52,7 +53,7 @@ export function cancelSession(input: CancelSessionInput): Promise<void> {
 			.where(
 				and(
 					eq(sessionRequests.sessionId, session.id),
-					inArray(sessionRequests.status, ["pending", "approved"]),
+					activeSessionRequestCondition(),
 				),
 			);
 	});

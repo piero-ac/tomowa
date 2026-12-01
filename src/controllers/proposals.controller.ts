@@ -3,7 +3,7 @@ import { z } from "zod";
 
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
 import { toSessionRequestDto } from "../mappers/session-request.mapper.js";
-import { decodeCursor } from "../lib/pagination.js";
+import { toPaginationInput } from "../lib/pagination.js";
 import * as scheduling from "../scheduling/index.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
@@ -31,12 +31,7 @@ export async function getProposals(req: Request, res: Response) {
 	const page = await sessionRequestService.getProposals(
 		availabilityId,
 		req.user.id,
-		{
-			limit: queryResult.data.limit,
-			...(queryResult.data.cursor
-				? { cursor: decodeCursor(queryResult.data.cursor) }
-				: {}),
-		},
+		toPaginationInput(queryResult.data),
 	);
 
 	res.status(200).json(page);

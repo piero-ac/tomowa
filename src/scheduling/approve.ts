@@ -60,8 +60,7 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 		await assertNoOverlappingCommitment(
 			tx,
 			pendingRequest.requesterId,
-			session.startsAt,
-			session.endsAt,
+			session,
 			{ message: schedulingMessages.requesterCommitmentOverlaps },
 		);
 
@@ -93,13 +92,7 @@ export function approve(input: ApproveInput): Promise<SelectSessionRequest> {
 			.set({ status: "booked", updatedAt: now })
 			.where(eq(sessions.id, session.id));
 
-		await declineOverlappingProposals(
-			tx,
-			session.ownerId,
-			session.startsAt,
-			session.endsAt,
-			now,
-		);
+		await declineOverlappingProposals(tx, session.ownerId, session, now);
 
 		return approvedRequest;
 	});
