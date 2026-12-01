@@ -8,5 +8,4 @@ export const demoLoginSchema = z
 	})
 	.strict();
 
-export type DemoLoginBody = z.infer<typeof demoLoginSchema>;
 export type DemoRole = z.infer<typeof demoRoleSchema>;

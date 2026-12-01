@@ -1,6 +1,6 @@
 import { and, eq, inArray } from "drizzle-orm";
 
-import { availabilityMessages } from "../availability/messages.js";
+import { availabilityMessages } from "../availability/index.js";
 import { db } from "../db/index.js";
 import {
 	availabilities,
@@ -12,7 +12,7 @@ import {
 	type SelectSessionRequest,
 } from "../db/schema.js";
 import { NotFoundError } from "../errors/index.js";
-import { translateIndexViolation } from "./index-violations.js";
+import { translateConstraintViolation } from "./constraint-violations.js";
 import { schedulingMessages } from "./messages.js";
 
 // Lock order, the same in every Scheduling verb so two verbs never deadlock:
@@ -44,7 +44,8 @@ export type LockedSession = SelectSession & { readonly [locked]: true };
 
 /**
  * Runs one Scheduling verb in one transaction and translates partial-unique
- * index violations into `409 Conflict` after the rollback.
+ * index and exclusion constraint violations into `409 Conflict` after the
+ * rollback.
  */
 export async function inSchedulingTransaction<T>(
 	work: (tx: SchedulingTx) => Promise<T>,
@@ -52,7 +53,7 @@ export async function inSchedulingTransaction<T>(
 	try {
 		return await db.transaction(work);
 	} catch (error) {
-		throw translateIndexViolation(error);
+		throw translateConstraintViolation(error);
 	}
 }
 

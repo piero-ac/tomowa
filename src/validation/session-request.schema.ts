@@ -44,7 +44,3 @@ export const sessionRequestParamsSchema = z
 		requestId: z.uuid(),
 	})
 	.strict();
-
-export type CreateSessionRequestBody = z.infer<
-	typeof createSessionRequestSchema
->;

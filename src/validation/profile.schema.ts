@@ -55,5 +55,3 @@ export const updateProfileSchema = z
 	.refine((data) => Object.keys(data).length > 0, {
 		message: "At least one field must be provided",
 	});
-
-export type UpdateProfileBody = z.infer<typeof updateProfileSchema>;

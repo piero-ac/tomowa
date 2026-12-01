@@ -17,5 +17,3 @@ export const paginationQuerySchema = z
 			.optional(),
 	})
 	.strict();
-
-export type PaginationQuery = z.infer<typeof paginationQuerySchema>;

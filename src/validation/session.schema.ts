@@ -45,6 +45,3 @@ export const updateSessionSchema = createSessionSchema
 	.refine((data) => Object.keys(data).length > 0, {
 		message: "At least one field must be provided",
 	});
-
-export type CreateSessionBody = z.infer<typeof createSessionSchema>;
-export type UpdateSessionBody = z.infer<typeof updateSessionSchema>;
