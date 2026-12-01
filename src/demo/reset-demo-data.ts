@@ -9,11 +9,8 @@ import {
 	sessionRequests,
 	sessions,
 } from "../db/schema.js";
-import {
-	buildDemoBaseline,
-	demoUserEmails,
-	type DemoUserIds,
-} from "./demo-baseline.js";
+import { personaEmails } from "../config/demo-personas.js";
+import { buildDemoBaseline, type DemoUserIds } from "./demo-baseline.js";
 
 const auth = pgSchema("auth");
 const authUsers = auth.table("users", {
@@ -37,7 +34,7 @@ function resolveDemoUserIds(
 	rows: { id: string; email: string | null }[],
 ): DemoUserIds {
 	const idsByEmail = new Map(rows.map((row) => [row.email, row.id]));
-	const missingEmails = Object.values(demoUserEmails).filter(
+	const missingEmails = Object.values(personaEmails).filter(
 		(email) => !idsByEmail.has(email),
 	);
 
@@ -46,9 +43,9 @@ function resolveDemoUserIds(
 	}
 
 	return {
-		owner: idsByEmail.get(demoUserEmails.owner)!,
-		requester: idsByEmail.get(demoUserEmails.requester)!,
-		other: idsByEmail.get(demoUserEmails.other)!,
+		owner: idsByEmail.get(personaEmails.owner)!,
+		requester: idsByEmail.get(personaEmails.requester)!,
+		other: idsByEmail.get(personaEmails.other)!,
 	};
 }
 
@@ -64,7 +61,7 @@ export async function resetDemoData(
 					email: authUsers.email,
 				})
 				.from(authUsers)
-				.where(inArray(authUsers.email, Object.values(demoUserEmails)));
+				.where(inArray(authUsers.email, Object.values(personaEmails)));
 
 			const userIds = resolveDemoUserIds(authUserRows);
 			const demoUserIds = Object.values(userIds);

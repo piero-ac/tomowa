@@ -1,3 +1,4 @@
+import { personaEmails } from "./demo-personas.js";
 import { env } from "./env.js";
 import type { DemoRole } from "../validation/demo-login.schema.js";
 
@@ -8,15 +9,15 @@ interface DemoAccount {
 
 const demoAccounts = {
 	owner: {
-		email: "owner@example.test",
+		email: personaEmails.owner,
 		password: env.DEMO_OWNER_PASSWORD,
 	},
 	requester: {
-		email: "requester@example.test",
+		email: personaEmails.requester,
 		password: env.DEMO_REQUESTER_PASSWORD,
 	},
 	other: {
-		email: "other@example.test",
+		email: personaEmails.other,
 		password: env.DEMO_OTHER_PASSWORD,
 	},
 } satisfies Record<DemoRole, DemoAccount>;

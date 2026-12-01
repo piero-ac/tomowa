@@ -8,12 +8,6 @@ import { Temporal } from "temporal-polyfill";
 
 import { sessionEndsAt } from "../lib/session-time.js";
 
-export const demoUserEmails = {
-	owner: "owner@example.test",
-	requester: "requester@example.test",
-	other: "other@example.test",
-} as const;
-
 export interface DemoUserIds {
 	owner: string;
 	requester: string;

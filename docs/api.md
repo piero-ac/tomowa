@@ -7,7 +7,9 @@ Tomowa exposes a REST API built with Express and TypeScript.
 Tomowa is a one-to-one language-practice scheduling product. A session owner
 publishes an available time, other users may request that time, and the owner
 approves or declines those requests. Exactly one requester may be approved for
-a session.
+a session. An owner may instead offer a weekly Availability, within which other
+users propose a time; an approved proposal becomes a booked session (see
+[Availability](#availability)).
 
 Supabase provides authentication. The Express API verifies Supabase access-token
 JWTs and uses the verified `sub` claim as the application user ID.
@@ -17,6 +19,10 @@ Base URL:
 ```text
 /api
 ```
+
+Every endpoint below is under `/api` except the health check, which is served
+at `/health` (not `/api/health`). The OpenAPI document (`/openapi.json`) and
+Swagger UI (`/docs/`) are also outside `/api`.
 
 ## Authentication
 
@@ -42,6 +48,7 @@ Supabase users are not accepted.
 | Action                       | Permission                              |
 | ---------------------------- | --------------------------------------- |
 | Health check                 | Public                                  |
+| Demo login                   | Public                                  |
 | Browse and view sessions     | Any authenticated user                  |
 | Create a session             | Any authenticated user                  |
 | Edit an active session       | Session owner only                      |
@@ -141,11 +148,12 @@ completed (reserved; no automatic transition yet)
 
 - New sessions start as `open`.
 - Approving a request changes the session to `booked`.
-- A booked session's time cannot be edited.
+- A booked session's start time and duration cannot be edited.
 - An owner may Cancel Session before it starts.
 - If the Partner cancels the Booking (Cancel Booking) before the session
-  starts, the approved request becomes `cancelled` and the session is Reopened
-  (returns to `open`).
+  starts, the approved request becomes `cancelled`. A published session is
+  Reopened (returns to `open`); a session that came from an Availability is
+  cancelled and its time is free again.
 - The `completed` status is reserved in the schema, but the API does not
   currently transition sessions to it automatically.
 
@@ -162,7 +170,9 @@ pending ─────> approved
 - A user may not request their own session.
 - A user may not have more than one active request for the same session.
 - Exactly one request may be approved.
-- Approval automatically declines every other pending request.
+- Approval automatically declines every other pending request, and every
+  pending proposal in the owner's Availabilities that overlaps the new
+  Booking.
 - Approve and Decline are allowed only while the session is open and has not
   started.
 - A requester may Cancel Request only before the session starts.
@@ -177,7 +187,30 @@ is available through Swagger UI at `/docs/` when the API runs.
 
 ### `GET /health`
 
-Public health check.
+Public health check. Served at `/health`, outside the `/api` base URL.
+
+### `POST /demo/login`
+
+Public. Signs in as one of the three demo Personas without a password and
+returns a short-lived Supabase access token to use as the bearer token (for
+example through Swagger's **Authorize** dialog).
+
+Request:
+
+```json
+{
+	"role": "owner"
+}
+```
+
+`role` is `owner`, `requester` or `other`. Response: `200 OK` with `role`,
+`accessToken` and `expiresAt` (Unix epoch seconds).
+
+- Returns `404` when demo access is disabled on the server.
+- Returns `503` when Supabase cannot sign the Persona in.
+- Has its own stricter rate limit (`429`).
+
+See the [hosted demo guide](demo-guide.md) for what each Persona starts with.
 
 ### `POST /sessions`
 
@@ -218,7 +251,9 @@ Query parameters:
 | `cursor`  | Opaque pagination cursor  |
 
 The default browse view returns upcoming `open` sessions ordered by
-`startsAt`, then `sessionId`.
+`startsAt`, then `sessionId`. Sessions created from an Availability (by
+approving a proposal) are left out: they are never listed here and cannot be
+requested.
 
 ### `GET /sessions/:sessionId`
 
@@ -230,8 +265,9 @@ the owner or the Partner.
 Update a session. Owner only.
 
 - Open and booked sessions may be edited by their owner.
-- `startsAt` cannot be changed after the session becomes `booked`, including
-  when an approval lands at the same moment as the update.
+- Neither `startsAt` nor `durationMinutes` can be changed after the session
+  becomes `booked` (`409`), including when an approval lands at the same
+  moment as the update.
 - A new `startsAt` must be in the future.
 - An owner's Commitments (their Active Sessions, plus Bookings where they are
   the Partner) cannot overlap (`409`). Back-to-back sessions are fine, and a
@@ -288,8 +324,10 @@ Approve a pending request. Session owner only.
   requester at once for overlapping sessions, exactly one succeeds.
 
 Approval is transactional: approve the selected request, mark the session
-`booked`, and decline all other pending requests atomically. If two approvals
-race, exactly one succeeds and the other gets `409`.
+`booked`, decline all other pending requests, and decline the owner's pending
+proposals (in any of their Availabilities) that overlap the new Booking, all
+atomically. If two approvals race, exactly one succeeds and the other gets
+`409`.
 
 ### `POST /sessions/:sessionId/requests/:requestId/decline`
 
@@ -297,9 +335,9 @@ Decline a pending request. Session owner only.
 
 - The session must be open and not have started.
 - The request must belong to the session (`404` otherwise) and be pending.
-- The session cannot overlap one of the requester's Commitments, which they
-  may have gained since requesting (`409`). If two owners approve the same
-  requester at once for overlapping sessions, exactly one succeeds.
+
+Only the declined request changes; the session and other requests are
+unaffected.
 
 ### `POST /sessions/:sessionId/requests/:requestId/cancel`
 
@@ -308,9 +346,10 @@ the request's current status, so clients don't need to check it first:
 
 - A pending request runs Cancel Request: only that request is cancelled and
   the session is unaffected.
-- An approved request runs Cancel Booking: the request is cancelled and the
-  session is Reopened. Requests declined when the Booking was made stay
-  declined.
+- An approved request runs Cancel Booking: the request is cancelled. A
+  published session is Reopened; a session that came from an Availability is
+  cancelled and its time is free again. Requests declined when the Booking
+  was made stay declined.
 - Either action is refused once the session has started (`409`).
 - A declined or already cancelled request cannot be cancelled (`409`).
 - The session owner cannot cancel a Booking through this endpoint. To end a
@@ -330,6 +369,11 @@ ownership fields cannot be changed.
 List sessions owned by the authenticated user, newest first, including their
 request summary and private meeting link.
 
+### `GET /me/availabilities`
+
+List the authenticated user's own Availabilities that are not deleted, newest
+first, including their meeting links. See [Availability](#availability).
+
 ### `GET /me/session-requests`
 
 List requests made by the authenticated user, newest first, joined with session
@@ -340,6 +384,77 @@ and owner details.
 List upcoming booked sessions in start-time order where the authenticated user
 is either the owner or the Partner. These results include the
 meeting link.
+
+## Availability
+
+An Availability is an Owner's recurring weekly hours for one Target Language
+and Help Language, written in the Owner's Profile time zone. It holds:
+
+- weekly windows: a weekday plus a local start and end time on quarter hours,
+  never crossing midnight;
+- the session lengths a Requester may propose (some of 30, 45, 60 and 90
+  minutes);
+- a minimum notice in hours;
+- a description, and a meeting link that only the Owner sees.
+
+An Owner needs a time zone on their Profile to create one. Editing or deleting
+an Availability leaves existing Bookings and pending proposals untouched. A
+deleted Availability leaves every listing and accepts no new proposals, but
+its pending proposals can still be approved, declined or cancelled.
+
+### Openings
+
+An Opening is a start time and allowed length within an Availability at which
+a Session could be proposed. It is on a quarter hour inside a weekly window,
+ends by that window's end, meets the Owner's minimum notice, is no more than
+4 weeks ahead, and does not overlap any of the Owner's Commitments. Openings
+are worked out on each request, not stored.
+
+### Proposal lifecycle
+
+A proposal is a Session Request within an Availability: it carries a proposed
+start and duration and has no Session until it is approved.
+
+- **Propose:** a user other than the Owner proposes a time. It must be an
+  Opening and must not overlap the Requester's own Commitments (`409`
+  otherwise). A Requester may hold at most 3 pending proposals with one Owner.
+  Pending proposals are not Commitments, so they may overlap each other.
+- **Approve:** the Owner approves a pending proposal before its time. This
+  creates a booked Session at the proposed time with the Availability's
+  languages, meeting link and description, makes the Requester its Partner,
+  and declines the Owner's other pending proposals that overlap it. The
+  Session is unlisted: it never appears in `GET /sessions`.
+- **Decline:** the Owner declines a pending proposal before its time.
+- **Cancel:** the Requester runs Cancel Request on their own pending proposal
+  before its time. After approval, the Partner ends it with Cancel Booking on
+  the new Session (`POST /sessions/:sessionId/requests/:requestId/cancel`),
+  which cancels that Session and frees its time.
+
+Whenever the Owner gains a Commitment (publishing, rescheduling or booking a
+session, or approving a proposal), their pending proposals that overlap it are
+declined.
+
+### Availability endpoints
+
+Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
+
+- `GET /availabilities`: browse other Owners' Availabilities, optionally
+  filtered by Target Language and Help Language.
+- `POST /availabilities`: create an Availability.
+- `GET /availabilities/:availabilityId`: view one Availability.
+- `PATCH /availabilities/:availabilityId`: update an Availability. Owner only.
+- `DELETE /availabilities/:availabilityId`: delete an Availability. Owner only.
+- `GET /availabilities/:availabilityId/openings`: list the Openings for each
+  allowed length.
+- `GET /availabilities/:availabilityId/requests`: list proposals. Owner only.
+- `POST /availabilities/:availabilityId/requests`: propose a time.
+- `POST /availabilities/:availabilityId/requests/:requestId/approve`: approve
+  a proposal. Owner only.
+- `POST /availabilities/:availabilityId/requests/:requestId/decline`: decline
+  a proposal. Owner only.
+- `POST /availabilities/:availabilityId/requests/:requestId/cancel`: cancel
+  your own pending proposal. Requester only.
+- `GET /me/availabilities`: list your own Availabilities.
 
 ## Error responses
 
@@ -379,13 +494,49 @@ A valid request conflicts with current state. Examples include:
   `"Only pending requests can be declined."`
 - Requesting a session twice
 - Approving a request after another request was approved
-- Two Active Sessions with the same owner and start time
-- Editing the time of a booked session
+- A time that overlaps one of a person's Commitments, when creating, editing,
+  requesting, approving or proposing, for example
+  `"You already have an active session during this time."`
+- Editing the start time or duration of a booked session
 - Editing or cancelling a cancelled or completed session
 
-Every partial-unique-index violation is returned as `409` with a domain
-message, never as a raw database error.
+Every partial-unique-index or exclusion-constraint violation is returned as
+`409` with a domain message, never as a raw database error.
+
+### `413 Payload Too Large`
+
+The JSON request body exceeds 100 KB.
+
+```json
+{
+	"message": "Request body is too large."
+}
+```
+
+### `429 Too Many Requests`
+
+The client has exceeded the rate limit. Every `/api` route shares one limit
+per client IP (300 requests per minute unless the server configures
+otherwise), and `POST /api/demo/login` also has a stricter limit of its own
+(10 attempts per 15 minutes). The `RateLimit` and `RateLimit-Policy` response
+headers describe the limit.
+
+```json
+{
+	"message": "Too many requests. Please try again later."
+}
+```
 
 ### `500 Internal Server Error`
 
 Unexpected server failure. Internal details are not returned to clients.
+
+### `503 Service Unavailable`
+
+Returned by `POST /api/demo/login` when Supabase cannot sign the Persona in.
+
+```json
+{
+	"message": "Demo login is temporarily unavailable."
+}
+```
