@@ -1,7 +1,7 @@
-import type { DemoRole } from "../validation/demo-login.schema.js";
+import type { Persona } from "../validation/demo-login.schema.js";
 
 export interface DemoLoginResponse {
-	role: DemoRole;
+	role: Persona;
 	accessToken: string;
 	expiresAt: number;
 }

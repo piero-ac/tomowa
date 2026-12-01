@@ -2,11 +2,10 @@ import type { Request, Response } from "express";
 
 import { UnauthorizedError } from "../errors/index.js";
 import { toSessionRequestDto } from "../mappers/session-request.mapper.js";
-import { toPaginationInput } from "../lib/pagination.js";
 import * as scheduling from "../scheduling/index.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
-import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import { parseInput } from "../validation/parse-input.js";
+import { parsePaginationQuery } from "./pagination-query.js";
 import {
 	createProposalSchema,
 	proposalParamsSchema,
@@ -19,16 +18,12 @@ export async function getProposals(req: Request, res: Response) {
 	}
 
 	const availabilityId = parseAvailabilityId(req);
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
 	const page = await sessionRequestService.getProposals(
 		availabilityId,
 		req.user.id,
-		toPaginationInput(query),
+		pagination,
 	);
 
 	res.status(200).json(page);

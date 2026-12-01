@@ -9,9 +9,8 @@ import {
 	createSessionRequestSchema,
 	sessionRequestParamsSchema,
 } from "../validation/session-request.schema.js";
-import { toPaginationInput } from "../lib/pagination.js";
-import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import { parseInput } from "../validation/parse-input.js";
+import { parsePaginationQuery } from "./pagination-query.js";
 
 function parseSessionRequestParams(req: Request) {
 	return parseInput(
@@ -56,16 +55,12 @@ export async function getSessionRequests(req: Request, res: Response) {
 		req.params,
 		"Invalid session ID.",
 	);
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
 	const page = await sessionRequestService.getSessionRequests(
 		sessionId,
 		req.user.id,
-		toPaginationInput(query),
+		pagination,
 	);
 
 	res.status(200).json(page);

@@ -1,13 +1,10 @@
 import { and, eq, inArray } from "drizzle-orm";
 
-import { availabilityMessages } from "../availability/index.js";
 import { db } from "../db/index.js";
 import {
-	availabilities,
 	profiles,
 	sessionRequests,
 	sessions,
-	type SelectAvailability,
 	type SelectSession,
 	type SelectSessionRequest,
 } from "../db/schema.js";
@@ -145,24 +142,6 @@ export async function lockSessionRequest(
 	}
 
 	return request;
-}
-
-/** Reads an Availability, deleted or not, without locking it; or throws 404. */
-export async function findAvailability(
-	tx: SchedulingTx,
-	availabilityId: string,
-): Promise<SelectAvailability> {
-	const [availability] = await tx
-		.select()
-		.from(availabilities)
-		.where(eq(availabilities.id, availabilityId))
-		.limit(1);
-
-	if (!availability) {
-		throw new NotFoundError(availabilityMessages.availabilityNotFound);
-	}
-
-	return availability;
 }
 
 /**

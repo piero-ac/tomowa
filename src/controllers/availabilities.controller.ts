@@ -5,13 +5,13 @@ import { UnauthorizedError } from "../errors/index.js";
 import { toPaginationInput } from "../lib/pagination.js";
 import * as availabilityService from "../services/availabilities.service.js";
 import type { CreateAvailabilityResponseDto } from "../types/availability.js";
-import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import {
 	browseAvailabilitiesQuerySchema,
 	createAvailabilitySchema,
 	updateAvailabilitySchema,
 } from "../validation/availability.schema.js";
 import { parseInput } from "../validation/parse-input.js";
+import { parsePaginationQuery } from "./pagination-query.js";
 import { parseAvailabilityId } from "./availability-params.js";
 
 export async function createAvailability(req: Request, res: Response) {
@@ -58,15 +58,11 @@ export async function getOwnAvailabilities(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
 	const page = await availabilityService.getOwnedAvailabilities(
 		req.user.id,
-		toPaginationInput(query),
+		pagination,
 	);
 
 	res.status(200).json(page);
