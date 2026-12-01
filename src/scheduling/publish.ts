@@ -22,12 +22,10 @@ export function publish(input: PublishInput): Promise<string> {
 		await lockProfiles(tx, [input.ownerId]);
 
 		const endsAt = sessionEndsAt(input.startsAt, input.durationMinutes);
-		await assertNoOverlappingCommitment(
-			tx,
-			input.ownerId,
-			input.startsAt,
+		await assertNoOverlappingCommitment(tx, input.ownerId, {
+			startsAt: input.startsAt,
 			endsAt,
-		);
+		});
 
 		const [createdSession] = await tx
 			.insert(sessions)
@@ -49,12 +47,10 @@ export function publish(input: PublishInput): Promise<string> {
 			throw new Error("Session could not be created.");
 		}
 
-		await declineOverlappingProposals(
-			tx,
-			input.ownerId,
-			input.startsAt,
+		await declineOverlappingProposals(tx, input.ownerId, {
+			startsAt: input.startsAt,
 			endsAt,
-		);
+		});
 
 		return createdSession.id;
 	});

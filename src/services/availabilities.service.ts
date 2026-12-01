@@ -98,12 +98,11 @@ export async function getOpenings(
 
 	const [windowsById, commitments] = await Promise.all([
 		availabilityRepository.getWindowsByAvailabilityId([availabilityId]),
-		commitmentsRepository.getCommitmentsBetween(
-			row.availability.ownerId,
-			now,
+		commitmentsRepository.getCommitmentsBetween(row.availability.ownerId, {
+			startsAt: now,
 			// Past the horizon by a day, so the longest duration is covered.
-			new Date(now.getTime() + (OPENINGS_HORIZON_DAYS + 1) * DAY_MS),
-		),
+			endsAt: new Date(now.getTime() + (OPENINGS_HORIZON_DAYS + 1) * DAY_MS),
+		}),
 	]);
 
 	return openings({

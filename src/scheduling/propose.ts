@@ -72,7 +72,7 @@ export function propose(input: ProposeInput): Promise<SelectSessionRequest> {
 				.select()
 				.from(availabilityWindows)
 				.where(eq(availabilityWindows.availabilityId, availability.id)),
-			getCommitmentsBetween(ownerId, startsAt, endsAt, tx),
+			getCommitmentsBetween(ownerId, { startsAt, endsAt }, tx),
 		]);
 
 		const atOpening = isOpening(
@@ -91,12 +91,10 @@ export function propose(input: ProposeInput): Promise<SelectSessionRequest> {
 			throw new ConflictError(schedulingMessages.notAnOpening);
 		}
 
-		await assertNoOverlappingCommitment(
-			tx,
-			input.requesterId,
+		await assertNoOverlappingCommitment(tx, input.requesterId, {
 			startsAt,
 			endsAt,
-		);
+		});
 
 		const [pending] = await tx
 			.select({ total: count() })
