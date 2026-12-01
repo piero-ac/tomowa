@@ -161,7 +161,13 @@ describe("POST /api/availabilities/:availabilityId/requests", () => {
 		});
 
 		expect(offStart.status).toBe(400);
+		expect(offStart.body.errors.fieldErrors.startsAt).toEqual([
+			"Start time must be on a quarter hour (:00, :15, :30 or :45) with no seconds",
+		]);
 		expect(offDuration.status).toBe(400);
+		expect(offDuration.body.errors.fieldErrors.durationMinutes).toEqual([
+			"Duration must be a multiple of 15 minutes",
+		]);
 	});
 
 	it("refuses a duration the Availability doesn't allow with 409", async () => {
