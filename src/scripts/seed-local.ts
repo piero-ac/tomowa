@@ -13,6 +13,7 @@ import {
 	sessionRequests,
 	sessions,
 } from "../db/schema.js";
+import { personaEmails } from "../config/demo-personas.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 
 const seedEnvSchema = z.object({
@@ -63,17 +64,17 @@ const supabaseAdmin = createClient(
 
 const seedUsers = [
 	{
-		email: "owner@example.test",
+		email: personaEmails.owner,
 		displayName: "Session Owner",
 		timezone: "America/New_York",
 	},
 	{
-		email: "requester@example.test",
+		email: personaEmails.requester,
 		displayName: "Session Requester",
 		timezone: "Asia/Tokyo",
 	},
 	{
-		email: "other@example.test",
+		email: personaEmails.other,
 		displayName: "Other User",
 		timezone: "Europe/Madrid",
 	},
@@ -152,7 +153,7 @@ async function seed() {
 		userIds.set(seedUser.email, data.user.id);
 	}
 
-	const ownerId = userIds.get("owner@example.test");
+	const ownerId = userIds.get(personaEmails.owner);
 	const seededUserIds = [...userIds.values()];
 
 	if (!ownerId || seededUserIds.length !== seedUsers.length) {
