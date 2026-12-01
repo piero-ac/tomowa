@@ -1,6 +1,9 @@
 import { eq } from "drizzle-orm";
 
-import { sessionForApprovedProposal } from "../availability/index.js";
+import {
+	findAvailability,
+	sessionForApprovedProposal,
+} from "../availability/index.js";
 import {
 	sessionRequests,
 	sessions,
@@ -15,7 +18,6 @@ import {
 	assertRequestPending,
 } from "./rules.js";
 import {
-	findAvailability,
 	inSchedulingTransaction,
 	lockOwnerAndRequesterProfiles,
 	lockProposal,
@@ -66,18 +68,11 @@ export function approveProposal(
 		// What the Session is comes from the Availability module (ADR-0007);
 		// Scheduling only checks Commitments against it and saves it.
 		const session = sessionForApprovedProposal(availability, proposal);
-		const { startsAt, endsAt } = session;
 
-		await assertNoOverlappingCommitment(tx, availability.ownerId, {
-			startsAt,
-			endsAt,
+		await assertNoOverlappingCommitment(tx, availability.ownerId, session);
+		await assertNoOverlappingCommitment(tx, proposal.requesterId, session, {
+			message: schedulingMessages.requesterCommitmentOverlaps,
 		});
-		await assertNoOverlappingCommitment(
-			tx,
-			proposal.requesterId,
-			{ startsAt, endsAt },
-			{ message: schedulingMessages.requesterCommitmentOverlaps },
-		);
 
 		const now = new Date();
 
@@ -105,12 +100,7 @@ export function approveProposal(
 			throw new Error("Approved proposal was not returned.");
 		}
 
-		await declineOverlappingProposals(
-			tx,
-			availability.ownerId,
-			{ startsAt, endsAt },
-			now,
-		);
+		await declineOverlappingProposals(tx, availability.ownerId, session, now);
 
 		return approved;
 	});

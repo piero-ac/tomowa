@@ -9,8 +9,8 @@ import {
 
 /**
  * The one definition of Active Session and Active Session Request (see
- * GLOSSARY.md). Each is a list of statuses with a database condition; Active
- * Session also has an in-memory check.
+ * GLOSSARY.md). Each is a list of statuses with an in-memory check and a
+ * database condition.
  *
  * The partial indexes and checks in `db/schema.ts` spell the same statuses out
  * in raw SQL, because they are part of the migrated schema.
@@ -30,6 +30,14 @@ export const activeSessionRequestStatuses = [
 
 export function isActiveSession(session: Pick<SelectSession, "status">) {
 	return (activeSessionStatuses as readonly string[]).includes(session.status);
+}
+
+export function isActiveSessionRequest(
+	request: Pick<SelectSessionRequest, "status">,
+) {
+	return (activeSessionRequestStatuses as readonly string[]).includes(
+		request.status,
+	);
 }
 
 /** Matches Active Sessions in a query on `sessions`. */

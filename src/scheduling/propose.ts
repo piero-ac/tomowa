@@ -1,22 +1,16 @@
-import { and, count, eq, isNotNull } from "drizzle-orm";
-
-import { loadForOpenings } from "../availability/index.js";
 import {
-	availabilities,
-	sessionRequests,
-	type SelectSessionRequest,
-} from "../db/schema.js";
+	countPendingProposalsToOwner,
+	findAvailability,
+	loadForOpenings,
+} from "../availability/index.js";
+import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
 import { ConflictError, ForbiddenError } from "../errors/index.js";
 import { sessionEndsAt } from "../lib/session-time.js";
 import { isOpening } from "../openings/index.js";
 import { MAX_PENDING_PROPOSALS_PER_OWNER } from "./limits.js";
 import { schedulingMessages } from "./messages.js";
 import { assertNoOverlappingCommitment } from "./rules.js";
-import {
-	findAvailability,
-	inSchedulingTransaction,
-	lockProfiles,
-} from "./transaction.js";
+import { inSchedulingTransaction, lockProfiles } from "./transaction.js";
 
 export interface ProposeInput {
 	requesterId: string;
@@ -72,23 +66,12 @@ export function propose(input: ProposeInput): Promise<SelectSessionRequest> {
 			endsAt,
 		});
 
-		const [pending] = await tx
-			.select({ total: count() })
-			.from(sessionRequests)
-			.innerJoin(
-				availabilities,
-				eq(availabilities.id, sessionRequests.availabilityId),
-			)
-			.where(
-				and(
-					isNotNull(sessionRequests.availabilityId),
-					eq(sessionRequests.requesterId, input.requesterId),
-					eq(sessionRequests.status, "pending"),
-					eq(availabilities.ownerId, ownerId),
-				),
-			);
+		const pending = await countPendingProposalsToOwner(tx, {
+			requesterId: input.requesterId,
+			ownerId,
+		});
 
-		if ((pending?.total ?? 0) >= MAX_PENDING_PROPOSALS_PER_OWNER) {
+		if (pending >= MAX_PENDING_PROPOSALS_PER_OWNER) {
 			throw new ConflictError(schedulingMessages.tooManyPendingProposals);
 		}
 

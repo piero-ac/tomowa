@@ -4,25 +4,17 @@ import { updateProfileSchema } from "../validation/profile.schema.js";
 import * as sessionService from "../services/sessions.service.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
 import * as profileService from "../services/profiles.service.js";
-import { toPaginationInput } from "../lib/pagination.js";
-import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import { parseInput } from "../validation/parse-input.js";
+import { parsePaginationQuery } from "./pagination-query.js";
 
 export async function getCreatedSessions(req: Request, res: Response) {
 	if (!req.user) {
 		throw new UnauthorizedError();
 	}
 
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
-	const page = await sessionService.getOwnedSessions(
-		req.user.id,
-		toPaginationInput(query),
-	);
+	const page = await sessionService.getOwnedSessions(req.user.id, pagination);
 
 	res.status(200).json(page);
 }
@@ -32,15 +24,11 @@ export async function getUserSessionRequests(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
 	const page = await sessionRequestService.getUserSessionRequests(
 		req.user.id,
-		toPaginationInput(query),
+		pagination,
 	);
 
 	res.status(200).json(page);
@@ -51,15 +39,11 @@ export async function getBookedSessions(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const query = parseInput(
-		paginationQuerySchema,
-		req.query,
-		"Invalid query parameters.",
-	);
+	const pagination = parsePaginationQuery(req);
 
 	const page = await sessionService.getBookedSessionsForUser(
 		req.user.id,
-		toPaginationInput(query),
+		pagination,
 	);
 
 	res.status(200).json(page);
