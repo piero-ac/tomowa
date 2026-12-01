@@ -4,10 +4,11 @@ import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -36,7 +37,7 @@ async function publishSession(daysAhead: number) {
 			title: "Cancel Session Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + daysAhead * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(daysAhead).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/cancel-session",
 			description: "Temporary Cancel Session test.",

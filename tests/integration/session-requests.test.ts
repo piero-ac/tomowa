@@ -2,10 +2,11 @@ import { and, eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -26,7 +27,7 @@ beforeAll(async () => {
 			title: "Request Lifecycle Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 14 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(14).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/request-lifecycle",
 			description: "Temporary request-lifecycle test.",
@@ -225,7 +226,7 @@ describe("session request lifecycle", () => {
 			.patch(`/api/sessions/${sessionId}`)
 			.set("Authorization", `Bearer ${ownerToken}`)
 			.send({
-				startsAt: new Date(Date.now() + 21 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(21).toISOString(),
 			});
 
 		expect(bookedUpdateResponse.status).toBe(409);

@@ -20,8 +20,8 @@ export type CancelBookingInput = CancelInput;
 
 /**
  * The Partner ends a Booking before it starts: the approved request is
- * cancelled and the Session is Reopened. Requests declined when the Booking
- * was made stay declined.
+ * cancelled and the Session is Reopened, or cancelled if it was created from
+ * an Availability. Requests declined when the Booking was made stay declined.
  */
 export function cancelBooking(
 	input: CancelBookingInput,
@@ -54,9 +54,15 @@ export async function cancelLockedBooking(
 		throw new Error("Cancelled request was not returned.");
 	}
 
+	// A Session created from an Availability exists only for this Booking, so
+	// it is cancelled and its time becomes an Opening again. A published
+	// Session is Reopened.
 	await tx
 		.update(sessions)
-		.set({ status: "open", updatedAt: now })
+		.set({
+			status: session.availabilityId ? "cancelled" : "open",
+			updatedAt: now,
+		})
 		.where(eq(sessions.id, session.id));
 
 	return cancelledRequest;

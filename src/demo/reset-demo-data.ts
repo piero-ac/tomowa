@@ -2,7 +2,13 @@ import { and, eq, inArray, notInArray, or } from "drizzle-orm";
 import { pgSchema, text, uuid } from "drizzle-orm/pg-core";
 import type { PostgresJsDatabase } from "drizzle-orm/postgres-js";
 
-import { profiles, sessionRequests, sessions } from "../db/schema.js";
+import {
+	availabilities,
+	availabilityWindows,
+	profiles,
+	sessionRequests,
+	sessions,
+} from "../db/schema.js";
 import {
 	buildDemoBaseline,
 	demoUserEmails,
@@ -21,6 +27,10 @@ export interface DemoResetResult {
 	requestsDeleted: number;
 	sessionsCreated: number;
 	requestsCreated: number;
+	proposalsDeleted: number;
+	proposalsCreated: number;
+	availabilitiesDeleted: number;
+	availabilitiesCreated: number;
 }
 
 function resolveDemoUserIds(
@@ -77,11 +87,45 @@ export async function resetDemoData(
 				)
 				.limit(1);
 
-			if (externalRelationship) {
+			// Proposals have no Session until approved, so they need their own
+			// check: by the Availability's Owner instead of the Session's.
+			const [externalProposal] = await tx
+				.select({ id: sessionRequests.id })
+				.from(sessionRequests)
+				.innerJoin(
+					availabilities,
+					eq(availabilities.id, sessionRequests.availabilityId),
+				)
+				.where(
+					or(
+						and(
+							inArray(availabilities.ownerId, demoUserIds),
+							notInArray(sessionRequests.requesterId, demoUserIds),
+						),
+						and(
+							notInArray(availabilities.ownerId, demoUserIds),
+							inArray(sessionRequests.requesterId, demoUserIds),
+						),
+					),
+				)
+				.limit(1);
+
+			if (externalRelationship || externalProposal) {
 				throw new Error(
 					"Demo data is connected to a non-demo user; reset aborted.",
 				);
 			}
+
+			// Proposals first: they keep their Availability from being deleted.
+			// Approved ones also point at a demo Session.
+			const demoAvailabilityIds = tx
+				.select({ id: availabilities.id })
+				.from(availabilities)
+				.where(inArray(availabilities.ownerId, demoUserIds));
+			const deletedProposals = await tx
+				.delete(sessionRequests)
+				.where(inArray(sessionRequests.availabilityId, demoAvailabilityIds))
+				.returning({ id: sessionRequests.id });
 
 			const existingSessions = await tx
 				.select({ id: sessions.id })
@@ -102,6 +146,12 @@ export async function resetDemoData(
 				.delete(sessions)
 				.where(inArray(sessions.ownerId, demoUserIds))
 				.returning({ id: sessions.id });
+
+			// Windows go with their Availability (ON DELETE CASCADE).
+			const deletedAvailabilities = await tx
+				.delete(availabilities)
+				.where(inArray(availabilities.ownerId, demoUserIds))
+				.returning({ id: availabilities.id });
 
 			let profilesUpdated = 0;
 
@@ -135,12 +185,28 @@ export async function resetDemoData(
 				.values(baseline.requests)
 				.returning({ id: sessionRequests.id });
 
+			const createdAvailabilities = await tx
+				.insert(availabilities)
+				.values(baseline.availabilities)
+				.returning({ id: availabilities.id });
+
+			await tx.insert(availabilityWindows).values(baseline.availabilityWindows);
+
+			const createdProposals = await tx
+				.insert(sessionRequests)
+				.values(baseline.proposals)
+				.returning({ id: sessionRequests.id });
+
 			return {
 				profilesUpdated,
 				sessionsDeleted: deletedSessions.length,
 				requestsDeleted: deletedRequests.length,
 				sessionsCreated: createdSessions.length,
 				requestsCreated: createdRequests.length,
+				proposalsDeleted: deletedProposals.length,
+				proposalsCreated: createdProposals.length,
+				availabilitiesDeleted: deletedAvailabilities.length,
+				availabilitiesCreated: createdAvailabilities.length,
 			};
 		},
 		{

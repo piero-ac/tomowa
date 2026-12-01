@@ -1,7 +1,7 @@
 import request from "supertest";
 import { describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 
 describe("API documentation", () => {
 	it("serves the OpenAPI document without authentication", async () => {
@@ -16,6 +16,14 @@ describe("API documentation", () => {
 		expect(response.body.paths).toHaveProperty("/health");
 		expect(response.body.paths).toHaveProperty("/api/demo/login");
 		expect(response.body.paths).toHaveProperty("/api/sessions");
+		expect(response.body.paths).toHaveProperty("/api/availabilities");
+		expect(response.body.paths).toHaveProperty(
+			"/api/availabilities/{availabilityId}",
+		);
+		expect(response.body.paths).toHaveProperty([
+			"/api/availabilities/{availabilityId}/openings",
+		]);
+		expect(response.body.paths).toHaveProperty("/api/me/availabilities");
 		expect(response.body.paths["/api/demo/login"].post.security).toEqual([]);
 		expect(response.body.components.securitySchemes.bearerAuth).toMatchObject({
 			type: "http",

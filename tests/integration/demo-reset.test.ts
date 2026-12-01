@@ -6,12 +6,19 @@ import { and, eq, inArray } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
-import { profiles, sessionRequests, sessions } from "../../src/db/schema.js";
+import {
+	availabilities,
+	availabilityWindows,
+	profiles,
+	sessionRequests,
+	sessions,
+} from "../../src/db/schema.js";
 import { buildDemoBaseline } from "../../src/demo/demo-baseline.js";
 import { resetDemoData } from "../../src/demo/reset-demo-data.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { sessionTimes } from "../helpers/time.js";
 
 const execFileAsync = promisify(execFile);
 const fixedNow = new Date("2026-08-11T12:00:00.000Z");
@@ -119,7 +126,7 @@ beforeAll(async () => {
 		title: "Unrelated Session",
 		targetLanguage: "French",
 		helpLanguage: "English",
-		startsAt: new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000),
+		...sessionTimes(new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000)),
 		durationMinutes: 30,
 		status: "open",
 		meetingLink: "https://example.test/meet/unrelated",
@@ -158,12 +165,33 @@ describe("resetDemoData", () => {
 			title: "Tester-created Session",
 			targetLanguage: "Japanese",
 			helpLanguage: "Spanish",
-			startsAt: new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000),
+			...sessionTimes(new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000)),
 			durationMinutes: 30,
 			status: "open",
 			meetingLink: "https://example.test/meet/tester-created",
 			imageKey: null,
 			description: "This demo-owned session should be replaced.",
+		});
+
+		const [testerAvailability] = await db
+			.insert(availabilities)
+			.values({
+				ownerId: userIds.other,
+				targetLanguage: "Spanish",
+				helpLanguage: "Japanese",
+				meetingLink: "https://example.test/meet/tester-availability",
+				description: "This demo-owned Availability should be replaced.",
+			})
+			.returning({ id: availabilities.id });
+
+		// A proposal blocks deleting its Availability, so the reset must
+		// remove it first.
+		await db.insert(sessionRequests).values({
+			availabilityId: testerAvailability!.id,
+			requesterId: userIds.requester,
+			proposedStartsAt: new Date(fixedNow.getTime() + 9 * 24 * 60 * 60 * 1000),
+			proposedDurationMinutes: 30,
+			message: "This demo proposal should be removed.",
 		});
 
 		const demoUserIds = Object.values(userIds);
@@ -182,6 +210,13 @@ describe("resetDemoData", () => {
 						.from(sessionRequests)
 						.where(inArray(sessionRequests.sessionId, sessionIdsBeforeReset));
 
+		const availabilitiesBeforeReset = await db
+			.select({ id: availabilities.id })
+			.from(availabilities)
+			.where(inArray(availabilities.ownerId, demoUserIds));
+
+		expect(availabilitiesBeforeReset.length).toBeGreaterThan(1);
+
 		const firstResult = await resetDemoData(db, fixedNow);
 		const expectedBaseline = buildDemoBaseline(userIds, fixedNow);
 
@@ -191,6 +226,10 @@ describe("resetDemoData", () => {
 			requestsDeleted: requestsBeforeReset.length,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			proposalsDeleted: 1,
+			proposalsCreated: 1,
+			availabilitiesDeleted: availabilitiesBeforeReset.length,
+			availabilitiesCreated: 1,
 		});
 
 		const resetProfiles = await db
@@ -206,6 +245,19 @@ describe("resetDemoData", () => {
 			.select()
 			.from(sessionRequests)
 			.where(inArray(sessionRequests.sessionId, resetSessionIds));
+		const resetAvailabilities = await db
+			.select()
+			.from(availabilities)
+			.where(inArray(availabilities.ownerId, demoUserIds));
+		const resetWindows = await db
+			.select()
+			.from(availabilityWindows)
+			.where(
+				inArray(
+					availabilityWindows.availabilityId,
+					resetAvailabilities.map((availability) => availability.id),
+				),
+			);
 		const [unrelatedSession] = await db
 			.select({ id: sessions.id })
 			.from(sessions)
@@ -220,6 +272,30 @@ describe("resetDemoData", () => {
 		);
 		expect(resetSessions).toHaveLength(4);
 		expect(resetRequests).toHaveLength(5);
+		expect(resetAvailabilities).toEqual(
+			expectedBaseline.availabilities.map((availability) =>
+				expect.objectContaining(availability),
+			),
+		);
+		expect(resetWindows).toHaveLength(
+			expectedBaseline.availabilityWindows.length,
+		);
+
+		const resetProposals = await db
+			.select()
+			.from(sessionRequests)
+			.where(
+				inArray(
+					sessionRequests.availabilityId,
+					resetAvailabilities.map((availability) => availability.id),
+				),
+			);
+
+		expect(resetProposals).toEqual(
+			expectedBaseline.proposals.map((proposal) =>
+				expect.objectContaining(proposal),
+			),
+		);
 		expect(unrelatedSession?.id).toBe(outsiderSessionId);
 
 		for (const userId of demoUserIds) {
@@ -238,6 +314,10 @@ describe("resetDemoData", () => {
 			requestsDeleted: 5,
 			sessionsCreated: 4,
 			requestsCreated: 5,
+			proposalsDeleted: 1,
+			proposalsCreated: 1,
+			availabilitiesDeleted: 1,
+			availabilitiesCreated: 1,
 		});
 	});
 
@@ -274,5 +354,31 @@ describe("resetDemoData", () => {
 		await db
 			.delete(sessionRequests)
 			.where(eq(sessionRequests.id, crossRequestId));
+	});
+
+	it("aborts when a non-demo user has proposed within a demo Availability", async () => {
+		const [demoAvailability] = await db
+			.select({ id: availabilities.id })
+			.from(availabilities)
+			.where(eq(availabilities.ownerId, userIds.owner))
+			.limit(1);
+
+		await db.insert(sessionRequests).values({
+			id: crossRequestId,
+			availabilityId: demoAvailability!.id,
+			requesterId: outsiderUserId!,
+			proposedStartsAt: new Date(fixedNow.getTime() + 9 * 24 * 60 * 60 * 1000),
+			proposedDurationMinutes: 30,
+		});
+
+		try {
+			await expect(resetDemoData(db, fixedNow)).rejects.toThrow(
+				"Demo data is connected to a non-demo user; reset aborted.",
+			);
+		} finally {
+			await db
+				.delete(sessionRequests)
+				.where(eq(sessionRequests.id, crossRequestId));
+		}
 	});
 });

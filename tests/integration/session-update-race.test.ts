@@ -2,10 +2,11 @@ import { eq, sql } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -42,8 +43,8 @@ async function waitForLockWaiters(count: number) {
 
 describe("start-time update racing an approval", () => {
 	it("never leaves a booked Session at a new start time", async () => {
-		const originalStartsAt = new Date(Date.now() + 43 * 86_400_000);
-		const newStartsAt = new Date(Date.now() + 44 * 86_400_000);
+		const originalStartsAt = futureQuarterHour(43);
+		const newStartsAt = futureQuarterHour(44);
 
 		const sessionResponse = await request(app)
 			.post("/api/sessions")

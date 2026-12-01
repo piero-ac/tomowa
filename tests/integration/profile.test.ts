@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { profiles } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
@@ -45,7 +45,7 @@ afterAll(async () => {
 				bio: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: null,
+				timezone: "America/New_York",
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, ownerUserId)),
@@ -57,7 +57,7 @@ afterAll(async () => {
 				bio: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: null,
+				timezone: "Asia/Tokyo",
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, requesterUserId)),
@@ -79,7 +79,7 @@ describe("/api/me/profile", () => {
 			avatarKey: null,
 			nativeLanguage: null,
 			learningLanguage: null,
-			timezone: null,
+			timezone: "America/New_York",
 			createdAt: expect.any(String),
 			updatedAt: expect.any(String),
 		});

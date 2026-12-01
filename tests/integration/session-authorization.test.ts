@@ -5,8 +5,9 @@ import { sessions } from "../../src/db/schema.js";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let otherToken: string;
@@ -25,7 +26,7 @@ beforeAll(async () => {
 			title: "Authorization Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(7).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/authorization",
 			description: "Temporary integration-test session.",
@@ -70,7 +71,7 @@ describe("session ownership", () => {
 		expect(response.body.title).toBe("Updated by Owner");
 	});
 
-	it("prevents an owner from creating two active sessions at the same start time", async () => {
+	it("prevents an owner from creating two overlapping active sessions", async () => {
 		const existingSessionResponse = await request(app)
 			.get(`/api/sessions/${sessionId}`)
 			.set("Authorization", `Bearer ${ownerToken}`);
@@ -92,7 +93,7 @@ describe("session ownership", () => {
 
 		expect(duplicateResponse.status).toBe(409);
 		expect(duplicateResponse.body).toEqual({
-			message: "You already have an active session at this start time.",
+			message: "You already have an active session during this time.",
 		});
 	});
 

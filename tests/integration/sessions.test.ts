@@ -1,8 +1,9 @@
 import request from "supertest";
 import { beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 const sessionId = "10000000-0000-4000-8000-000000000001";
 
@@ -125,7 +126,7 @@ describe("POST /api/sessions", () => {
 				title: "Ownership Test",
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 7 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(7).toISOString(),
 				durationMinutes: 30,
 				meetingLink: "https://example.test/private",
 				description: "The API must derive ownership from the JWT.",

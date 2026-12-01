@@ -2,10 +2,11 @@ import { eq } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -26,7 +27,7 @@ beforeAll(async () => {
 			title: "Concurrent Approval Test",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + 40 * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(40).toISOString(),
 			durationMinutes: 30,
 			meetingLink: "https://example.test/concurrency",
 			description: "Temporary concurrency test.",
@@ -107,7 +108,7 @@ describe("concurrent booking operations", () => {
 				title: "Approval Cancellation Race",
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 41 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(41).toISOString(),
 				durationMinutes: 30,
 				meetingLink: "https://example.test/approval-cancellation-race",
 				description: "Temporary approval and cancellation race.",
@@ -188,7 +189,7 @@ describe("concurrent booking operations", () => {
 				title: "Request Creation Cancellation Race",
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				startsAt: new Date(Date.now() + 42 * 86_400_000).toISOString(),
+				startsAt: futureQuarterHour(42).toISOString(),
 				durationMinutes: 30,
 				meetingLink: "https://example.test/creation-cancellation-race",
 				description: "Temporary creation and cancellation race.",

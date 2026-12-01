@@ -6,7 +6,12 @@ export type SessionRequestStatus = SelectSessionRequest["status"];
 
 export interface SessionRequestDto {
 	requestId: string;
-	sessionId: string;
+	/** Null on a proposal until it is approved. */
+	sessionId: string | null;
+	/** Set on a proposal within an Availability, null otherwise. */
+	availabilityId: string | null;
+	proposedStartsAt: string | null;
+	proposedDurationMinutes: number | null;
 	requesterId: string;
 	status: SessionRequestStatus;
 	message: string | null;
@@ -20,5 +25,6 @@ export interface SessionRequestWithRequesterDto extends SessionRequestDto {
 }
 
 export interface UserSessionRequestDto extends SessionRequestDto {
-	session: SessionWithOwnerDto;
+	/** Null on a proposal that has not been approved. */
+	session: SessionWithOwnerDto | null;
 }

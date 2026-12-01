@@ -52,6 +52,14 @@ Supabase users are not accepted.
 | Cancel Booking (approved)    | Partner only                            |
 | View a meeting link          | Session owner or Partner                |
 | View or edit a profile       | As specified by the profile endpoint    |
+| Browse and view Availability | Any authenticated user                  |
+| View Availability Openings   | Any authenticated user                  |
+| Create an Availability       | Any user whose Profile has a time zone  |
+| Edit or delete Availability  | Availability owner only                 |
+| View an Availability's link  | Availability owner only                 |
+| Propose within Availability  | Any authenticated user except its owner |
+| View or Decline proposals    | Availability owner only                 |
+| Cancel Request on a proposal | Requester only                          |
 
 ## Models
 
@@ -59,16 +67,16 @@ Supabase users are not accepted.
 
 ```ts
 interface Profile {
-  userId: string;
-  displayName: string | null;
-  username: string | null;
-  bio: string | null;
-  avatarKey: string | null;
-  nativeLanguage: string | null;
-  learningLanguage: string | null;
-  timezone: string | null;
-  createdAt: string;
-  updatedAt: string;
+	userId: string;
+	displayName: string | null;
+	username: string | null;
+	bio: string | null;
+	avatarKey: string | null;
+	nativeLanguage: string | null;
+	learningLanguage: string | null;
+	timezone: string | null;
+	createdAt: string;
+	updatedAt: string;
 }
 ```
 
@@ -80,19 +88,19 @@ Each session represents one available one-to-one practice time.
 type SessionStatus = "open" | "booked" | "completed" | "cancelled";
 
 interface Session {
-  sessionId: string;
-  ownerId: string;
-  title: string;
-  targetLanguage: string;
-  helpLanguage: string;
-  startsAt: string;
-  durationMinutes: number;
-  status: SessionStatus;
-  imageKey: string | null;
-  description: string;
-  meetingLink?: string;
-  createdAt: string;
-  updatedAt: string;
+	sessionId: string;
+	ownerId: string;
+	title: string;
+	targetLanguage: string;
+	helpLanguage: string;
+	startsAt: string;
+	durationMinutes: number;
+	status: SessionStatus;
+	imageKey: string | null;
+	description: string;
+	meetingLink?: string;
+	createdAt: string;
+	updatedAt: string;
 }
 ```
 
@@ -105,14 +113,19 @@ requester.
 type SessionRequestStatus = "pending" | "approved" | "declined" | "cancelled";
 
 interface SessionRequest {
-  requestId: string;
-  sessionId: string;
-  requesterId: string;
-  status: SessionRequestStatus;
-  message: string | null;
-  createdAt: string;
-  respondedAt: string | null;
-  updatedAt: string;
+	requestId: string;
+	// Null on a proposal until it is approved.
+	sessionId: string | null;
+	// Set on a proposal within an Availability, null otherwise.
+	availabilityId: string | null;
+	proposedStartsAt: string | null;
+	proposedDurationMinutes: number | null;
+	requesterId: string;
+	status: SessionRequestStatus;
+	message: string | null;
+	createdAt: string;
+	respondedAt: string | null;
+	updatedAt: string;
 }
 ```
 
@@ -175,13 +188,13 @@ Request:
 
 ```json
 {
-  "title": "Japanese Conversation",
-  "targetLanguage": "Japanese",
-  "helpLanguage": "English",
-  "startsAt": "2030-08-15T18:00:00Z",
-  "durationMinutes": 30,
-  "meetingLink": "https://meet.google.com/example",
-  "description": "Practice speaking Japanese."
+	"title": "Japanese Conversation",
+	"targetLanguage": "Japanese",
+	"helpLanguage": "English",
+	"startsAt": "2030-08-15T18:00:00Z",
+	"durationMinutes": 30,
+	"meetingLink": "https://meet.google.com/example",
+	"description": "Practice speaking Japanese."
 }
 ```
 
@@ -189,7 +202,7 @@ Response: `201 Created`
 
 ```json
 {
-  "sessionId": "550e8400-e29b-41d4-a716-446655440000"
+	"sessionId": "550e8400-e29b-41d4-a716-446655440000"
 }
 ```
 
@@ -220,7 +233,9 @@ Update a session. Owner only.
 - `startsAt` cannot be changed after the session becomes `booked`, including
   when an approval lands at the same moment as the update.
 - A new `startsAt` must be in the future.
-- An owner cannot have two Active Sessions at the same start time (`409`).
+- An owner's Commitments (their Active Sessions, plus Bookings where they are
+  the Partner) cannot overlap (`409`). Back-to-back sessions are fine, and a
+  session never conflicts with itself.
 - Cancelled and completed sessions cannot be edited.
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
@@ -247,7 +262,7 @@ Request:
 
 ```json
 {
-  "message": "I would like to practice conversational Japanese."
+	"message": "I would like to practice conversational Japanese."
 }
 ```
 
@@ -256,6 +271,9 @@ Rules:
 - Session must exist, be open, and not have started.
 - Owner cannot request their own session (`403`).
 - Requester cannot already have an active request for the session (`409`).
+- The session cannot overlap one of the requester's Commitments (`409`).
+  Pending requests are not Commitments, so a requester may hold several
+  pending requests that overlap each other.
 
 Response: `201 Created`
 
@@ -265,6 +283,9 @@ Approve a pending request. Session owner only.
 
 - The session must be open and not have started.
 - The request must belong to the session (`404` otherwise) and be pending.
+- The session cannot overlap one of the requester's Commitments, which they
+  may have gained since requesting (`409`). If two owners approve the same
+  requester at once for overlapping sessions, exactly one succeeds.
 
 Approval is transactional: approve the selected request, mark the session
 `booked`, and decline all other pending requests atomically. If two approvals
@@ -276,6 +297,9 @@ Decline a pending request. Session owner only.
 
 - The session must be open and not have started.
 - The request must belong to the session (`404` otherwise) and be pending.
+- The session cannot overlap one of the requester's Commitments, which they
+  may have gained since requesting (`409`). If two owners approve the same
+  requester at once for overlapping sessions, exactly one succeeds.
 
 ### `POST /sessions/:sessionId/requests/:requestId/cancel`
 
@@ -329,7 +353,7 @@ Missing, malformed, expired, anonymous, or otherwise invalid access token.
 
 ```json
 {
-  "message": "Authentication required."
+	"message": "Authentication required."
 }
 ```
 

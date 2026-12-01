@@ -4,6 +4,7 @@ import {
 	buildDemoBaseline,
 	type DemoUserIds,
 } from "../../../src/demo/demo-baseline.js";
+import { isOpening } from "../../../src/openings/index.js";
 
 const now = new Date("2026-08-11T12:00:00.000Z");
 const userIds: DemoUserIds = {
@@ -70,4 +71,154 @@ describe("buildDemoBaseline", () => {
 			userIds.other,
 		]);
 	});
+
+	it("starts and sizes every session on quarter hours", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+
+		for (const session of baseline.sessions) {
+			expect(session.startsAt.getUTCMinutes() % 15).toBe(0);
+			expect(session.startsAt.getUTCSeconds()).toBe(0);
+			expect(session.durationMinutes % 15).toBe(0);
+		}
+	});
+
+	it("gives the owner persona one Japanese Availability on New York evenings", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const ownerProfile = baseline.profiles.find(
+			(profile) => profile.id === userIds.owner,
+		);
+
+		expect(ownerProfile?.timezone).toBe("America/New_York");
+		expect(baseline.availabilities).toEqual([
+			expect.objectContaining({
+				ownerId: userIds.owner,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+			}),
+		]);
+
+		const [availability] = baseline.availabilities;
+
+		expect(baseline.availabilityWindows.length).toBeGreaterThan(0);
+
+		for (const window of baseline.availabilityWindows) {
+			expect(window.availabilityId).toBe(availability?.id);
+			expect(window.weekday).toBeGreaterThanOrEqual(1);
+			expect(window.weekday).toBeLessThanOrEqual(7);
+			// Evening: between 17:00 and midnight, on quarter hours.
+			expect(window.startMinute).toBeGreaterThanOrEqual(17 * 60);
+			expect(window.endMinute).toBeLessThanOrEqual(24 * 60);
+			expect(window.startMinute).toBeLessThan(window.endMinute);
+			expect(window.startMinute % 15).toBe(0);
+			expect(window.endMinute % 15).toBe(0);
+		}
+	});
+
+	it("never overlaps a persona's Commitments", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const activeSessions = baseline.sessions.filter(
+			(session) => session.status === "open" || session.status === "booked",
+		);
+		const partnerBySessionId = new Map(
+			baseline.requests
+				.filter((request) => request.status === "approved")
+				.map((request) => [request.sessionId, request.requesterId]),
+		);
+
+		for (const personId of Object.values(userIds)) {
+			const commitments = activeSessions
+				.filter(
+					(session) =>
+						session.ownerId === personId ||
+						partnerBySessionId.get(session.id ?? "") === personId,
+				)
+				.map((session) => {
+					const start = session.startsAt.getTime();
+					return { start, end: start + session.durationMinutes * 60_000 };
+				});
+
+			for (const [index, first] of commitments.entries()) {
+				for (const second of commitments.slice(index + 1)) {
+					const overlaps = first.start < second.end && second.start < first.end;
+					expect(overlaps).toBe(false);
+				}
+			}
+		}
+	});
+
+	// A weekday, a Friday evening in New York, a Saturday, and the day
+	// before clocks go back.
+	it.each([
+		"2026-08-11T12:00:00.000Z",
+		"2026-08-14T23:30:00.000Z",
+		"2026-08-15T09:00:00.000Z",
+		"2026-10-31T16:00:00.000Z",
+	])(
+		"adds one pending proposal from requester at an Opening of the owner's Availability (now %s)",
+		(nowIso) => {
+			const at = new Date(nowIso);
+			const baseline = buildDemoBaseline(userIds, at);
+			const [availability] = baseline.availabilities;
+			const owner = baseline.profiles.find(
+				(profile) => profile.id === userIds.owner,
+			);
+
+			expect(baseline.proposals).toEqual([
+				expect.objectContaining({
+					availabilityId: availability?.id,
+					requesterId: userIds.requester,
+					status: "pending",
+					sessionId: null,
+				}),
+			]);
+
+			const [proposal] = baseline.proposals;
+			const startsAt = proposal!.proposedStartsAt!;
+			const durationMinutes = proposal!.proposedDurationMinutes!;
+			const activeSessions = baseline.sessions.filter(
+				(session) => session.status === "open" || session.status === "booked",
+			);
+			const partnerBySessionId = new Map(
+				baseline.requests
+					.filter((request) => request.status === "approved")
+					.map((request) => [request.sessionId, request.requesterId]),
+			);
+			const commitmentsOf = (personId: string) =>
+				activeSessions
+					.filter(
+						(session) =>
+							session.ownerId === personId ||
+							partnerBySessionId.get(session.id ?? "") === personId,
+					)
+					.map((session) => ({
+						startsAt: session.startsAt,
+						endsAt: session.endsAt,
+					}));
+
+			expect(
+				isOpening(
+					{
+						windows: baseline.availabilityWindows,
+						timezone: owner!.timezone,
+						allowedDurations: availability!.allowedDurations!,
+						minimumNoticeHours: availability!.minimumNoticeHours!,
+						commitments: commitmentsOf(userIds.owner),
+						now: at,
+					},
+					{ startsAt, durationMinutes },
+				),
+			).toBe(true);
+
+			const endsAt = startsAt.getTime() + durationMinutes * 60_000;
+
+			for (const commitment of commitmentsOf(userIds.requester)) {
+				const overlaps =
+					startsAt.getTime() < commitment.endsAt.getTime() &&
+					commitment.startsAt.getTime() < endsAt;
+				expect(overlaps).toBe(false);
+			}
+		},
+	);
 });

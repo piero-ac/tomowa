@@ -13,8 +13,9 @@ import { toPublicProfileSummaryDto } from "./profile.mapper.js";
 
 interface UserSessionRequestDtoSource {
 	request: SelectSessionRequest;
-	session: SelectSession;
-	owner: SelectProfile;
+	/** Null on a proposal that has not been approved. */
+	session: SelectSession | null;
+	owner: SelectProfile | null;
 }
 
 interface SessionRequestWithRequesterDtoSource {
@@ -28,6 +29,9 @@ export function toSessionRequestDto(
 	return {
 		requestId: request.id,
 		sessionId: request.sessionId,
+		availabilityId: request.availabilityId,
+		proposedStartsAt: request.proposedStartsAt?.toISOString() ?? null,
+		proposedDurationMinutes: request.proposedDurationMinutes,
 		requesterId: request.requesterId,
 		status: request.status,
 		message: request.message,
@@ -42,13 +46,16 @@ export function toUserSessionRequestDto(
 ): UserSessionRequestDto {
 	return {
 		...toSessionRequestDto(source.request),
-		session: toSessionWithOwnerDto(
-			{
-				session: source.session,
-				owner: source.owner,
-			},
-			source.request.status === "approved",
-		),
+		session:
+			source.session && source.owner
+				? toSessionWithOwnerDto(
+						{
+							session: source.session,
+							owner: source.owner,
+						},
+						source.request.status === "approved",
+					)
+				: null,
 	};
 }
 

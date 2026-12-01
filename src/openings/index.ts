@@ -1,0 +1,11 @@
+/**
+ * The Openings calculation: pure, with no database access (ADR-0006).
+ * Used by `GET /availabilities/:availabilityId/openings` and by `propose`.
+ */
+export {
+	isOpening,
+	openings,
+	OPENINGS_HORIZON_DAYS,
+	type DurationOpenings,
+	type OpeningsInput,
+} from "./openings.js";

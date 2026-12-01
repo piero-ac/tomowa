@@ -1,4 +1,12 @@
-import type { InsertSession, InsertSessionRequest } from "../db/schema.js";
+import type {
+	InsertAvailability,
+	InsertAvailabilityWindow,
+	InsertSession,
+	InsertSessionRequest,
+} from "../db/schema.js";
+import { Temporal } from "temporal-polyfill";
+
+import { sessionEndsAt } from "../lib/session-time.js";
 
 export const demoUserEmails = {
 	owner: "owner@example.test",
@@ -27,7 +35,11 @@ export interface DemoProfileBaseline {
 export interface DemoBaseline {
 	profiles: DemoProfileBaseline[];
 	sessions: InsertSession[];
+	availabilities: InsertAvailability[];
+	availabilityWindows: InsertAvailabilityWindow[];
 	requests: InsertSessionRequest[];
+	/** Inserted after the Availabilities they point at. */
+	proposals: InsertSessionRequest[];
 }
 
 const sessionIds = {
@@ -37,13 +49,23 @@ const sessionIds = {
 	requesterOwned: "20000000-0000-4000-8000-000000000004",
 } as const;
 
+const availabilityIds = {
+	ownerJapanese: "50000000-0000-4000-8000-000000000001",
+} as const;
+
 const requestIds = {
 	pendingRequester: "30000000-0000-4000-8000-000000000001",
 	pendingOther: "30000000-0000-4000-8000-000000000002",
 	approvedRequester: "30000000-0000-4000-8000-000000000003",
 	declinedOther: "30000000-0000-4000-8000-000000000004",
 	requesterOwnedPending: "30000000-0000-4000-8000-000000000005",
+	proposalRequester: "30000000-0000-4000-8000-000000000006",
 } as const;
+
+const ownerTimezone = "America/New_York";
+const availabilityWeekdays = [1, 2, 3, 4, 5];
+const availabilityStartHour = 18;
+const availabilityEndHour = 21;
 
 function dateAtUtcHourAfterDays(now: Date, days: number, hour: number) {
 	const date = new Date(now);
@@ -52,6 +74,28 @@ function dateAtUtcHourAfterDays(now: Date, days: number, hour: number) {
 	date.setUTCHours(hour, 0, 0, 0);
 
 	return date;
+}
+
+/**
+ * 19:00 in the owner's time zone on the first weekday at least two local days
+ * after `now`: inside the Availability's evening windows, past its 12-hour
+ * notice, and clear of every baseline Commitment (all earlier in the day).
+ */
+function ownerWeekdayEvening(now: Date) {
+	let date = Temporal.Instant.fromEpochMilliseconds(now.getTime())
+		.toZonedDateTimeISO(ownerTimezone)
+		.toPlainDate()
+		.add({ days: 2 });
+
+	while (!availabilityWeekdays.includes(date.dayOfWeek)) {
+		date = date.add({ days: 1 });
+	}
+
+	const evening = date
+		.toPlainDateTime({ hour: 19 })
+		.toZonedDateTime(ownerTimezone, { disambiguation: "earlier" });
+
+	return new Date(evening.epochMilliseconds);
 }
 
 function dateBeforeHours(now: Date, hours: number) {
@@ -75,7 +119,7 @@ export function buildDemoBaseline(
 				avatarKey: null,
 				nativeLanguage: "English",
 				learningLanguage: "Japanese",
-				timezone: "America/New_York",
+				timezone: ownerTimezone,
 				updatedAt: now,
 			},
 			{
@@ -110,6 +154,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 2, 18),
 				durationMinutes: 30,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 2, 18), 30),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-open",
 				imageKey: null,
@@ -126,6 +171,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 3, 19),
 				durationMinutes: 45,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 3, 19), 45),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-approval",
 				imageKey: null,
@@ -142,6 +188,7 @@ export function buildDemoBaseline(
 				helpLanguage: "English",
 				startsAt: dateAtUtcHourAfterDays(now, 4, 17),
 				durationMinutes: 60,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 4, 17), 60),
 				status: "booked",
 				meetingLink: "https://example.test/meet/demo-booked",
 				imageKey: null,
@@ -158,6 +205,7 @@ export function buildDemoBaseline(
 				helpLanguage: "Japanese",
 				startsAt: dateAtUtcHourAfterDays(now, 5, 20),
 				durationMinutes: 30,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 5, 20), 30),
 				status: "open",
 				meetingLink: "https://example.test/meet/demo-requester-owned",
 				imageKey: null,
@@ -214,6 +262,44 @@ export function buildDemoBaseline(
 				requesterId: userIds.other,
 				status: "pending",
 				message: "I would like to practice English together.",
+				createdAt,
+				respondedAt: null,
+				updatedAt: createdAt,
+			},
+		],
+		availabilities: [
+			{
+				id: availabilityIds.ownerJapanese,
+				ownerId: userIds.owner,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: "https://example.test/meet/demo-availability",
+				description:
+					"Weekly Japanese practice on weekday evenings. Propose a time that suits you.",
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+				createdAt,
+				updatedAt: now,
+				deletedAt: null,
+			},
+		],
+		// Evenings in the owner's time zone (America/New_York).
+		availabilityWindows: availabilityWeekdays.map((weekday) => ({
+			availabilityId: availabilityIds.ownerJapanese,
+			weekday,
+			startMinute: availabilityStartHour * 60,
+			endMinute: availabilityEndHour * 60,
+		})),
+		proposals: [
+			{
+				id: requestIds.proposalRequester,
+				sessionId: null,
+				availabilityId: availabilityIds.ownerJapanese,
+				proposedStartsAt: ownerWeekdayEvening(now),
+				proposedDurationMinutes: 30,
+				requesterId: userIds.requester,
+				status: "pending",
+				message: "Could we practise Japanese one evening this week?",
 				createdAt,
 				respondedAt: null,
 				updatedAt: createdAt,

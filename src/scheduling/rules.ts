@@ -1,5 +1,6 @@
-import type { SelectSession, SelectSessionRequest } from "../db/schema.js";
+import { type SelectSession, type SelectSessionRequest } from "../db/schema.js";
 import { BadRequestError, ConflictError } from "../errors/index.js";
+import { getCommitmentsBetween } from "../repositories/commitments.repository.js";
 import {
 	requestNotPendingMessage,
 	schedulingMessages,
@@ -7,6 +8,7 @@ import {
 	type InactiveSessionAction,
 	type PendingRequestAction,
 } from "./messages.js";
+import type { Proposal, SchedulingTx } from "./transaction.js";
 
 export function hasStarted(session: SelectSession) {
 	return session.startsAt <= new Date();
@@ -19,10 +21,51 @@ export function assertStartsInFuture(startsAt: Date) {
 	}
 }
 
+/**
+ * A person's Commitments never overlap (ADR-0005): the Active Sessions they
+ * own, plus the booked Sessions where they hold the approved Session Request.
+ * Ranges are half-open, so back-to-back Sessions are fine. Pending requests
+ * are never Commitments.
+ *
+ * Used by publish and update (the Owner), request (the Requester, as early
+ * feedback) and approve (the Requester, re-checked). Callers that give the
+ * person a new Commitment must hold that person's Profile lock first
+ * (`lockProfiles`), because no constraint covers the Partner side. The
+ * exclusion constraint still guards the Owner side.
+ */
+export async function assertNoOverlappingCommitment(
+	tx: SchedulingTx,
+	personId: string,
+	startsAt: Date,
+	endsAt: Date,
+	options: { excludeSessionId?: string; message?: string } = {},
+) {
+	const overlapping = await getCommitmentsBetween(
+		personId,
+		startsAt,
+		endsAt,
+		tx,
+		{ excludeSessionId: options.excludeSessionId },
+	);
+
+	if (overlapping.length > 0) {
+		throw new ConflictError(
+			options.message ?? schedulingMessages.activeSessionOverlaps,
+		);
+	}
+}
+
 /** Cancel Request, Cancel Booking, Cancel Session. */
 export function assertSessionNotStarted(session: SelectSession) {
 	if (hasStarted(session)) {
 		throw new ConflictError(schedulingMessages.sessionStarted);
+	}
+}
+
+/** Decline and Cancel Request on a proposal: refused once its time starts. */
+export function assertProposalNotStarted(proposal: Proposal) {
+	if (proposal.proposedStartsAt <= new Date()) {
+		throw new ConflictError(schedulingMessages.proposedTimeStarted);
 	}
 }
 

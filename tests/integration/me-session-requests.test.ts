@@ -2,10 +2,11 @@ import { eq, inArray } from "drizzle-orm";
 import request from "supertest";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 
-import { app } from "../../src/app.js";
+import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { sessionRequests, sessions } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { futureQuarterHour } from "../helpers/time.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -39,7 +40,7 @@ async function createTestSession(
 			title,
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(Date.now() + startsInDays * 86_400_000).toISOString(),
+			startsAt: futureQuarterHour(startsInDays).toISOString(),
 			durationMinutes: 30,
 			meetingLink,
 			description: "Temporary requester-dashboard test.",

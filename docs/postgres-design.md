@@ -131,6 +131,7 @@ Each row represents one available one-to-one practice time.
 | `help_language`    | `text`          |       No | Shared/support language     |
 | `starts_at`        | `timestamptz`   |       No | Scheduled start time in UTC |
 | `duration_minutes` | `integer`       |       No | Session duration            |
+| `ends_at`          | `timestamptz`   |       No | Start plus duration         |
 | `status`           | PostgreSQL enum |       No | Defaults to `open`          |
 | `meeting_link`     | `text`          |       No | Private meeting URL         |
 | `image_key`        | `text`          |      Yes | Optional object-storage key |
@@ -216,12 +217,19 @@ profiles.id FOREIGN KEY → auth.users.id ON DELETE CASCADE
 sessions.id PRIMARY KEY
 sessions.owner_id FOREIGN KEY → profiles.id ON DELETE RESTRICT
 sessions.duration_minutes BETWEEN 15 AND 120
-active sessions UNIQUE by owner_id and starts_at
+active sessions start on a quarter hour (epoch mod 900 = 0) and last a multiple of 15 minutes
+sessions.ends_at = starts_at + duration_minutes
+active sessions of one owner never overlap (exclusion constraint)
 
 session_requests.id PRIMARY KEY
 session_requests.session_id FOREIGN KEY → sessions.id ON DELETE CASCADE
 session_requests.requester_id FOREIGN KEY → profiles.id ON DELETE RESTRICT
 ```
+
+`sessions_quarter_hour_check` deliberately covers Active Sessions (`open` and
+`booked`) only. Cancelled and completed Sessions keep whatever start and
+duration they had, so history from before the quarter-hour rule (ADR-0005) is
+never rejected, and the constraint could be added without rewriting past rows.
 
 ### Exactly one Partner per session
 
@@ -251,17 +259,26 @@ becomes open again.
 The rule that an owner cannot request their own session depends on another
 table's value and belongs in the transactional Scheduling logic.
 
-### Duplicate active session start times
+### Overlapping active sessions
 
-Prevent an owner from having two active sessions at the same start time:
+Prevent an owner's active sessions from overlapping (ADR-0005). Ranges are
+half-open, so back-to-back sessions are allowed. `ends_at` is stored because
+an exclusion constraint can't compute it, and a check constraint keeps it equal
+to `starts_at + duration_minutes`:
 
 ```sql
-CREATE UNIQUE INDEX sessions_owner_active_start_unique_idx
-ON sessions (owner_id, starts_at)
-WHERE status IN ('open', 'booked');
+CREATE EXTENSION IF NOT EXISTS btree_gist WITH SCHEMA extensions;
+
+ALTER TABLE sessions ADD CONSTRAINT sessions_owner_active_range_excl
+EXCLUDE USING gist (
+  owner_id WITH =,
+  tstzrange(starts_at, ends_at, '[)') WITH &&
+) WHERE (status IN ('open', 'booked'));
 ```
 
-Cancelled and completed sessions do not block a new session at the same time.
+Drizzle can't declare exclusion constraints, so this one lives only in the
+`sessions_never_overlap` migration. Scheduling checks the rule first and maps a
+violation (`23P01`) to `409`. Cancelled and completed sessions never conflict.
 
 ## Indexes
 

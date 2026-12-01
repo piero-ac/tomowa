@@ -6,7 +6,14 @@ import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import { z } from "zod";
 
-import { profiles, sessions } from "../db/schema.js";
+import {
+	availabilities,
+	availabilityWindows,
+	profiles,
+	sessionRequests,
+	sessions,
+} from "../db/schema.js";
+import { sessionEndsAt } from "../lib/session-time.js";
 
 const seedEnvSchema = z.object({
 	DATABASE_URL: z.url(),
@@ -58,14 +65,17 @@ const seedUsers = [
 	{
 		email: "owner@example.test",
 		displayName: "Session Owner",
+		timezone: "America/New_York",
 	},
 	{
 		email: "requester@example.test",
 		displayName: "Session Requester",
+		timezone: "Asia/Tokyo",
 	},
 	{
 		email: "other@example.test",
 		displayName: "Other User",
+		timezone: "Europe/Madrid",
 	},
 ] as const;
 
@@ -73,6 +83,18 @@ const seededSessionIds = [
 	"10000000-0000-4000-8000-000000000001",
 	"10000000-0000-4000-8000-000000000002",
 ];
+
+const seededAvailabilityId = "11000000-0000-4000-8000-000000000001";
+
+// Session starts fall on quarter hours (ADR-0005), so seed them on the hour.
+function dateAtUtcHourAfterDays(days: number, hour: number) {
+	const date = new Date();
+
+	date.setUTCDate(date.getUTCDate() + days);
+	date.setUTCHours(hour, 0, 0, 0);
+
+	return date;
+}
 
 async function seed() {
 	const { data: existingUsersData, error: listUsersError } =
@@ -158,7 +180,7 @@ async function seed() {
 				avatarKey: null,
 				nativeLanguage: null,
 				learningLanguage: null,
-				timezone: null,
+				timezone: seedUser.timezone,
 				updatedAt: new Date(),
 			})
 			.where(eq(profiles.id, userId))
@@ -170,8 +192,21 @@ async function seed() {
 	}
 
 	await db.delete(sessions).where(inArray(sessions.ownerId, seededUserIds));
-
-	const now = Date.now();
+	// Proposals keep their Availability from being deleted.
+	await db
+		.delete(sessionRequests)
+		.where(
+			inArray(
+				sessionRequests.availabilityId,
+				db
+					.select({ id: availabilities.id })
+					.from(availabilities)
+					.where(inArray(availabilities.ownerId, seededUserIds)),
+			),
+		);
+	await db
+		.delete(availabilities)
+		.where(inArray(availabilities.ownerId, seededUserIds));
 
 	await db.insert(sessions).values([
 		{
@@ -180,8 +215,9 @@ async function seed() {
 			title: "Japanese Conversation Practice",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			startsAt: new Date(now + 24 * 60 * 60 * 1000),
+			startsAt: dateAtUtcHourAfterDays(1, 18),
 			durationMinutes: 30,
+			endsAt: sessionEndsAt(dateAtUtcHourAfterDays(1, 18), 30),
 			status: "open",
 			meetingLink: "https://example.test/meeting/japanese",
 			imageKey: null,
@@ -193,14 +229,35 @@ async function seed() {
 			title: "Spanish Speaking Practice",
 			targetLanguage: "Spanish",
 			helpLanguage: "English",
-			startsAt: new Date(now + 48 * 60 * 60 * 1000),
+			startsAt: dateAtUtcHourAfterDays(2, 18),
 			durationMinutes: 45,
+			endsAt: sessionEndsAt(dateAtUtcHourAfterDays(2, 18), 45),
 			status: "open",
 			meetingLink: "https://example.test/meeting/spanish",
 			imageKey: null,
 			description: "A relaxed Spanish conversation session.",
 		},
 	]);
+
+	// Weekday evenings in the owner's time zone (America/New_York).
+	await db.insert(availabilities).values({
+		id: seededAvailabilityId,
+		ownerId,
+		targetLanguage: "Japanese",
+		helpLanguage: "English",
+		meetingLink: "https://example.test/meeting/japanese-weekly",
+		description: "Weekly Japanese practice on weekday evenings.",
+		allowedDurations: [30, 60],
+		minimumNoticeHours: 12,
+	});
+	await db.insert(availabilityWindows).values(
+		[1, 2, 3, 4, 5].map((weekday) => ({
+			availabilityId: seededAvailabilityId,
+			weekday,
+			startMinute: 18 * 60,
+			endMinute: 21 * 60,
+		})),
+	);
 
 	console.log("Local database seeded successfully.");
 	console.log(`Users: ${seedUsers.map((user) => user.email).join(", ")}`);
