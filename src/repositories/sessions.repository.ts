@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, gt, gte, isNull, lt, or, sql } from "drizzle-orm";
+import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import { db } from "../db/index.js";
 import {
 	profiles,
@@ -7,18 +7,23 @@ import {
 	type SelectProfile,
 	type SelectSession,
 } from "../db/schema.js";
+import { nextPage, type PageOrder } from "../lib/pagination.js";
 import type { PaginationInput } from "../types/pagination.js";
 
+const soonestFirst: PageOrder = {
+	sortColumn: sessions.startsAt,
+	idColumn: sessions.id,
+	direction: "asc",
+};
+
+const latestStartFirst: PageOrder = {
+	sortColumn: sessions.startsAt,
+	idColumn: sessions.id,
+	direction: "desc",
+};
+
 export async function getSessions(input: PaginationInput) {
-	const cursorCondition = input.cursor
-		? or(
-				gt(sessions.startsAt, input.cursor.sortValue),
-				and(
-					eq(sessions.startsAt, input.cursor.sortValue),
-					gt(sessions.id, input.cursor.id),
-				),
-			)
-		: undefined;
+	const page = nextPage(soonestFirst, input);
 
 	return db
 		.select({
@@ -46,26 +51,18 @@ export async function getSessions(input: PaginationInput) {
 				gte(sessions.startsAt, new Date()),
 				// Sessions created from an Availability are unlisted (ADR-0006).
 				isNull(sessions.availabilityId),
-				cursorCondition,
+				page.after,
 			),
 		)
-		.orderBy(asc(sessions.startsAt), asc(sessions.id))
-		.limit(input.limit + 1);
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 export async function getOwnedSessions(
 	ownerId: string,
 	input: PaginationInput,
 ) {
-	const cursorCondition = input.cursor
-		? or(
-				lt(sessions.startsAt, input.cursor.sortValue),
-				and(
-					eq(sessions.startsAt, input.cursor.sortValue),
-					lt(sessions.id, input.cursor.id),
-				),
-			)
-		: undefined;
+	const page = nextPage(latestStartFirst, input);
 
 	return db
 		.select({
@@ -94,25 +91,17 @@ export async function getOwnedSessions(
 		.from(sessions)
 		.innerJoin(profiles, eq(profiles.id, sessions.ownerId))
 		.leftJoin(sessionRequests, eq(sessionRequests.sessionId, sessions.id))
-		.where(and(eq(sessions.ownerId, ownerId), cursorCondition))
+		.where(and(eq(sessions.ownerId, ownerId), page.after))
 		.groupBy(sessions.id, profiles.id)
-		.orderBy(desc(sessions.startsAt), desc(sessions.id))
-		.limit(input.limit + 1);
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 export async function getBookedSessionsForUser(
 	userId: string,
 	input: PaginationInput,
 ) {
-	const cursorCondition = input.cursor
-		? or(
-				gt(sessions.startsAt, input.cursor.sortValue),
-				and(
-					eq(sessions.startsAt, input.cursor.sortValue),
-					gt(sessions.id, input.cursor.id),
-				),
-			)
-		: undefined;
+	const page = nextPage(soonestFirst, input);
 
 	return db
 		.select({
@@ -136,11 +125,11 @@ export async function getBookedSessionsForUser(
 					eq(sessions.ownerId, userId),
 					eq(sessionRequests.requesterId, userId),
 				),
-				cursorCondition,
+				page.after,
 			),
 		)
-		.orderBy(asc(sessions.startsAt), asc(sessions.id))
-		.limit(input.limit + 1);
+		.orderBy(...page.orderBy)
+		.limit(page.limit);
 }
 
 export async function getSessionById(

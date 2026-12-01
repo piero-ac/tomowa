@@ -9,7 +9,7 @@ import * as sessionService from "../services/sessions.service.js";
 import * as scheduling from "../scheduling/index.js";
 import { toSessionDto } from "../mappers/session.mapper.js";
 import { BadRequestError, UnauthorizedError } from "../errors/index.js";
-import { decodeCursor } from "../lib/pagination.js";
+import { toPaginationInput } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
 import type { CreateSessionResponseDto } from "../types/session.js";
 
@@ -23,14 +23,7 @@ export async function getSessions(req: Request, res: Response) {
 		);
 	}
 
-	const page = await sessionService.getSessions({
-		limit: result.data.limit,
-		...(result.data.cursor
-			? {
-					cursor: decodeCursor(result.data.cursor),
-				}
-			: {}),
-	});
+	const page = await sessionService.getSessions(toPaginationInput(result.data));
 
 	res.status(200).json(page);
 }

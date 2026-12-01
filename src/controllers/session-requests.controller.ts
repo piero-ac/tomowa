@@ -10,7 +10,7 @@ import {
 	createSessionRequestSchema,
 	sessionRequestParamsSchema,
 } from "../validation/session-request.schema.js";
-import { decodeCursor } from "../lib/pagination.js";
+import { toPaginationInput } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
 
 export async function createSessionRequest(req: Request, res: Response) {
@@ -71,14 +71,7 @@ export async function getSessionRequests(req: Request, res: Response) {
 	const page = await sessionRequestService.getSessionRequests(
 		paramsResult.data.sessionId,
 		req.user.id,
-		{
-			limit: queryResult.data.limit,
-			...(queryResult.data.cursor
-				? {
-						cursor: decodeCursor(queryResult.data.cursor),
-					}
-				: {}),
-		},
+		toPaginationInput(queryResult.data),
 	);
 
 	res.status(200).json(page);

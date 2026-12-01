@@ -5,7 +5,7 @@ import { updateProfileSchema } from "../validation/profile.schema.js";
 import * as sessionService from "../services/sessions.service.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
 import * as profileService from "../services/profiles.service.js";
-import { decodeCursor } from "../lib/pagination.js";
+import { toPaginationInput } from "../lib/pagination.js";
 import { paginationQuerySchema } from "../validation/pagination.schema.js";
 
 export async function getCreatedSessions(req: Request, res: Response) {
@@ -22,14 +22,10 @@ export async function getCreatedSessions(req: Request, res: Response) {
 		);
 	}
 
-	const page = await sessionService.getOwnedSessions(req.user.id, {
-		limit: queryResult.data.limit,
-		...(queryResult.data.cursor
-			? {
-					cursor: decodeCursor(queryResult.data.cursor),
-				}
-			: {}),
-	});
+	const page = await sessionService.getOwnedSessions(
+		req.user.id,
+		toPaginationInput(queryResult.data),
+	);
 
 	res.status(200).json(page);
 }
@@ -48,14 +44,10 @@ export async function getUserSessionRequests(req: Request, res: Response) {
 		);
 	}
 
-	const page = await sessionRequestService.getUserSessionRequests(req.user.id, {
-		limit: queryResult.data.limit,
-		...(queryResult.data.cursor
-			? {
-					cursor: decodeCursor(queryResult.data.cursor),
-				}
-			: {}),
-	});
+	const page = await sessionRequestService.getUserSessionRequests(
+		req.user.id,
+		toPaginationInput(queryResult.data),
+	);
 
 	res.status(200).json(page);
 }
@@ -74,14 +66,10 @@ export async function getBookedSessions(req: Request, res: Response) {
 		);
 	}
 
-	const page = await sessionService.getBookedSessionsForUser(req.user.id, {
-		limit: queryResult.data.limit,
-		...(queryResult.data.cursor
-			? {
-					cursor: decodeCursor(queryResult.data.cursor),
-				}
-			: {}),
-	});
+	const page = await sessionService.getBookedSessionsForUser(
+		req.user.id,
+		toPaginationInput(queryResult.data),
+	);
 
 	res.status(200).json(page);
 }
