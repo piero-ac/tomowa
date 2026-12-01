@@ -1,8 +1,7 @@
 import { type Request, type Response } from "express";
-import { z } from "zod";
 
 import * as availability from "../availability/index.js";
-import { BadRequestError, UnauthorizedError } from "../errors/index.js";
+import { UnauthorizedError } from "../errors/index.js";
 import { toPaginationInput } from "../lib/pagination.js";
 import * as availabilityService from "../services/availabilities.service.js";
 import type { CreateAvailabilityResponseDto } from "../types/availability.js";
@@ -12,6 +11,7 @@ import {
 	createAvailabilitySchema,
 	updateAvailabilitySchema,
 } from "../validation/availability.schema.js";
+import { parseInput } from "../validation/parse-input.js";
 import { parseAvailabilityId } from "./availability-params.js";
 
 export async function createAvailability(req: Request, res: Response) {
@@ -19,17 +19,14 @@ export async function createAvailability(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const result = createAvailabilitySchema.safeParse(req.body);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Validation failed.",
-			z.flattenError(result.error),
-		);
-	}
+	const body = parseInput(
+		createAvailabilitySchema,
+		req.body,
+		"Validation failed.",
+	);
 
 	const availabilityId = await availability.create({
-		...result.data,
+		...body,
 		ownerId: req.user.id,
 	});
 	const response: CreateAvailabilityResponseDto = { availabilityId };
@@ -42,16 +39,11 @@ export async function browseAvailabilities(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const result = browseAvailabilitiesQuerySchema.safeParse(req.query);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Invalid query parameters.",
-			z.flattenError(result.error),
-		);
-	}
-
-	const { cursor, limit, ...filters } = result.data;
+	const { cursor, limit, ...filters } = parseInput(
+		browseAvailabilitiesQuerySchema,
+		req.query,
+		"Invalid query parameters.",
+	);
 	const page = await availabilityService.browseAvailabilities({
 		...filters,
 		...toPaginationInput({ limit, cursor }),
@@ -66,18 +58,15 @@ export async function getOwnAvailabilities(req: Request, res: Response) {
 		throw new UnauthorizedError();
 	}
 
-	const result = paginationQuerySchema.safeParse(req.query);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Invalid query parameters.",
-			z.flattenError(result.error),
-		);
-	}
+	const query = parseInput(
+		paginationQuerySchema,
+		req.query,
+		"Invalid query parameters.",
+	);
 
 	const page = await availabilityService.getOwnedAvailabilities(
 		req.user.id,
-		toPaginationInput(result.data),
+		toPaginationInput(query),
 	);
 
 	res.status(200).json(page);
@@ -103,19 +92,16 @@ export async function updateAvailability(req: Request, res: Response) {
 	}
 
 	const availabilityId = parseAvailabilityId(req);
-	const result = updateAvailabilitySchema.safeParse(req.body);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Validation failed.",
-			z.flattenError(result.error),
-		);
-	}
+	const changes = parseInput(
+		updateAvailabilitySchema,
+		req.body,
+		"Validation failed.",
+	);
 
 	await availability.update({
 		ownerId: req.user.id,
 		availabilityId,
-		changes: result.data,
+		changes,
 	});
 
 	const dto = await availabilityService.getAvailabilityById(
