@@ -38,3 +38,13 @@ export async function getAccessToken(email: SeedUserEmail) {
 
 	return data.session.access_token;
 }
+
+export async function getAnonymousAccessToken() {
+	const { data, error } = await supabase.auth.signInAnonymously();
+
+	if (error || !data.session) {
+		throw new Error("Could not sign in anonymously.", { cause: error });
+	}
+
+	return data.session.access_token;
+}
