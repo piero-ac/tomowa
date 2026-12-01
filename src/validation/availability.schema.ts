@@ -137,6 +137,3 @@ export const browseAvailabilitiesQuerySchema = paginationQuerySchema.extend({
 	targetLanguage: languageFilterSchema,
 	helpLanguage: languageFilterSchema,
 });
-
-export type CreateAvailabilityBody = z.infer<typeof createAvailabilitySchema>;
-export type UpdateAvailabilityBody = z.infer<typeof updateAvailabilitySchema>;

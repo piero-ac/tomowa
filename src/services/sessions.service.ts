@@ -67,5 +67,7 @@ export async function getSessionById(sessionId: string, viewerId: string) {
 		result.session.ownerId === viewerId ||
 		(await sessionRepository.isApprovedRequester(sessionId, viewerId));
 
-	return toSessionWithOwnerDto(result, canViewMeetingLink);
+	return toSessionWithOwnerDto(result, {
+		includeMeetingLink: canViewMeetingLink,
+	});
 }

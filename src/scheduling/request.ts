@@ -32,12 +32,7 @@ export function request(input: RequestInput): Promise<SelectSessionRequest> {
 		}
 
 		assertSessionOpenAndNotStarted(session);
-		await assertNoOverlappingCommitment(
-			tx,
-			input.requesterId,
-			session.startsAt,
-			session.endsAt,
-		);
+		await assertNoOverlappingCommitment(tx, input.requesterId, session);
 
 		const [createdRequest] = await tx
 			.insert(sessionRequests)

@@ -1,13 +1,10 @@
 import { eq } from "drizzle-orm";
 
+import { findAvailability } from "../availability/index.js";
 import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
 import { assertProposalNotStarted, assertRequestPending } from "./rules.js";
-import {
-	findAvailability,
-	inSchedulingTransaction,
-	lockProposal,
-} from "./transaction.js";
+import { inSchedulingTransaction, lockProposal } from "./transaction.js";
 
 export interface DeclineProposalInput {
 	ownerId: string;

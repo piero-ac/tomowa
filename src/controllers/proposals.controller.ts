@@ -1,12 +1,11 @@
 import type { Request, Response } from "express";
-import { z } from "zod";
 
-import { BadRequestError, UnauthorizedError } from "../errors/index.js";
+import { UnauthorizedError } from "../errors/index.js";
 import { toSessionRequestDto } from "../mappers/session-request.mapper.js";
-import { decodeCursor } from "../lib/pagination.js";
 import * as scheduling from "../scheduling/index.js";
 import * as sessionRequestService from "../services/session-requests.service.js";
-import { paginationQuerySchema } from "../validation/pagination.schema.js";
+import { parseInput } from "../validation/parse-input.js";
+import { parsePaginationQuery } from "./pagination-query.js";
 import {
 	createProposalSchema,
 	proposalParamsSchema,
@@ -19,24 +18,12 @@ export async function getProposals(req: Request, res: Response) {
 	}
 
 	const availabilityId = parseAvailabilityId(req);
-	const queryResult = paginationQuerySchema.safeParse(req.query);
-
-	if (!queryResult.success) {
-		throw new BadRequestError(
-			"Invalid query parameters.",
-			z.flattenError(queryResult.error),
-		);
-	}
+	const pagination = parsePaginationQuery(req);
 
 	const page = await sessionRequestService.getProposals(
 		availabilityId,
 		req.user.id,
-		{
-			limit: queryResult.data.limit,
-			...(queryResult.data.cursor
-				? { cursor: decodeCursor(queryResult.data.cursor) }
-				: {}),
-		},
+		pagination,
 	);
 
 	res.status(200).json(page);
@@ -48,35 +35,27 @@ export async function createProposal(req: Request, res: Response) {
 	}
 
 	const availabilityId = parseAvailabilityId(req);
-	const bodyResult = createProposalSchema.safeParse(req.body ?? {});
-
-	if (!bodyResult.success) {
-		throw new BadRequestError(
-			"Validation failed.",
-			z.flattenError(bodyResult.error),
-		);
-	}
+	const body = parseInput(
+		createProposalSchema,
+		req.body ?? {},
+		"Validation failed.",
+	);
 
 	const proposal = await scheduling.propose({
 		requesterId: req.user.id,
 		availabilityId,
-		...bodyResult.data,
+		...body,
 	});
 
 	res.status(201).json(toSessionRequestDto(proposal));
 }
 
 function parseProposalParams(req: Request) {
-	const result = proposalParamsSchema.safeParse(req.params);
-
-	if (!result.success) {
-		throw new BadRequestError(
-			"Invalid availability or request ID.",
-			z.flattenError(result.error),
-		);
-	}
-
-	return result.data;
+	return parseInput(
+		proposalParamsSchema,
+		req.params,
+		"Invalid availability or request ID.",
+	);
 }
 
 export async function approveProposal(req: Request, res: Response) {

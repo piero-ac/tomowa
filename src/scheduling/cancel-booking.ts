@@ -5,35 +5,16 @@ import {
 	sessions,
 	type SelectSessionRequest,
 } from "../db/schema.js";
-import {
-	lockRequestToCancel,
-	type CancelInput,
-} from "./lock-request-to-cancel.js";
 import { assertBooked, assertSessionNotStarted } from "./rules.js";
-import {
-	inSchedulingTransaction,
-	type LockedSession,
-	type SchedulingTx,
-} from "./transaction.js";
-
-export type CancelBookingInput = CancelInput;
+import { type LockedSession, type SchedulingTx } from "./transaction.js";
 
 /**
- * The Partner ends a Booking before it starts: the approved request is
- * cancelled and the Session is Reopened, or cancelled if it was created from
- * an Availability. Requests declined when the Booking was made stay declined.
+ * Cancel Booking: the Partner ends a Booking before it starts. The approved
+ * request is cancelled and the Session is Reopened, or cancelled if it was
+ * created from an Availability. Requests declined when the Booking was made
+ * stay declined. Runs on rows already locked and checked by
+ * `lockRequestToCancel`.
  */
-export function cancelBooking(
-	input: CancelBookingInput,
-): Promise<SelectSessionRequest> {
-	return inSchedulingTransaction(async (tx) => {
-		const { session, request } = await lockRequestToCancel(tx, input);
-
-		return cancelLockedBooking(tx, session, request);
-	});
-}
-
-/** Cancel Booking on rows already locked and checked by `lockRequestToCancel`. */
 export async function cancelLockedBooking(
 	tx: SchedulingTx,
 	session: LockedSession,

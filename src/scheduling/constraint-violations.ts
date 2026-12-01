@@ -18,7 +18,7 @@ const exclusionConstraintMessages: Record<string, string> = {
 	sessions_owner_active_range_excl: schedulingMessages.activeSessionOverlaps,
 };
 
-export function translateIndexViolation(error: unknown): unknown {
+export function translateConstraintViolation(error: unknown): unknown {
 	for (const [indexName, message] of Object.entries(uniqueIndexMessages)) {
 		if (isPostgresUniqueViolation(error, indexName)) {
 			return new ConflictError(message);

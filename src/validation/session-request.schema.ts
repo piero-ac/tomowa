@@ -1,5 +1,8 @@
 import { z } from "zod";
-import { QUARTER_HOUR_MS } from "../lib/time.js";
+import {
+	quarterHourDurationSchema,
+	quarterHourStartsAtSchema,
+} from "./quarter-hour.schema.js";
 
 const messageSchema = z
 	.string()
@@ -22,19 +25,8 @@ export const createSessionRequestSchema = z
  */
 export const createProposalSchema = z
 	.object({
-		startsAt: z.iso
-			.datetime()
-			.transform((value) => new Date(value))
-			.refine(
-				(date) => date.getTime() % QUARTER_HOUR_MS === 0,
-				"Start time must be on a quarter hour (:00, :15, :30 or :45) with no seconds",
-			),
-		durationMinutes: z
-			.number()
-			.int("Duration must be an integer")
-			.multipleOf(15, "Duration must be a multiple of 15 minutes")
-			.min(15, "Duration must be at least 15 minutes")
-			.max(120, "Duration cannot exceed 120 minutes"),
+		startsAt: quarterHourStartsAtSchema,
+		durationMinutes: quarterHourDurationSchema,
 		message: messageSchema,
 	})
 	.strict();
@@ -52,7 +44,3 @@ export const sessionRequestParamsSchema = z
 		requestId: z.uuid(),
 	})
 	.strict();
-
-export type CreateSessionRequestBody = z.infer<
-	typeof createSessionRequestSchema
->;

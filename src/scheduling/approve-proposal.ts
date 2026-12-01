@@ -1,12 +1,15 @@
 import { eq } from "drizzle-orm";
 
 import {
+	findAvailability,
+	sessionForApprovedProposal,
+} from "../availability/index.js";
+import {
 	sessionRequests,
 	sessions,
 	type SelectSessionRequest,
 } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
-import { sessionEndsAt } from "../lib/session-time.js";
 import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
 import { schedulingMessages } from "./messages.js";
 import {
@@ -15,7 +18,6 @@ import {
 	assertRequestPending,
 } from "./rules.js";
 import {
-	findAvailability,
 	inSchedulingTransaction,
 	lockOwnerAndRequesterProfiles,
 	lockProposal,
@@ -63,42 +65,20 @@ export function approveProposal(
 		assertRequestPending(proposal, "approved");
 		assertProposalNotStarted(proposal);
 
-		const startsAt = proposal.proposedStartsAt;
-		const durationMinutes = proposal.proposedDurationMinutes;
-		const endsAt = sessionEndsAt(startsAt, durationMinutes);
+		// What the Session is comes from the Availability module (ADR-0007);
+		// Scheduling only checks Commitments against it and saves it.
+		const session = sessionForApprovedProposal(availability, proposal);
 
-		await assertNoOverlappingCommitment(
-			tx,
-			availability.ownerId,
-			startsAt,
-			endsAt,
-		);
-		await assertNoOverlappingCommitment(
-			tx,
-			proposal.requesterId,
-			startsAt,
-			endsAt,
-			{ message: schedulingMessages.requesterCommitmentOverlaps },
-		);
+		await assertNoOverlappingCommitment(tx, availability.ownerId, session);
+		await assertNoOverlappingCommitment(tx, proposal.requesterId, session, {
+			message: schedulingMessages.requesterCommitmentOverlaps,
+		});
 
 		const now = new Date();
 
 		const [createdSession] = await tx
 			.insert(sessions)
-			.values({
-				ownerId: availability.ownerId,
-				title: `${availability.targetLanguage} practice`,
-				targetLanguage: availability.targetLanguage,
-				helpLanguage: availability.helpLanguage,
-				startsAt,
-				durationMinutes,
-				endsAt,
-				status: "booked",
-				meetingLink: availability.meetingLink,
-				imageKey: null,
-				description: availability.description,
-				availabilityId: availability.id,
-			})
+			.values(session)
 			.returning({ id: sessions.id });
 
 		if (!createdSession) {
@@ -120,13 +100,7 @@ export function approveProposal(
 			throw new Error("Approved proposal was not returned.");
 		}
 
-		await declineOverlappingProposals(
-			tx,
-			availability.ownerId,
-			startsAt,
-			endsAt,
-			now,
-		);
+		await declineOverlappingProposals(tx, availability.ownerId, session, now);
 
 		return approved;
 	});

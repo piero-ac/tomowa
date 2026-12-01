@@ -320,7 +320,7 @@ sessions.owner_id = authenticated user ID
 Ordering:
 
 ```text
-starts_at DESC, id DESC
+starts_at ASC, id ASC
 ```
 
 Each item includes counts for pending, approved, declined, cancelled, and total

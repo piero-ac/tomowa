@@ -10,6 +10,10 @@ Creating, updating and deleting an Availability goes through the `src/availabili
 ## Consequences
 
 - There are now two transactional write modules: `src/scheduling/` for Sessions and Session Requests, and `src/availability/` for Availabilities and their windows. Don't write either kind of row anywhere else.
-- Reads and listings, including Openings, stay in the services and repositories.
+- Availability listings and lookups stay in the services and repositories.
 - Locks follow the documented order: Profiles by id, then Availability, then Session, then Session Request.
 - The module is tested through its verbs against local Postgres, not with mocked repositories.
+
+## Amendment: the module owns what an Availability means
+
+The Availability module owns what an Availability means, not only its writes. That covers changing it, how it is read for working out Openings, and what Session an approved proposal becomes. `loadForOpenings` loads an Availability, its windows, its Owner's time zone and notice, and the Owner's Commitments into the input the pure Openings module takes. Browsing Openings and `propose` both call it, so they can't disagree about what is an Opening. Given a caller's transaction, it runs inside it and takes the shared Availability lock, step 2 of the lock order. `sessionForApprovedProposal` gives the booked Session an approved proposal becomes: the Availability's languages, Meeting Link and description, the `<Target Language> practice` title, the proposed start and duration, and the link back to the Availability. `approveProposal` checks Commitments against it and only saves it. Scheduling still writes every Session and Session Request (ADR-0004); it asks this module what an Availability allows.

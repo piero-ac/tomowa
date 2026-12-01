@@ -1,34 +1,14 @@
 import { eq } from "drizzle-orm";
 
 import { sessionRequests, type SelectSessionRequest } from "../db/schema.js";
-import {
-	lockRequestToCancel,
-	type CancelInput,
-} from "./lock-request-to-cancel.js";
 import { assertRequestPending, assertSessionNotStarted } from "./rules.js";
-import {
-	inSchedulingTransaction,
-	type LockedSession,
-	type SchedulingTx,
-} from "./transaction.js";
-
-export type CancelRequestInput = CancelInput;
+import { type LockedSession, type SchedulingTx } from "./transaction.js";
 
 /**
- * A Requester ends their own pending Session Request before the Session
- * starts. The Session is unaffected.
+ * Cancel Request: a Requester ends their own pending Session Request before
+ * the Session starts. The Session is unaffected. Runs on rows already locked
+ * and checked by `lockRequestToCancel`.
  */
-export function cancelRequest(
-	input: CancelRequestInput,
-): Promise<SelectSessionRequest> {
-	return inSchedulingTransaction(async (tx) => {
-		const { session, request } = await lockRequestToCancel(tx, input);
-
-		return cancelLockedRequest(tx, session, request);
-	});
-}
-
-/** Cancel Request on rows already locked and checked by `lockRequestToCancel`. */
 export async function cancelLockedRequest(
 	tx: SchedulingTx,
 	session: LockedSession,

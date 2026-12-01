@@ -1,12 +1,13 @@
-import { availabilityMessages } from "../availability/messages.js";
+import {
+	availabilityMessages,
+	loadForOpenings,
+} from "../availability/index.js";
 import type { SelectAvailability, SelectProfile } from "../db/schema.js";
 import { NotFoundError } from "../errors/index.js";
 import { buildPaginatedResponse } from "../lib/pagination.js";
-import { DAY_MS } from "../lib/time.js";
 import { toAvailabilityDto } from "../mappers/availability.mapper.js";
-import { OPENINGS_HORIZON_DAYS, openings } from "../openings/index.js";
+import { openings } from "../openings/index.js";
 import * as availabilityRepository from "../repositories/availabilities.repository.js";
-import * as commitmentsRepository from "../repositories/commitments.repository.js";
 import type { OpeningsDto } from "../types/availability.js";
 import type { PaginationInput } from "../types/pagination.js";
 
@@ -89,31 +90,13 @@ export async function getOpenings(
 	availabilityId: string,
 	now = new Date(),
 ): Promise<OpeningsDto[]> {
-	const row =
-		await availabilityRepository.getLiveAvailabilityWithOwner(availabilityId);
+	const loaded = await loadForOpenings(availabilityId, { now });
 
-	if (!row) {
+	if (!loaded) {
 		throw new NotFoundError(availabilityMessages.availabilityNotFound);
 	}
 
-	const [windowsById, commitments] = await Promise.all([
-		availabilityRepository.getWindowsByAvailabilityId([availabilityId]),
-		commitmentsRepository.getCommitmentsBetween(
-			row.availability.ownerId,
-			now,
-			// Past the horizon by a day, so the longest duration is covered.
-			new Date(now.getTime() + (OPENINGS_HORIZON_DAYS + 1) * DAY_MS),
-		),
-	]);
-
-	return openings({
-		windows: windowsById.get(availabilityId) ?? [],
-		timezone: row.owner.timezone,
-		allowedDurations: row.availability.allowedDurations,
-		minimumNoticeHours: row.availability.minimumNoticeHours,
-		commitments,
-		now,
-	}).map((item) => ({
+	return openings(loaded.openingsInput).map((item) => ({
 		durationMinutes: item.durationMinutes,
 		startsAt: item.startsAt.map((start) => start.toISOString()),
 	}));

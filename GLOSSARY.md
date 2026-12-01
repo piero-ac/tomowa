@@ -111,5 +111,5 @@ One of three shared demo accounts (`owner`, `requester`, `other`), named for the
 _Avoid_: Role, demo role
 
 **Demo Baseline**:
-The seeded set of Profiles, Sessions, and Session Requests that a demo reset restores for the Personas.
+The seeded set of Profiles, Sessions, Session Requests, and Availabilities that a demo reset restores for the Personas.
 _Avoid_: Fixtures, seed data

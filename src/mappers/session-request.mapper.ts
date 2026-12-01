@@ -53,7 +53,7 @@ export function toUserSessionRequestDto(
 							session: source.session,
 							owner: source.owner,
 						},
-						source.request.status === "approved",
+						{ includeMeetingLink: source.request.status === "approved" },
 					)
 				: null,
 	};

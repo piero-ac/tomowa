@@ -42,7 +42,7 @@ describe("GET /api/me/sessions-created", () => {
 		});
 	});
 
-	it("returns owned sessions with meeting links and request summaries", async () => {
+	it("returns owned sessions soonest first with meeting links and request summaries", async () => {
 		const firstSessionResponse = await request(app)
 			.post("/api/sessions")
 			.set("Authorization", `Bearer ${dashboardOwnerToken}`)
@@ -139,7 +139,7 @@ describe("GET /api/me/sessions-created", () => {
 		expect(response.body.items).toHaveLength(2);
 		expect(response.body.nextCursor).toBeNull();
 
-		expect(response.body.items[0]).toMatchObject({
+		expect(response.body.items[1]).toMatchObject({
 			sessionId: secondSessionId,
 			meetingLink: "https://example.test/second-owned",
 			requestSummary: {
@@ -151,7 +151,7 @@ describe("GET /api/me/sessions-created", () => {
 			},
 		});
 
-		expect(response.body.items[1]).toMatchObject({
+		expect(response.body.items[0]).toMatchObject({
 			sessionId: firstSessionId,
 			meetingLink: "https://example.test/first-owned",
 			requestSummary: {
@@ -185,7 +185,7 @@ describe("GET /api/me/sessions-created", () => {
 
 		expect(firstPage.status).toBe(200);
 		expect(firstPage.body.items).toHaveLength(1);
-		expect(firstPage.body.items[0].sessionId).toBe(secondSessionId);
+		expect(firstPage.body.items[0].sessionId).toBe(firstSessionId);
 		expect(firstPage.body.nextCursor).toEqual(expect.any(String));
 
 		const secondPage = await request(app)
@@ -198,7 +198,64 @@ describe("GET /api/me/sessions-created", () => {
 
 		expect(secondPage.status).toBe(200);
 		expect(secondPage.body.items).toHaveLength(1);
-		expect(secondPage.body.items[0].sessionId).toBe(firstSessionId);
+		expect(secondPage.body.items[0].sessionId).toBe(secondSessionId);
 		expect(secondPage.body.nextCursor).toBeNull();
+	});
+
+	it("pages through every owned session exactly once, soonest first", async () => {
+		// Created out of start order, so creation order can't pass for start order.
+		const startDays = [70, 66, 72, 65, 68];
+		const sessionIdByDay = new Map<number, string>();
+
+		for (const day of startDays) {
+			const created = await request(app)
+				.post("/api/sessions")
+				.set("Authorization", `Bearer ${dashboardOwnerToken}`)
+				.send({
+					title: `Paged Session day ${day}`,
+					targetLanguage: "Japanese",
+					helpLanguage: "English",
+					startsAt: futureQuarterHour(day).toISOString(),
+					durationMinutes: 30,
+					meetingLink: `https://example.test/paged-${day}`,
+					description: "Paging test.",
+				});
+
+			expect(created.status).toBe(201);
+			createdSessionIds.push(created.body.sessionId);
+			sessionIdByDay.set(day, created.body.sessionId);
+		}
+
+		const seenIds: string[] = [];
+		let cursor: string | null = null;
+		let pageCount = 0;
+
+		do {
+			const page: request.Response = await request(app)
+				.get("/api/me/sessions-created")
+				.query({ limit: 2, ...(cursor ? { cursor } : {}) })
+				.set("Authorization", `Bearer ${dashboardOwnerToken}`);
+
+			expect(page.status).toBe(200);
+			expect(page.body.items.length).toBeLessThanOrEqual(2);
+			seenIds.push(
+				...page.body.items.map(
+					(session: { sessionId: string }) => session.sessionId,
+				),
+			);
+			cursor = page.body.nextCursor;
+			pageCount += 1;
+		} while (cursor && pageCount < 20);
+
+		// The two Sessions from the previous test start on days 60 and 61.
+		expect(seenIds).toEqual([
+			createdSessionIds[0],
+			createdSessionIds[1],
+			sessionIdByDay.get(65),
+			sessionIdByDay.get(66),
+			sessionIdByDay.get(68),
+			sessionIdByDay.get(70),
+			sessionIdByDay.get(72),
+		]);
 	});
 });

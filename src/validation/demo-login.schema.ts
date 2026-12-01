@@ -1,12 +1,11 @@
 import { z } from "zod";
 
-export const demoRoleSchema = z.enum(["owner", "requester", "other"]);
+export const personaSchema = z.enum(["owner", "requester", "other"]);
 
 export const demoLoginSchema = z
 	.object({
-		role: demoRoleSchema,
+		role: personaSchema,
 	})
 	.strict();
 
-export type DemoLoginBody = z.infer<typeof demoLoginSchema>;
-export type DemoRole = z.infer<typeof demoRoleSchema>;
+export type Persona = z.infer<typeof personaSchema>;

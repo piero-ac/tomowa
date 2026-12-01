@@ -3,9 +3,10 @@
 Tomowa is a backend API for scheduling one-to-one language-exchange sessions.
 
 Users can publish available practice sessions, request sessions created by
-other users, approve or decline requests, and manage confirmed bookings. The
-project focuses on authorization, transactional workflows, concurrency safety,
-and maintainable API design.
+other users, approve or decline requests, and manage confirmed bookings. They
+can also publish a weekly Availability, so others can propose a session at
+any open time within it. The project focuses on authorization, transactional
+workflows, concurrency safety, and maintainable API design.
 
 ## Features
 
@@ -13,6 +14,9 @@ and maintainable API design.
 - User profiles
 - Session creation, browsing, updating, and cancellation
 - Session request approval, decline, and cancellation workflows
+- Weekly Availabilities in the owner's time zone, with computed Openings and
+  proposals that become booked sessions when approved
+- Overlap-free Commitments: a person's sessions and bookings never overlap
 - Transactional booking and reopening behavior
 - Viewer-aware meeting-link privacy
 - Cursor-paginated list endpoints
@@ -31,14 +35,14 @@ Client / Swagger UI
         v
 Express REST API
         |
-        +--------------------------+
-        v                          v
-Service layer              Scheduling module (Session and
-        |                  Session Request writes)
-        v                          |
-Repository layer                   |
-        |                          |
-        +--------------------------+
+        +--------------------+--------------------+
+        v                    v                    v
+Service layer        Scheduling module    Availability module
+        |            (Session and         (Availability and
+        v            Session Request      window writes)
+Repository layer     writes)                      |
+        |                    |                    |
+        +--------------------+--------------------+
         v
 Drizzle ORM
         |
@@ -49,8 +53,12 @@ Supabase Auth -> JWT verification -> Express authorization
 ```
 
 Every write that changes a Session's or Session Request's state goes through
-the Scheduling module (`src/scheduling/`, see ADR-0004). Services and
-repositories handle reads, listings, and profile writes.
+the Scheduling module (`src/scheduling/`, see ADR-0004). Every Availability
+write goes through the Availability module (`src/availability/`, see
+ADR-0007). Each of the two modules owns its transactions. Services and
+repositories handle reads, listings, and profile writes. Openings are worked
+out by a pure module (`src/openings/`) that both the Openings endpoint and
+proposals use.
 
 The client does not access application tables directly. Express owns the
 business rules, authorization, and application database access.
@@ -216,8 +224,8 @@ the remote project data.
 
 ## Demo data reset
 
-The reset command rebuilds only the sessions, requests, and profiles belonging
-to the three configured demo users. It reads their existing Supabase Auth IDs
+The reset command rebuilds only the profiles, sessions, requests,
+Availabilities, and proposals belonging to the three configured demo users. It reads their existing Supabase Auth IDs
 but does not create, delete, or change Auth users or passwords. It also refuses
 to run if demo data is connected to a non-demo user.
 

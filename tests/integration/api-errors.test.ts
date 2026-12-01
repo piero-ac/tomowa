@@ -21,7 +21,7 @@ describe("API error handling", () => {
 			.set("Authorization", `Bearer ${ownerToken}`);
 
 		expect(response.status).toBe(400);
-		expect(response.body.message).toBe("Validation failed.");
+		expect(response.body.message).toBe("Invalid session ID.");
 	});
 
 	it("returns 404 for a missing session", async () => {
