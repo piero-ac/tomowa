@@ -945,7 +945,7 @@ paths:
       summary: List my created sessions
       description: >
         Returns every session owned by the authenticated user, ordered by start
-        time and session ID from newest to oldest. Each item includes its
+        time and session ID from earliest to latest. Each item includes its
         meeting link and request-status counts.
       operationId: listMyCreatedSessions
       parameters:
