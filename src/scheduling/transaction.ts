@@ -22,8 +22,9 @@ import { schedulingMessages } from "./messages.js";
 //      approve) and in propose. They serialise each person's Commitments,
 //      which no constraint covers on the Partner side (ADR-0005), and each
 //      Requester's pending proposals with one Owner.
-//   2. the Availability (shared, in propose), so its windows can't change
-//      while a proposal is checked against them,
+//   2. the Availability (shared, in propose, taken by the Availability
+//      module's `loadForOpenings`), so its windows can't change while a
+//      proposal is checked against them,
 //   3. the Session (`lockSession`),
 //   4. the Session Request (`lockSessionRequest`, or `lockProposal` for a
 //      proposal, which has no Session yet).
