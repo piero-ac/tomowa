@@ -168,7 +168,10 @@ afterAll(async () => {
 
 describe("POST /api/availabilities/:availabilityId/requests/:requestId/approve", () => {
 	it("creates a booked Session from the Availability with the Requester as Partner", async () => {
-		const availabilityId = await createAvailability(ownerToken);
+		const availabilityId = await createAvailability(ownerToken, {
+			targetLanguage: "Spanish",
+			helpLanguage: "Korean",
+		});
 		const startsAt = futureQuarterHour(24, 1);
 		const requestId = await proposeOk(
 			requesterToken,
@@ -197,15 +200,23 @@ describe("POST /api/availabilities/:availabilityId/requests/:requestId/approve",
 		expect(ownerView.status).toBe(200);
 		expect(ownerView.body).toMatchObject({
 			sessionId,
-			title: "Japanese practice",
-			targetLanguage: "Japanese",
-			helpLanguage: "English",
+			title: "Spanish practice",
+			targetLanguage: "Spanish",
+			helpLanguage: "Korean",
 			description: "Approve proposal test.",
 			startsAt: startsAt.toISOString(),
 			durationMinutes: 60,
 			status: "booked",
 			meetingLink: "https://example.test/meet/approve-proposal",
 		});
+
+		// The link back to the Availability isn't in the API response; it is
+		// what makes the Session unlisted and cancelled by Cancel Booking.
+		const [stored] = await db
+			.select({ availabilityId: sessions.availabilityId })
+			.from(sessions)
+			.where(eq(sessions.id, sessionId));
+		expect(stored?.availabilityId).toBe(availabilityId);
 
 		const booked = await request(app)
 			.get("/api/me/sessions-booked")

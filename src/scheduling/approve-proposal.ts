@@ -1,12 +1,12 @@
 import { eq } from "drizzle-orm";
 
+import { sessionForApprovedProposal } from "../availability/index.js";
 import {
 	sessionRequests,
 	sessions,
 	type SelectSessionRequest,
 } from "../db/schema.js";
 import { ForbiddenError } from "../errors/index.js";
-import { sessionEndsAt } from "../lib/session-time.js";
 import { declineOverlappingProposals } from "./decline-overlapping-proposals.js";
 import { schedulingMessages } from "./messages.js";
 import {
@@ -63,9 +63,10 @@ export function approveProposal(
 		assertRequestPending(proposal, "approved");
 		assertProposalNotStarted(proposal);
 
-		const startsAt = proposal.proposedStartsAt;
-		const durationMinutes = proposal.proposedDurationMinutes;
-		const endsAt = sessionEndsAt(startsAt, durationMinutes);
+		// What the Session is comes from the Availability module (ADR-0007);
+		// Scheduling only checks Commitments against it and saves it.
+		const session = sessionForApprovedProposal(availability, proposal);
+		const { startsAt, endsAt } = session;
 
 		await assertNoOverlappingCommitment(tx, availability.ownerId, {
 			startsAt,
@@ -82,20 +83,7 @@ export function approveProposal(
 
 		const [createdSession] = await tx
 			.insert(sessions)
-			.values({
-				ownerId: availability.ownerId,
-				title: `${availability.targetLanguage} practice`,
-				targetLanguage: availability.targetLanguage,
-				helpLanguage: availability.helpLanguage,
-				startsAt,
-				durationMinutes,
-				endsAt,
-				status: "booked",
-				meetingLink: availability.meetingLink,
-				imageKey: null,
-				description: availability.description,
-				availabilityId: availability.id,
-			})
+			.values(session)
 			.returning({ id: sessions.id });
 
 		if (!createdSession) {
