@@ -67,17 +67,14 @@ export function approveProposal(
 		const durationMinutes = proposal.proposedDurationMinutes;
 		const endsAt = sessionEndsAt(startsAt, durationMinutes);
 
-		await assertNoOverlappingCommitment(
-			tx,
-			availability.ownerId,
+		await assertNoOverlappingCommitment(tx, availability.ownerId, {
 			startsAt,
 			endsAt,
-		);
+		});
 		await assertNoOverlappingCommitment(
 			tx,
 			proposal.requesterId,
-			startsAt,
-			endsAt,
+			{ startsAt, endsAt },
 			{ message: schedulingMessages.requesterCommitmentOverlaps },
 		);
 
@@ -123,8 +120,7 @@ export function approveProposal(
 		await declineOverlappingProposals(
 			tx,
 			availability.ownerId,
-			startsAt,
-			endsAt,
+			{ startsAt, endsAt },
 			now,
 		);
 

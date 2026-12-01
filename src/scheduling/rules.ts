@@ -1,5 +1,7 @@
 import { type SelectSession, type SelectSessionRequest } from "../db/schema.js";
 import { BadRequestError, ConflictError } from "../errors/index.js";
+import { isActiveSession } from "../lib/active-status.js";
+import type { CommitmentRange } from "../lib/commitment-range.js";
 import { getCommitmentsBetween } from "../repositories/commitments.repository.js";
 import {
 	requestNotPendingMessage,
@@ -36,17 +38,12 @@ export function assertStartsInFuture(startsAt: Date) {
 export async function assertNoOverlappingCommitment(
 	tx: SchedulingTx,
 	personId: string,
-	startsAt: Date,
-	endsAt: Date,
+	range: CommitmentRange,
 	options: { excludeSessionId?: string; message?: string } = {},
 ) {
-	const overlapping = await getCommitmentsBetween(
-		personId,
-		startsAt,
-		endsAt,
-		tx,
-		{ excludeSessionId: options.excludeSessionId },
-	);
+	const overlapping = await getCommitmentsBetween(personId, range, tx, {
+		excludeSessionId: options.excludeSessionId,
+	});
 
 	if (overlapping.length > 0) {
 		throw new ConflictError(
@@ -78,12 +75,12 @@ export function assertSessionOpenAndNotStarted(session: SelectSession) {
 	assertSessionNotStarted(session);
 }
 
-/** update, Cancel Session: refused once the Session is cancelled or completed. */
+/** update, Cancel Session: refused once the Session is no longer Active. */
 export function assertSessionActive(
 	session: SelectSession,
 	action: InactiveSessionAction,
 ) {
-	if (session.status === "cancelled" || session.status === "completed") {
+	if (!isActiveSession(session)) {
 		throw new ConflictError(sessionNotActiveMessage(action));
 	}
 }

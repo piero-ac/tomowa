@@ -73,8 +73,7 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 			await assertNoOverlappingCommitment(
 				tx,
 				session.ownerId,
-				startsAt,
-				endsAt,
+				{ startsAt, endsAt },
 				{ excludeSessionId: session.id },
 			);
 		}
@@ -90,7 +89,10 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 		}
 
 		if (timeChanges) {
-			await declineOverlappingProposals(tx, session.ownerId, startsAt, endsAt);
+			await declineOverlappingProposals(tx, session.ownerId, {
+				startsAt,
+				endsAt,
+			});
 		}
 
 		return updatedSession;

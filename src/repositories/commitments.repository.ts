@@ -2,13 +2,14 @@ import { and, asc, eq, gt, inArray, lt, ne, or, type SQL } from "drizzle-orm";
 
 import { db } from "../db/index.js";
 import { sessionRequests, sessions } from "../db/schema.js";
+import { activeSessionCondition } from "../lib/active-status.js";
 import type { CommitmentRange } from "../lib/commitment-range.js";
 
 /** `db`, or a transaction (for example a Scheduling transaction). */
 export type CommitmentsExecutor = Pick<typeof db, "select">;
 
 /**
- * A person's Commitments (ADR-0005) that overlap `[from, to)`: the Active
+ * A person's Commitments (ADR-0005) that overlap `range`: the Active
  * Sessions they own, plus the booked Sessions where they hold the approved
  * Session Request. Sorted by start. `excludeSessionId` leaves one Session
  * out, for a Session whose own time is changing.
@@ -18,8 +19,7 @@ export type CommitmentsExecutor = Pick<typeof db, "select">;
  */
 export async function getCommitmentsBetween(
 	personId: string,
-	from: Date,
-	to: Date,
+	range: CommitmentRange,
 	executor: CommitmentsExecutor = db,
 	options: { excludeSessionId?: string } = {},
 ): Promise<CommitmentRange[]> {
@@ -34,9 +34,9 @@ export async function getCommitmentsBetween(
 		);
 
 	const conditions: SQL[] = [
-		inArray(sessions.status, ["open", "booked"]),
-		lt(sessions.startsAt, to),
-		gt(sessions.endsAt, from),
+		activeSessionCondition(),
+		lt(sessions.startsAt, range.endsAt),
+		gt(sessions.endsAt, range.startsAt),
 		or(
 			eq(sessions.ownerId, personId),
 			inArray(sessions.id, partnerSessionIds),
