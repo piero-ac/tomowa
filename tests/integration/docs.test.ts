@@ -32,6 +32,37 @@ describe("API documentation", () => {
 		});
 	});
 
+	it("describes Availabilities in the API overview", async () => {
+		const response = await request(app).get("/openapi.json");
+
+		expect(response.body.info.description).toContain("Availabilities");
+	});
+
+	it("documents the rate limit on every /api operation", async () => {
+		const response = await request(app).get("/openapi.json");
+		const methods = ["get", "post", "put", "patch", "delete"];
+		const missing: string[] = [];
+
+		for (const [path, pathItem] of Object.entries<Record<string, unknown>>(
+			response.body.paths,
+		)) {
+			if (!path.startsWith("/api/")) continue;
+			for (const method of methods) {
+				const operation = pathItem[method] as
+					{ responses: Record<string, { $ref?: string }> } | undefined;
+				if (
+					operation &&
+					operation.responses["429"]?.$ref !==
+						"#/components/responses/TooManyRequests"
+				) {
+					missing.push(`${method.toUpperCase()} ${path}`);
+				}
+			}
+		}
+
+		expect(missing).toEqual([]);
+	});
+
 	it("serves the Swagger UI without authentication", async () => {
 		const response = await request(app).get("/docs/");
 
