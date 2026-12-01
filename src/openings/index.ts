@@ -1,6 +1,7 @@
 /**
  * The Openings calculation: pure, with no database access (ADR-0006).
- * Used by `GET /availabilities/:availabilityId/openings` and by `propose`.
+ * The Availability module's `loadForOpenings` builds its input, for both
+ * `GET /availabilities/:availabilityId/openings` and `propose`.
  */
 export {
 	isOpening,
