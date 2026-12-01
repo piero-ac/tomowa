@@ -13,20 +13,19 @@ import type { SchedulingTx } from "./transaction.js";
  * Runs inside the verb that creates the Commitment (publish, update of start
  * or duration, approve and approveProposal), after that verb has locked the
  * Owner's Profile, so no new overlapping proposal can appear meanwhile.
- * Returns the ids of the Declined proposals.
  */
 export async function declineOverlappingProposals(
 	tx: SchedulingTx,
 	ownerId: string,
 	range: CommitmentRange,
 	now = new Date(),
-): Promise<string[]> {
+): Promise<void> {
 	const ownerAvailabilityIds = tx
 		.select({ id: availabilities.id })
 		.from(availabilities)
 		.where(eq(availabilities.ownerId, ownerId));
 
-	const declined = await tx
+	await tx
 		.update(sessionRequests)
 		.set({ status: "declined", respondedAt: now, updatedAt: now })
 		.where(
@@ -39,8 +38,5 @@ export async function declineOverlappingProposals(
 				// is passed as an ISO string.
 				sql`${sessionRequests.proposedStartsAt} + make_interval(mins => ${sessionRequests.proposedDurationMinutes}) > ${range.startsAt.toISOString()}::timestamptz`,
 			),
-		)
-		.returning({ id: sessionRequests.id });
-
-	return declined.map((row) => row.id);
+		);
 }

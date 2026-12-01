@@ -14,6 +14,10 @@ import { parseInput } from "../validation/parse-input.js";
 import type { CreateSessionResponseDto } from "../types/session.js";
 
 export async function getSessions(req: Request, res: Response) {
+	if (!req.user) {
+		throw new UnauthorizedError();
+	}
+
 	const query = parseInput(
 		paginationQuerySchema,
 		req.query,
@@ -33,7 +37,7 @@ export async function getSessionById(req: Request, res: Response) {
 	const { sessionId } = parseInput(
 		sessionIdSchema,
 		req.params,
-		"Validation failed.",
+		"Invalid session ID.",
 	);
 
 	const session = await sessionService.getSessionById(sessionId, req.user.id);
@@ -79,7 +83,9 @@ export async function updateSession(req: Request, res: Response) {
 		changes,
 	});
 
-	res.status(200).json(toSessionDto(updatedSession, true));
+	res
+		.status(200)
+		.json(toSessionDto(updatedSession, { includeMeetingLink: true }));
 }
 
 export async function deleteSession(req: Request, res: Response) {

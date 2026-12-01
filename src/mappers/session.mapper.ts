@@ -34,9 +34,14 @@ interface OwnedSessionDtoSource extends FullSessionWithOwnerDtoSource {
 	totalRequestCount: number;
 }
 
+/** Whether the response shows the Session's Meeting Link. */
+export interface SessionDtoOptions {
+	includeMeetingLink?: boolean;
+}
+
 export function toSessionDto(
 	session: SessionDtoSource,
-	includeMeetingLink = false,
+	{ includeMeetingLink = false }: SessionDtoOptions = {},
 ): SessionDto {
 	return {
 		sessionId: session.id,
@@ -59,10 +64,10 @@ export function toSessionDto(
 
 export function toSessionWithOwnerDto(
 	source: SessionWithOwnerDtoSource,
-	includeMeetingLink = false,
+	options: SessionDtoOptions = {},
 ): SessionWithOwnerDto {
 	return {
-		...toSessionDto(source.session, includeMeetingLink),
+		...toSessionDto(source.session, options),
 		owner: toPublicProfileSummaryDto(source.owner),
 	};
 }
@@ -71,7 +76,7 @@ export function toOwnedSessionDto(
 	source: OwnedSessionDtoSource,
 ): OwnedSessionDto {
 	return {
-		...toSessionWithOwnerDto(source, true),
+		...toSessionWithOwnerDto(source, { includeMeetingLink: true }),
 		meetingLink: source.session.meetingLink,
 		requestSummary: {
 			pending: source.pendingRequestCount,
@@ -87,7 +92,7 @@ export function toBookedSessionDto(
 	source: FullSessionWithOwnerDtoSource,
 ): BookedSessionDto {
 	return {
-		...toSessionWithOwnerDto(source, true),
+		...toSessionWithOwnerDto(source, { includeMeetingLink: true }),
 		meetingLink: source.session.meetingLink,
 	};
 }

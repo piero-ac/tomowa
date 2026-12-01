@@ -37,13 +37,11 @@ export interface ProposeInput {
 export function propose(input: ProposeInput): Promise<SelectSessionRequest> {
 	return inSchedulingTransaction(async (tx) => {
 		// The Owner never changes, so it can be read before any lock.
-		const unlocked = await findAvailability(tx, input.availabilityId);
+		const { ownerId } = await findAvailability(tx, input.availabilityId);
 
-		if (unlocked.ownerId === input.requesterId) {
+		if (ownerId === input.requesterId) {
 			throw new ForbiddenError("You cannot propose on your own Availability.");
 		}
-
-		const ownerId = unlocked.ownerId;
 
 		await lockProfiles(tx, [ownerId, input.requesterId]);
 

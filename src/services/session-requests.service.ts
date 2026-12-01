@@ -3,7 +3,7 @@ import {
 	toUserSessionRequestDto,
 	toSessionRequestWithRequesterDto,
 } from "../mappers/session-request.mapper.js";
-import { availabilityMessages } from "../availability/messages.js";
+import { availabilityMessages } from "../availability/index.js";
 import * as availabilityRepository from "../repositories/availabilities.repository.js";
 import * as sessionRequestRepository from "../repositories/session-requests.repository.js";
 import * as sessionRepository from "../repositories/sessions.repository.js";
