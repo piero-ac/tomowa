@@ -366,7 +366,7 @@ ownership fields cannot be changed.
 
 ### `GET /me/sessions-created`
 
-List sessions owned by the authenticated user, newest first, including their
+List sessions owned by the authenticated user, soonest start first, including their
 request summary and private meeting link.
 
 ### `GET /me/availabilities`
