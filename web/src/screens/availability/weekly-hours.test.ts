@@ -1,4 +1,4 @@
-import { formatHours, openMinutes, timeZoneCity } from "./weekly-hours";
+import { formatHours, openMinutes } from "./weekly-hours";
 
 describe("weekly hours", () => {
 	it("counts a window ending at 24:00 up to the end of the day", () => {
@@ -19,9 +19,5 @@ describe("weekly hours", () => {
 		expect(formatHours(120)).toBe("2h");
 		expect(formatHours(150)).toBe("2.5h");
 		expect(formatHours(45)).toBe("0.8h");
-	});
-
-	it("names a time zone by its city", () => {
-		expect(timeZoneCity("America/Argentina/Buenos_Aires")).toBe("Buenos Aires");
 	});
 });

@@ -43,8 +43,3 @@ export function openMinutes(
 export function formatHours(minutes: number) {
 	return `${Math.round(minutes / 6) / 10}h`;
 }
-
-/** "Asia/Tokyo" → "Tokyo", "America/Argentina/Buenos_Aires" → "Buenos Aires". */
-export function timeZoneCity(timeZone: string) {
-	return (timeZone.split("/").at(-1) ?? timeZone).replaceAll("_", " ");
-}

@@ -7,15 +7,19 @@ export type ApiSchemas = components["schemas"];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
-/** Messages per request-body field, from a `400` ValidationErrorResponse. */
-export type FieldErrors = Partial<Record<string, string[]>>;
-
-/** A non-2xx response, carrying the API's `message` and any field errors. */
+/**
+ * A non-2xx response, carrying the API's `message` and, for a 400 validation
+ * error, its messages per field (`fieldErrors.username`, …).
+ */
 export class ApiError extends Error {
 	readonly status: number;
-	readonly fieldErrors: FieldErrors;
+	readonly fieldErrors: Record<string, string[]>;
 
-	constructor(status: number, message: string, fieldErrors: FieldErrors = {}) {
+	constructor(
+		status: number,
+		message: string,
+		fieldErrors: Record<string, string[]> = {},
+	) {
 		super(message);
 		this.name = "ApiError";
 		this.status = status;
@@ -72,22 +76,20 @@ export function unwrap<T>(result: {
 }): T {
 	if (result.response.ok) return result.data as T;
 
-	const error =
+	const error = (
 		typeof result.error === "object" && result.error !== null
-			? (result.error as {
-					message?: unknown;
-					errors?: { fieldErrors?: unknown };
-				})
-			: {};
+			? result.error
+			: {}
+	) as Partial<ApiSchemas["ValidationErrorResponse"]>;
+
 	const message =
 		typeof error.message === "string"
 			? error.message
 			: `Request failed with status ${result.response.status}.`;
-	const fieldErrors =
-		typeof error.errors?.fieldErrors === "object" &&
-		error.errors.fieldErrors !== null
-			? (error.errors.fieldErrors as FieldErrors)
-			: {};
 
-	throw new ApiError(result.response.status, message, fieldErrors);
+	throw new ApiError(
+		result.response.status,
+		message,
+		error.errors?.fieldErrors ?? {},
+	);
 }

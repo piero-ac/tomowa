@@ -23,6 +23,23 @@ export const defaultHandlers = [
 		return response(200).json(profiles[persona]);
 	}),
 
+	// Answers with the Persona's fixture Profile updated by the body (not
+	// remembered: a later GET returns the fixture again).
+	http.patch("/api/me/profile", async ({ request, response }) => {
+		const persona = personaForRequest(request);
+		if (!persona) return response(401).json(unauthorized);
+		const changes = await request.json();
+		return response(200).json({
+			...profiles[persona],
+			...changes,
+			username:
+				changes.username === undefined
+					? profiles[persona].username
+					: (changes.username?.toLowerCase() ?? null),
+			updatedAt: new Date().toISOString(),
+		});
+	}),
+
 	// No Availabilities yet (the first-time state).
 	http.get("/api/me/availabilities", ({ request, response }) => {
 		if (!personaForRequest(request)) return response(401).json(unauthorized);

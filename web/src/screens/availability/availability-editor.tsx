@@ -41,14 +41,10 @@ import {
 import { Textarea } from "@/components/ui/textarea";
 import { Toggle } from "@/components/ui/toggle";
 import { languageOptions } from "@/lib/languages";
+import { timeZoneCity } from "@/time-zone/time-zone";
 
 import { type DraftWindow, WeeklyHoursEditor } from "./weekly-hours-editor";
-import {
-	formatHours,
-	openMinutes,
-	timeZoneCity,
-	toMinutes,
-} from "./weekly-hours";
+import { formatHours, openMinutes, toMinutes } from "./weekly-hours";
 
 type Availability = ApiSchemas["Availability"];
 type Profile = ApiSchemas["Profile"];
