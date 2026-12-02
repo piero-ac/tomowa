@@ -41,11 +41,11 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { initialsOf } from "@/lib/people";
+import { firstNameOf, initialsOf, nameOf } from "@/lib/people";
 import { formatDate, formatTime } from "@/time-zone/time-zone";
 import { useViewerTimeZone } from "@/time-zone/use-viewer-time-zone";
 
-import { formatLanguages, formatTimeRange, profileName } from "./format";
+import { formatLanguages, formatTimeRange } from "./format";
 
 /** Sessions → Upcoming: the viewer's Bookings and open published Sessions. */
 export function UpcomingTab() {
@@ -89,7 +89,7 @@ function UpcomingCard({
 }) {
 	const { timeZone } = useViewerTimeZone();
 	const { session } = item;
-	const ownerName = profileName(session.owner);
+	const ownerName = nameOf(session.owner);
 
 	let heading: string;
 	let initials: string;
@@ -98,22 +98,28 @@ function UpcomingCard({
 	let actions: ReactNode;
 
 	if (item.kind === "booking") {
-		const counterpart = profileName(item.counterpart);
-		heading = `${session.title} with ${counterpart}`;
-		initials = initialsOf(counterpart);
+		const counterpart = item.counterpart && nameOf(item.counterpart);
+		heading = counterpart
+			? `${session.title} with ${counterpart}`
+			: session.title;
+		initials = initialsOf(counterpart ?? ownerName);
 		badge = <Badge>Booked</Badge>;
-		if (item.fromAvailability) {
+		if (item.approved?.fromAvailability) {
 			origin =
 				item.role === "owner"
 					? "From your availability"
-					: `From ${firstName(ownerName)}'s availability`;
+					: `From ${firstNameOf(session.owner)}'s availability`;
 		}
+		// Cancel Booking needs the approved request; Cancel Session doesn't.
+		const canCancel = item.role === "owner" || item.approved !== null;
 		actions = (
 			<>
 				<MeetingLinkButton href={session.meetingLink} />
-				<Button variant="outline" onClick={onCancel}>
-					{item.role === "partner" ? "Cancel Booking" : "Cancel Session"}
-				</Button>
+				{canCancel && (
+					<Button variant="outline" onClick={onCancel}>
+						{item.role === "partner" ? "Cancel Booking" : "Cancel Session"}
+					</Button>
+				)}
 			</>
 		);
 	} else {
@@ -202,34 +208,41 @@ function CancelDialog({
 	if (!shown) return null;
 
 	const { session } = shown;
-	const ownerName = profileName(session.owner);
+	const ownerName = nameOf(session.owner);
 	const at = `${formatDate(session.startsAt, timeZone)} at ${formatTime(session.startsAt, timeZone)}`;
-	const isBooking = shown.kind === "booking" && shown.role === "partner";
+	// The Partner's Cancel Booking (which needs the approved request), else the
+	// Owner's Cancel Session. Decided once; everything below follows it.
+	const booking =
+		shown.kind === "booking" && shown.role === "partner"
+			? shown.approved
+			: null;
+	const isBooking = booking !== null;
 
 	let description: string;
 	let done: { title: string; description?: string };
-	if (shown.kind === "booking" && shown.role === "partner") {
-		const availability = `${firstName(ownerName)}'s availability`;
-		description = shown.fromAvailability
+	if (booking) {
+		const availability = `${firstNameOf(session.owner)}'s availability`;
+		description = booking.fromAvailability
 			? `Your session with ${ownerName} on ${at} will be cancelled. That time becomes free again in ${availability}, so anyone can propose it.`
 			: `You'll leave “${session.title}” with ${ownerName} on ${at}. The session opens again so other people can request it.`;
 		done = {
 			title: "Booking cancelled",
-			description: shown.fromAvailability
+			description: booking.fromAvailability
 				? `That time is free again in ${availability}.`
 				: "The session is open for requests again.",
 		};
 	} else {
-		const booking =
-			shown.kind === "booking"
-				? `, including ${profileName(shown.counterpart)}'s booking`
-				: "";
-		description = `“${session.title}” on ${at} will be cancelled, and so will every active request on it${booking}. This can't be undone.`;
+		const partner =
+			shown.kind === "booking" && shown.counterpart
+				? `, including ${nameOf(shown.counterpart)}'s booking`
+				: shown.kind === "booking"
+					? ", including its booking"
+					: "";
+		description = `“${session.title}” on ${at} will be cancelled, and so will every active request on it${partner}. This can't be undone.`;
 		done = { title: "Session cancelled" };
 	}
 
 	function confirm() {
-		if (!shown) return;
 		const onSuccess = () =>
 			toast.success(done.title, { description: done.description });
 		const onError = (error: Error) =>
@@ -240,9 +253,9 @@ function CancelDialog({
 				{ description: error.message },
 			);
 
-		if (shown.kind === "booking" && shown.role === "partner") {
+		if (booking) {
 			cancelBooking.mutate(
-				{ sessionId: session.sessionId, requestId: shown.requestId },
+				{ sessionId: session.sessionId, requestId: booking.requestId },
 				{ onSuccess, onError },
 			);
 		} else {
@@ -284,11 +297,6 @@ function MeetingLinkButton({ href }: { href: string }) {
 			</a>
 		</Button>
 	);
-}
-
-/** "Akari Tanaka" → "Akari", as in "From Akari's availability". */
-function firstName(name: string) {
-	return name.split(/\s+/)[0] ?? name;
 }
 
 function NothingBooked() {

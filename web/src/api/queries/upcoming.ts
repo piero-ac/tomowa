@@ -12,6 +12,14 @@ type BookedSession = ApiSchemas["BookedSession"];
 type OwnedSession = ApiSchemas["OwnedSession"];
 type PublicProfile = ApiSchemas["PublicProfile"];
 
+type Person = Pick<PublicProfile, "displayName" | "username">;
+
+interface ApprovedRequest {
+	requestId: string;
+	/** Whether the Session came from an Availability rather than being published. */
+	fromAvailability: boolean;
+}
+
 /** One entry in Sessions → Upcoming. */
 export type UpcomingItem =
 	| {
@@ -19,12 +27,16 @@ export type UpcomingItem =
 			session: BookedSession;
 			/** The viewer hosts it (Owner) or joined it (Partner). */
 			role: "owner" | "partner";
-			/** The approved Session Request that made the Booking. */
-			requestId: string;
-			/** Whether the Session came from an Availability rather than being published. */
-			fromAvailability: boolean;
-			/** The other person: the Partner when the viewer hosts, else the Owner. */
-			counterpart: Pick<PublicProfile, "displayName" | "username">;
+			/**
+			 * The approved Session Request that made the Booking, or null when it
+			 * can't be found: the Booking is still shown, without what needs it.
+			 */
+			approved: ApprovedRequest | null;
+			/**
+			 * The other person: the Owner when the viewer joined, else the Partner
+			 * (null without the approved request).
+			 */
+			counterpart: Person | null;
 	  }
 	| { kind: "open"; session: OwnedSession };
 
@@ -108,14 +120,12 @@ export function useUpcoming() {
 		const approved = hostedRequests[index]?.data?.find(
 			(request) => request.status === "approved",
 		);
-		if (!approved) return;
 		items.push({
 			kind: "booking",
 			session,
 			role: "owner",
-			requestId: approved.requestId,
-			fromAvailability: approved.availabilityId !== null,
-			counterpart: approved.requester,
+			approved: approved ? approvedRequest(approved) : null,
+			counterpart: approved?.requester ?? null,
 		});
 	});
 
@@ -126,13 +136,11 @@ export function useUpcoming() {
 				request.status === "approved" &&
 				request.sessionId === session.sessionId,
 		);
-		if (!approved) continue;
 		items.push({
 			kind: "booking",
 			session,
 			role: "partner",
-			requestId: approved.requestId,
-			fromAvailability: approved.availabilityId !== null,
+			approved: approved ? approvedRequest(approved) : null,
 			counterpart: session.owner,
 		});
 	}
@@ -148,6 +156,16 @@ export function useUpcoming() {
 	);
 
 	return { isPending: false, error: null, data: items } as const;
+}
+
+function approvedRequest(request: {
+	requestId: string;
+	availabilityId: string | null;
+}): ApprovedRequest {
+	return {
+		requestId: request.requestId,
+		fromAvailability: request.availabilityId !== null,
+	};
 }
 
 /** Cancel Booking: the Partner cancels their approved Session Request. */

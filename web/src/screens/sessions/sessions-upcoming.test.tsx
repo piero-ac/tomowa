@@ -217,6 +217,40 @@ describe("Sessions, Upcoming: listing", () => {
 		const list = await openUpcoming(user);
 		expect(within(list).getAllByRole("listitem")).toHaveLength(1);
 	});
+
+	it("still shows a hosted Booking whose approved request can't be found", async () => {
+		const hosted = hostedBooking();
+		upcoming({ booked: [hosted], requestsOn: { [hosted.sessionId]: [] } });
+		const { user } = renderApp({ route: "/sessions", as: "owner" });
+
+		const card = within(within(await openUpcoming(user)).getByRole("listitem"));
+		expect(card.getByText(hosted.title)).toBeInTheDocument();
+		expect(card.getByText("you host")).toBeInTheDocument();
+		expect(card.getByText("Booked")).toBeInTheDocument();
+		expect(
+			card.getByRole("link", { name: "Meeting link" }),
+		).toBeInTheDocument();
+		expect(
+			card.getByRole("button", { name: "Cancel Session" }),
+		).toBeInTheDocument();
+	});
+
+	it("still shows a joined Booking whose approved request can't be found, without Cancel Booking", async () => {
+		const joined = joinedBooking();
+		upcoming({ booked: [joined], myRequests: [] });
+		const { user } = renderApp({ route: "/sessions", as: "requester" });
+
+		const card = within(within(await openUpcoming(user)).getByRole("listitem"));
+		expect(
+			card.getByText("Ordering food with Akari Tanaka"),
+		).toBeInTheDocument();
+		expect(
+			card.getByRole("link", { name: "Meeting link" }),
+		).toBeInTheDocument();
+		expect(
+			card.queryByRole("button", { name: "Cancel Booking" }),
+		).not.toBeInTheDocument();
+	});
 });
 
 /** The POSTs or DELETEs the app sent to a path. */
