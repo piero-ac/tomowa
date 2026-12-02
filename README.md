@@ -172,6 +172,20 @@ npm run dev
 
 The API runs at `http://localhost:3001`.
 
+### Web app
+
+The web app lives in the `web/` npm workspace (Vite, React, Tailwind and
+shadcn/ui). Add its origin, `http://localhost:5173`, to the API's
+`CORS_ALLOWED_ORIGINS`, then:
+
+```bash
+cp web/.env.example web/.env.local   # sets VITE_API_BASE_URL
+npm run dev -w @tomowa/web
+```
+
+`VITE_API_BASE_URL` is read at build time. After editing `openapi.yaml`,
+regenerate the web app's API types with `npm run api:types`.
+
 ## Testing
 
 Integration tests use the local Supabase environment and reseed it before
@@ -206,6 +220,16 @@ npm run openapi:lint
 npm run lint
 npm run build
 npm run test:typecheck
+```
+
+Run the web app's checks and screen-level tests (Vitest, React Testing Library
+and MSW, no API needed):
+
+```bash
+npm run test -w @tomowa/web
+npm run lint -w @tomowa/web
+npm run typecheck -w @tomowa/web
+npm run format:check -w @tomowa/web
 ```
 
 ## Database migrations
