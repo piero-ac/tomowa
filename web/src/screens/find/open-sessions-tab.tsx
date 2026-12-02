@@ -77,6 +77,15 @@ export function OpenSessionsTab() {
 
 	return (
 		<div className="flex flex-col gap-4">
+			{myRequests.isError && (
+				<Alert variant="destructive">
+					<AlertTitle>Couldn't check your requests</AlertTitle>
+					<AlertDescription>
+						{myRequests.error.message} Requesting is unavailable until this
+						loads.
+					</AlertDescription>
+				</Alert>
+			)}
 			<div className={cardGrid}>
 				{items.map((session) => (
 					<OpenSessionCard

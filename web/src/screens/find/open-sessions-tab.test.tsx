@@ -258,4 +258,34 @@ describe("Find, Open sessions", () => {
 			card.getByRole("button", { name: "Request this session" }),
 		).toBeEnabled();
 	});
+
+	it("says when the viewer's own requests couldn't be loaded", async () => {
+		server.use(
+			http.get("/api/sessions", ({ response }) =>
+				response(200).json({
+					items: [openSession({ title: "Talk about food" })],
+					nextCursor: null,
+				}),
+			),
+			http.get("/api/me/session-requests", ({ response }) =>
+				response(429).json({
+					message: "Too many requests. Please try again later.",
+				}),
+			),
+		);
+		await openTheTab();
+
+		const alert = await screen.findByRole("alert");
+		expect(
+			within(alert).getByText("Couldn't check your requests"),
+		).toBeInTheDocument();
+		expect(
+			within(alert).getByText(
+				"Too many requests. Please try again later. Requesting is unavailable until this loads.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.getByRole("article", { name: "Talk about food" }),
+		).toBeInTheDocument();
+	});
 });
