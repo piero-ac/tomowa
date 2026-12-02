@@ -379,6 +379,16 @@ first, including their meeting links. See [Availability](#availability).
 List requests made by the authenticated user, newest first, joined with session
 and owner details.
 
+### `GET /me/requests-to-review`
+
+List every pending Session Request awaiting the authenticated user's decision
+as Owner whose time has not started, soonest start first: requests to join
+their published Sessions (`kind: "join"`) and proposals within their
+Availabilities, including deleted ones (`kind: "proposal"`). Each item carries
+the Requester's public profile and the `sessionId` or `availabilityId` to
+Approve or Decline it through. The response is `{ items, total }` and is not
+paginated.
+
 ### `GET /me/sessions-booked`
 
 List upcoming booked sessions in start-time order where the authenticated user
