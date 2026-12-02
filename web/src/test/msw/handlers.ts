@@ -72,4 +72,14 @@ export const defaultHandlers = [
 		if (!personaForRequest(request)) return response(401).json(unauthorized);
 		return response(200).json({ items: [], nextCursor: null });
 	}),
+
+	// Sessions → Upcoming: no Bookings and no Sessions created.
+	http.get("/api/me/sessions-booked", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
+	http.get("/api/me/sessions-created", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
 ];

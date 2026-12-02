@@ -2,6 +2,7 @@ import { ScreenHeader } from "@/components/layout/screen-header";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { RequestsTab } from "./requests-tab";
+import { UpcomingTab } from "./upcoming-tab";
 
 export function SessionsScreen() {
 	return (
@@ -19,7 +20,7 @@ export function SessionsScreen() {
 					<RequestsTab />
 				</TabsContent>
 				<TabsContent value="upcoming">
-					{/* Bookings and open published Sessions: #75. */}
+					<UpcomingTab />
 				</TabsContent>
 			</Tabs>
 		</>
