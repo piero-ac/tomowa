@@ -15,7 +15,7 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import { formatWeekdays, initialsOf } from "@/lib/people";
-import { placeOf, utcOffsetOf } from "@/lib/time-zone";
+import { timeZoneLabel } from "@/time-zone/time-zone";
 
 /** One Owner in Find: who they are, what they offer, and when. */
 export function OwnerCard({
@@ -41,9 +41,7 @@ export function OwnerCard({
 						<h3>{name}</h3>
 					</CardTitle>
 					{owner.timezone && (
-						<CardDescription>
-							{placeOf(owner.timezone)} · {utcOffsetOf(owner.timezone)}
-						</CardDescription>
+						<CardDescription>{timeZoneLabel(owner.timezone)}</CardDescription>
 					)}
 				</div>
 			</CardHeader>
