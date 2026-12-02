@@ -10,6 +10,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
+import { OpenSessionsTab } from "./open-sessions-tab";
 import { PeopleTab, type LanguageMatch } from "./people-tab";
 
 export function FindScreen() {
@@ -20,9 +21,10 @@ export function FindScreen() {
 			? { learningLanguage, nativeLanguage }
 			: null;
 
-	// Find's tabs, in order. The "Open sessions" tab (#73) goes after People.
+	// Find's tabs, in order.
 	const tabs: { value: string; label: string; content: ReactNode }[] = [
 		{ value: "people", label: "People", content: <PeopleTab match={match} /> },
+		{ value: "sessions", label: "Open sessions", content: <OpenSessionsTab /> },
 	];
 
 	return (

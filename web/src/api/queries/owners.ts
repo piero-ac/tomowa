@@ -63,8 +63,9 @@ export function useOpenings(availabilityId: string) {
 
 /**
  * Proposes a Session at an Opening (`POST /api/availabilities/{id}/requests`).
- * Whatever happens, the Availability's Openings are refetched: on a conflict
- * the time was taken meanwhile and the viewer needs the fresh list.
+ * Refreshes "Sent by you"; whatever happens, the Availability's Openings are
+ * refetched too: on a conflict the time was taken meanwhile and the viewer
+ * needs the fresh list.
  */
 export function useProposeTime(availabilityId: string) {
 	const api = useApi();
@@ -77,6 +78,8 @@ export function useProposeTime(availabilityId: string) {
 					body,
 				}),
 			),
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: queryKeys.mySessionRequests }),
 		onSettled: () =>
 			queryClient.invalidateQueries({
 				queryKey: queryKeys.openings(availabilityId),

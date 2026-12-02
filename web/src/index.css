@@ -29,6 +29,8 @@
 	--border: #e7e5e4;
 	--input: #d6d3d1;
 	--ring: #a8a29e;
+	--warning: #fffaf0;
+	--warning-border: #d6a15a;
 }
 
 .dark {
@@ -51,6 +53,8 @@
 	--border: #2e2926;
 	--input: #44403c;
 	--ring: #78716c;
+	--warning: #231a0a;
+	--warning-border: #a16207;
 }
 
 /* `desktop:` switches to the side nav, as in the *-Desktop artboards. */
@@ -83,6 +87,8 @@
 	--color-border: var(--border);
 	--color-input: var(--input);
 	--color-ring: var(--ring);
+	--color-warning: var(--warning);
+	--color-warning-border: var(--warning-border);
 }
 
 @layer base {

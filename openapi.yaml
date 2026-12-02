@@ -1083,6 +1083,36 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/me/requests-to-review:
+    get:
+      tags:
+        - Me
+      summary: List Session Requests to review
+      description: >
+        Returns every pending Session Request awaiting the authenticated
+        user's decision as Owner whose time has not started: requests to join
+        their published Sessions (`kind: join`) and proposals within their
+        Availabilities, including deleted ones (`kind: proposal`). Items are
+        ordered by start time, soonest first, then by request ID. Approve or
+        Decline a `join` request through
+        `/api/sessions/{sessionId}/requests/{requestId}` and a `proposal`
+        through `/api/availabilities/{availabilityId}/requests/{requestId}`.
+        `total` is the number of items.
+      operationId: listMyRequestsToReview
+      responses:
+        "200":
+          description: The Session Requests awaiting the authenticated user's decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestsToReview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/sessions-booked:
     get:
       tags:
@@ -1775,6 +1805,84 @@ components:
               oneOf:
                 - $ref: "#/components/schemas/SessionWithOwner"
                 - type: "null"
+
+    RequestToReview:
+      type: object
+      additionalProperties: false
+      description: >
+        A pending Session Request awaiting the Owner's decision. A `join`
+        request has `sessionId` and `sessionTitle`; a `proposal` has
+        `availabilityId`. The start, duration and languages are the
+        Session's, or the proposal's and its Availability's.
+      required:
+        - requestId
+        - kind
+        - sessionId
+        - availabilityId
+        - sessionTitle
+        - startsAt
+        - durationMinutes
+        - targetLanguage
+        - helpLanguage
+        - message
+        - createdAt
+        - requester
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - join
+            - proposal
+        sessionId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        availabilityId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        sessionTitle:
+          type:
+            - string
+            - "null"
+        startsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        targetLanguage:
+          type: string
+        helpLanguage:
+          type: string
+        message:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        requester:
+          $ref: "#/components/schemas/PublicProfile"
+
+    RequestsToReview:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestToReview"
+        total:
+          type: integer
+          minimum: 0
 
     SessionsPage:
       type: object
