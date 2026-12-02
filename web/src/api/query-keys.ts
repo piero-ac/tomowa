@@ -4,6 +4,11 @@
  */
 export const queryKeys = {
 	myProfile: ["me", "profile"],
+	myAvailabilities: ["me", "availabilities"],
+	/** Every `GET /api/owners` list, whatever its filters. */
+	owners: ["owners"],
+	matchingOwners: (filters: { targetLanguage: string; helpLanguage: string }) =>
+		["owners", filters] as const,
 	/** Session Requests awaiting the viewer's decision; also drives the nav badge. */
 	requestsToReview: ["me", "requests-to-review"],
 	/** The viewer's own Session Requests ("Sent by you"). */

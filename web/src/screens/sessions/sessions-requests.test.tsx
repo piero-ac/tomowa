@@ -1,11 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 
 import type { ApiSchemas } from "@/api/client";
-import { profiles } from "@/test/fixtures/personas";
+import { ownerAvailability } from "@/test/fixtures/availabilities";
 import {
 	joinRequestToReview,
 	proposalToReview,
-	publicProfile,
 	sentJoinRequest,
 	sentProposal,
 } from "@/test/fixtures/session-requests";
@@ -95,18 +94,9 @@ function sending(initial: UserSessionRequest[]) {
 		),
 		http.get("/api/availabilities/{availabilityId}", ({ params, response }) =>
 			response(200).json({
+				...ownerAvailability,
 				availabilityId: params.availabilityId,
-				ownerId: profiles.owner.userId,
-				owner: publicProfile(profiles.owner),
-				timezone: "Asia/Tokyo",
-				targetLanguage: "日本語",
-				helpLanguage: "Español",
-				description: "Weekday mornings.",
-				allowedDurations: [30, 60],
-				minimumNoticeHours: 12,
-				windows: [{ weekday: 1, startTime: "07:00", endTime: "09:00" }],
-				createdAt: "2026-01-01T00:00:00.000Z",
-				updatedAt: "2026-01-01T00:00:00.000Z",
+				meetingLink: undefined,
 			}),
 		),
 		http.post(
@@ -150,7 +140,7 @@ describe("Sessions, Requests: to review", () => {
 		expect(within(proposal).getByText("Lucía Flores")).toBeInTheDocument();
 		expect(within(proposal).getByText("proposed a time")).toBeInTheDocument();
 		expect(
-			within(proposal).getByText(/Fri, Jan 11 · 7:00\sAM – 7:30\sAM/),
+			within(proposal).getByText(/Fri, Jan 11 · 7:00\sam – 7:30\sam/),
 		).toBeInTheDocument();
 		expect(
 			within(proposal).getByText("日本語 · help in Español"),
@@ -165,7 +155,7 @@ describe("Sessions, Requests: to review", () => {
 			within(join).getByText("asked to join Ordering food"),
 		).toBeInTheDocument();
 		expect(
-			within(join).getByText(/Fri, Jan 11 · 9:15\sAM – 10:00\sAM/),
+			within(join).getByText(/Fri, Jan 11 · 9:15\sam – 10:00\sam/),
 		).toBeInTheDocument();
 		expect(within(join).getByText("45 min")).toBeInTheDocument();
 	});
@@ -327,7 +317,7 @@ describe("Sessions, Requests: sent by you", () => {
 			within(proposalCard).getByText("you proposed a time"),
 		).toBeInTheDocument();
 		expect(
-			within(proposalCard).getByText(/Thu, Jan 10 · 5:00\sPM – 5:30\sPM/),
+			within(proposalCard).getByText(/Thu, Jan 10 · 5:00\spm – 5:30\spm/),
 		).toBeInTheDocument();
 		expect(
 			within(proposalCard).getByText("日本語 · help in Español"),

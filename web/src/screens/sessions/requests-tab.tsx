@@ -46,14 +46,10 @@ import {
 } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
+import { initialsOf } from "@/lib/people";
+import { useViewerTimeZone } from "@/time-zone/use-viewer-time-zone";
 
-import {
-	formatLanguages,
-	formatTimeRange,
-	initials,
-	profileName,
-	useViewerTimeZone,
-} from "./format";
+import { formatLanguages, formatTimeRange, profileName } from "./format";
 
 type RequestToReview = ApiSchemas["RequestToReview"];
 type UserSessionRequest = ApiSchemas["UserSessionRequest"];
@@ -92,7 +88,7 @@ export function RequestsTab() {
 }
 
 function ToReview({ items }: { items: RequestToReview[] }) {
-	const timeZone = useViewerTimeZone();
+	const { timeZone } = useViewerTimeZone();
 	const decide = useDecideRequest();
 	const [approving, setApproving] = useState<RequestToReview | null>(null);
 	const [failure, setFailure] = useState<{
@@ -203,7 +199,7 @@ function ToReview({ items }: { items: RequestToReview[] }) {
 }
 
 function SentByYou({ items }: { items: UserSessionRequest[] }) {
-	const timeZone = useViewerTimeZone();
+	const { timeZone } = useViewerTimeZone();
 	const cancel = useCancelRequest();
 	const [failure, setFailure] = useState<string | null>(null);
 	const availabilities = useAvailabilities(
@@ -338,7 +334,7 @@ function RequestCard({
 		<Card className="h-full">
 			<CardHeader className="flex items-center gap-3">
 				<Avatar>
-					<AvatarFallback>{initials(name)}</AvatarFallback>
+					<AvatarFallback>{initialsOf(name)}</AvatarFallback>
 				</Avatar>
 				<div className="flex min-w-0 flex-1 flex-col gap-0.5">
 					<CardTitle>{name}</CardTitle>

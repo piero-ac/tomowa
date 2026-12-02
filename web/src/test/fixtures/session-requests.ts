@@ -5,9 +5,25 @@ import { profiles } from "./personas";
 type RequestToReview = ApiSchemas["RequestToReview"];
 type UserSessionRequest = ApiSchemas["UserSessionRequest"];
 type PublicProfileSummary = ApiSchemas["PublicProfileSummary"];
+type PublicProfile = ApiSchemas["PublicProfile"];
 type Profile = ApiSchemas["Profile"];
 
-export function publicProfile(profile: Profile): PublicProfileSummary {
+/** What others see of a Persona's Profile. */
+export function publicProfile(profile: Profile): PublicProfile {
+	return {
+		userId: profile.userId,
+		displayName: profile.displayName,
+		username: profile.username,
+		bio: profile.bio,
+		avatarKey: profile.avatarKey,
+		nativeLanguage: profile.nativeLanguage,
+		learningLanguage: profile.learningLanguage,
+		timezone: profile.timezone,
+	};
+}
+
+/** The short form of a Persona's Profile, as on a Session's Owner. */
+export function profileSummary(profile: Profile): PublicProfileSummary {
 	return {
 		userId: profile.userId,
 		displayName: profile.displayName,
@@ -19,13 +35,15 @@ export function publicProfile(profile: Profile): PublicProfileSummary {
 }
 
 /** A Requester who is not one of the Personas. */
-export const haruto: PublicProfileSummary = {
+export const haruto: PublicProfile = {
 	userId: "00000000-0000-4000-8000-000000000010",
 	displayName: "Haruto Mori",
 	username: "haruto",
+	bio: null,
 	avatarKey: null,
 	nativeLanguage: "Español",
 	learningLanguage: "日本語",
+	timezone: "Europe/Madrid",
 };
 
 /** A proposal within the owner Persona's Availability, from the requester. */
@@ -89,7 +107,7 @@ export function sentJoinRequest(
 		session: {
 			sessionId: "20000000-0000-4000-8000-000000000002",
 			ownerId: profiles.owner.userId,
-			owner: publicProfile(profiles.owner),
+			owner: profileSummary(profiles.owner),
 			title: "Daily routines",
 			targetLanguage: "日本語",
 			helpLanguage: "Español",

@@ -34,4 +34,34 @@ export const defaultHandlers = [
 		if (!personaForRequest(request)) return response(401).json(unauthorized);
 		return response(200).json({ items: [], nextCursor: null });
 	}),
+
+	// Answers with the Persona's fixture Profile updated by the body (not
+	// remembered: a later GET returns the fixture again).
+	http.patch("/api/me/profile", async ({ request, response }) => {
+		const persona = personaForRequest(request);
+		if (!persona) return response(401).json(unauthorized);
+		const changes = await request.json();
+		return response(200).json({
+			...profiles[persona],
+			...changes,
+			username:
+				changes.username === undefined
+					? profiles[persona].username
+					: (changes.username?.toLowerCase() ?? null),
+			updatedAt: new Date().toISOString(),
+		});
+	}),
+
+	// Find's People tab calls this on every visit; tests that need Owners
+	// override it.
+	http.get("/api/owners", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
+
+	// No Availabilities yet (the first-time state).
+	http.get("/api/me/availabilities", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
 ];

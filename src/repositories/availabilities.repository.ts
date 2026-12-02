@@ -10,10 +10,14 @@ import {
 import { nextPage, type PageOrder } from "../lib/pagination.js";
 import type { PaginationInput } from "../types/pagination.js";
 
-export interface BrowseAvailabilitiesInput extends PaginationInput {
-	viewerId: string;
+export interface LanguageFilters {
 	targetLanguage?: string;
 	helpLanguage?: string;
+}
+
+export interface BrowseAvailabilitiesInput
+	extends PaginationInput, LanguageFilters {
+	viewerId: string;
 }
 
 const newestFirst: PageOrder = {
@@ -31,6 +35,18 @@ function sameLanguage(
 		: eq(sql`lower(${column})`, value.toLowerCase());
 }
 
+/**
+ * Live Availabilities matching the language filters (case-insensitive exact
+ * match); a filter left out matches any language.
+ */
+export function liveAvailabilityMatching(filters: LanguageFilters) {
+	return and(
+		isNull(availabilities.deletedAt),
+		sameLanguage(availabilities.targetLanguage, filters.targetLanguage),
+		sameLanguage(availabilities.helpLanguage, filters.helpLanguage),
+	);
+}
+
 /** Live Availabilities of other Owners, newest first. */
 export async function browseAvailabilities(input: BrowseAvailabilitiesInput) {
 	const page = nextPage(newestFirst, input);
@@ -41,10 +57,8 @@ export async function browseAvailabilities(input: BrowseAvailabilitiesInput) {
 		.innerJoin(profiles, eq(profiles.id, availabilities.ownerId))
 		.where(
 			and(
-				isNull(availabilities.deletedAt),
+				liveAvailabilityMatching(input),
 				ne(availabilities.ownerId, input.viewerId),
-				sameLanguage(availabilities.targetLanguage, input.targetLanguage),
-				sameLanguage(availabilities.helpLanguage, input.helpLanguage),
 				page.after,
 			),
 		)

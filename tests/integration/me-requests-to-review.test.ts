@@ -211,6 +211,8 @@ describe("GET /api/me/requests-to-review", () => {
 				avatarKey: requesterProfile.body.avatarKey,
 				nativeLanguage: requesterProfile.body.nativeLanguage,
 				learningLanguage: requesterProfile.body.learningLanguage,
+				bio: requesterProfile.body.bio,
+				timezone: requesterProfile.body.timezone,
 			},
 		});
 

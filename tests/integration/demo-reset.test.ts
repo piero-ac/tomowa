@@ -229,7 +229,7 @@ describe("resetDemoData", () => {
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
 			availabilitiesDeleted: availabilitiesBeforeReset.length,
-			availabilitiesCreated: 1,
+			availabilitiesCreated: 3,
 		});
 
 		const resetProfiles = await db
@@ -272,9 +272,14 @@ describe("resetDemoData", () => {
 		);
 		expect(resetSessions).toHaveLength(4);
 		expect(resetRequests).toHaveLength(5);
+		expect(resetAvailabilities).toHaveLength(
+			expectedBaseline.availabilities.length,
+		);
 		expect(resetAvailabilities).toEqual(
-			expectedBaseline.availabilities.map((availability) =>
-				expect.objectContaining(availability),
+			expect.arrayContaining(
+				expectedBaseline.availabilities.map((availability) =>
+					expect.objectContaining(availability),
+				),
 			),
 		);
 		expect(resetWindows).toHaveLength(
@@ -316,8 +321,8 @@ describe("resetDemoData", () => {
 			requestsCreated: 5,
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
-			availabilitiesDeleted: 1,
-			availabilitiesCreated: 1,
+			availabilitiesDeleted: 3,
+			availabilitiesCreated: 3,
 		});
 	});
 

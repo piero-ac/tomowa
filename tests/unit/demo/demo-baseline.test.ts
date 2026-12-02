@@ -89,7 +89,10 @@ describe("buildDemoBaseline", () => {
 		);
 
 		expect(ownerProfile?.timezone).toBe("America/New_York");
-		expect(baseline.availabilities).toEqual([
+		const ownerAvailabilities = baseline.availabilities.filter(
+			(availability) => availability.ownerId === userIds.owner,
+		);
+		expect(ownerAvailabilities).toEqual([
 			expect.objectContaining({
 				ownerId: userIds.owner,
 				targetLanguage: "Japanese",
@@ -99,12 +102,14 @@ describe("buildDemoBaseline", () => {
 			}),
 		]);
 
-		const [availability] = baseline.availabilities;
+		const [availability] = ownerAvailabilities;
+		const windows = baseline.availabilityWindows.filter(
+			(window) => window.availabilityId === availability?.id,
+		);
 
-		expect(baseline.availabilityWindows.length).toBeGreaterThan(0);
+		expect(windows.length).toBeGreaterThan(0);
 
-		for (const window of baseline.availabilityWindows) {
-			expect(window.availabilityId).toBe(availability?.id);
+		for (const window of windows) {
 			expect(window.weekday).toBeGreaterThanOrEqual(1);
 			expect(window.weekday).toBeLessThanOrEqual(7);
 			// Evening: between 17:00 and midnight, on quarter hours.
@@ -160,7 +165,9 @@ describe("buildDemoBaseline", () => {
 		(nowIso) => {
 			const at = new Date(nowIso);
 			const baseline = buildDemoBaseline(userIds, at);
-			const [availability] = baseline.availabilities;
+			const availability = baseline.availabilities.find(
+				(item) => item.ownerId === userIds.owner,
+			);
 			const owner = baseline.profiles.find(
 				(profile) => profile.id === userIds.owner,
 			);
@@ -200,7 +207,9 @@ describe("buildDemoBaseline", () => {
 			expect(
 				isOpening(
 					{
-						windows: baseline.availabilityWindows,
+						windows: baseline.availabilityWindows.filter(
+							(window) => window.availabilityId === availability?.id,
+						),
 						timezone: owner!.timezone,
 						allowedDurations: availability!.allowedDurations!,
 						minimumNoticeHours: availability!.minimumNoticeHours!,
@@ -221,4 +230,26 @@ describe("buildDemoBaseline", () => {
 			}
 		},
 	);
+
+	it("gives the requester persona two Availabilities that both match the owner persona's languages", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const ownerProfile = baseline.profiles.find(
+			(profile) => profile.id === userIds.owner,
+		);
+		const requesterAvailabilities = baseline.availabilities.filter(
+			(availability) => availability.ownerId === userIds.requester,
+		);
+
+		expect(requesterAvailabilities).toHaveLength(2);
+
+		for (const availability of requesterAvailabilities) {
+			expect(availability.targetLanguage).toBe(ownerProfile?.learningLanguage);
+			expect(availability.helpLanguage).toBe(ownerProfile?.nativeLanguage);
+			expect(
+				baseline.availabilityWindows.some(
+					(window) => window.availabilityId === availability.id,
+				),
+			).toBe(true);
+		}
+	});
 });

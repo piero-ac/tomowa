@@ -6,6 +6,7 @@ import { ApiProvider } from "@/api/api-provider";
 import { ApiError, createApiClient } from "@/api/client";
 import { AuthProvider } from "@/auth/auth-provider";
 import { createSessionStore } from "@/auth/session-store";
+import { Toaster } from "@/components/ui/sonner";
 import { ThemeProvider } from "@/theme/theme-provider";
 
 type Router = ReturnType<typeof createBrowserRouter>;
@@ -57,6 +58,7 @@ export function App({ router, apiBaseUrl }: AppProps) {
 					<ApiProvider client={apiClient}>
 						<RouterProvider router={router} />
 					</ApiProvider>
+					<Toaster />
 				</AuthProvider>
 			</QueryClientProvider>
 		</ThemeProvider>

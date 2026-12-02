@@ -11,7 +11,10 @@ import type {
 	UserSessionRequestDto,
 } from "../types/session-request.js";
 import { toSessionWithOwnerDto } from "./session.mapper.js";
-import { toPublicProfileSummaryDto } from "./profile.mapper.js";
+import {
+	toPublicProfileDto,
+	toPublicProfileSummaryDto,
+} from "./profile.mapper.js";
 
 interface UserSessionRequestDtoSource {
 	request: SelectSessionRequest;
@@ -89,7 +92,7 @@ export function toJoinRequestToReviewDto(source: {
 		helpLanguage: session.helpLanguage,
 		message: request.message,
 		createdAt: request.createdAt.toISOString(),
-		requester: toPublicProfileSummaryDto(requester),
+		requester: toPublicProfileDto(requester),
 	};
 }
 
@@ -116,6 +119,6 @@ export function toProposalToReviewDto(source: {
 		helpLanguage: availability.helpLanguage,
 		message: request.message,
 		createdAt: request.createdAt.toISOString(),
-		requester: toPublicProfileSummaryDto(requester),
+		requester: toPublicProfileDto(requester),
 	};
 }

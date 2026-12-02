@@ -1,6 +1,6 @@
 import type { SelectSessionRequest } from "../db/schema.js";
 import type { SessionWithOwnerDto } from "./session.js";
-import type { PublicProfileSummaryDto } from "./profile.js";
+import type { PublicProfileDto, PublicProfileSummaryDto } from "./profile.js";
 
 export type SessionRequestStatus = SelectSessionRequest["status"];
 
@@ -48,7 +48,7 @@ export interface RequestToReviewDto {
 	helpLanguage: string;
 	message: string | null;
 	createdAt: string;
-	requester: PublicProfileSummaryDto;
+	requester: PublicProfileDto;
 }
 
 export interface RequestsToReviewDto {

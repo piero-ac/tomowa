@@ -6,6 +6,7 @@ import { Logo } from "@/components/logo";
 import { Button } from "@/components/ui/button";
 
 import { MainNav } from "./main-nav";
+import { TimeZoneBadge } from "./time-zone-badge";
 
 /**
  * The signed-in layout from the design: bottom nav on mobile, side nav from
@@ -17,6 +18,7 @@ export function AppShell() {
 			<main className="mx-auto flex w-full max-w-[1040px] min-w-0 flex-1 flex-col gap-5 px-4 pt-4 pb-7 desktop:px-10 desktop:pt-8 desktop:pb-10">
 				<header className="flex items-center justify-between gap-3">
 					<Logo className="desktop:hidden" />
+					<TimeZoneBadge />
 					<AccountMenu />
 				</header>
 				<Outlet />
