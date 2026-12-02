@@ -579,6 +579,31 @@ describe("Availability", () => {
 				"https://meet.example.test/akari-english",
 			);
 		});
+
+		it("keeps unsaved edits when switching tabs", async () => {
+			givenMyAvailabilities([ownerAvailability, ownerSecondAvailability]);
+			const { user } = renderApp({ route: "/availability", as: "owner" });
+			const tabs = await screen.findByRole("tablist");
+
+			const link = within(screen.getByRole("tabpanel")).getByLabelText(
+				"Meeting link",
+			);
+			await user.clear(link);
+			await user.type(link, "https://meet.example.test/unsaved");
+			await user.click(
+				within(tabs).getByRole("tab", { name: "English · help in 日本語" }),
+			);
+			expect(
+				within(screen.getByRole("tabpanel")).getByLabelText("Meeting link"),
+			).toHaveValue("https://meet.example.test/akari-english");
+			await user.click(
+				within(tabs).getByRole("tab", { name: "日本語 · help in Español" }),
+			);
+
+			expect(
+				within(screen.getByRole("tabpanel")).getByLabelText("Meeting link"),
+			).toHaveValue("https://meet.example.test/unsaved");
+		});
 	});
 
 	it("shows the API's message when saving fails for another reason", async () => {

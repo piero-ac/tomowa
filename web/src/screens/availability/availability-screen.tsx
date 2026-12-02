@@ -189,11 +189,15 @@ function AvailabilityTabs({
 					</TabsTrigger>
 				))}
 			</TabsList>
+			{/* Every editor stays mounted, hidden when inactive, so switching tabs
+			    keeps unsaved edits. */}
 			{tabs.map((tab) => (
 				<TabsContent
 					key={tab.key}
 					value={tab.value}
-					className="flex flex-col gap-3"
+					forceMount
+					hidden={tab.value !== current.value}
+					className="flex flex-col gap-3 data-[state=inactive]:hidden"
 				>
 					{panel(tab)}
 				</TabsContent>

@@ -3,7 +3,7 @@ import {
 	CircleCheckIcon,
 	TriangleAlertIcon,
 } from "lucide-react";
-import { type FormEvent, useState } from "react";
+import { type FormEvent, useId, useState } from "react";
 
 import { ApiError, type ApiSchemas } from "@/api/client";
 import { useSaveAvailability } from "@/api/queries/availabilities";
@@ -124,6 +124,9 @@ export function AvailabilityEditor({
 	/** Called with the new ID when this editor publishes a new Availability. */
 	onPublished?: (availabilityId: string) => void;
 }) {
+	// Several editors can be mounted at once (one per tab), so ids are unique.
+	const idPrefix = useId();
+	const fieldId = (name: string) => `${idPrefix}availability-${name}`;
 	const [draft, setDraft] = useState<Draft | null>(() =>
 		availability ? draftFrom(availability, profile) : null,
 	);
@@ -250,7 +253,7 @@ export function AvailabilityEditor({
 				<CardContent className="flex flex-col gap-5 px-4">
 					<div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
 						<LanguageField
-							id="availability-target"
+							id={fieldId("target")}
 							label="Practise"
 							value={draft.targetLanguage}
 							options={options}
@@ -258,7 +261,7 @@ export function AvailabilityEditor({
 							onChange={(targetLanguage) => change({ targetLanguage })}
 						/>
 						<LanguageField
-							id="availability-help"
+							id={fieldId("help")}
 							label="Help in"
 							value={draft.helpLanguage}
 							options={options}
@@ -268,12 +271,12 @@ export function AvailabilityEditor({
 					</div>
 
 					<Field className="gap-2">
-						<FieldLabel id="availability-lengths">
+						<FieldLabel id={fieldId("lengths")}>
 							Session lengths people can pick
 						</FieldLabel>
 						<div
 							role="group"
-							aria-labelledby="availability-lengths"
+							aria-labelledby={fieldId("lengths")}
 							className="flex flex-wrap gap-2"
 						>
 							{durations.map((minutes) => (
@@ -298,16 +301,14 @@ export function AvailabilityEditor({
 					</Field>
 
 					<Field className="gap-2">
-						<FieldLabel htmlFor="availability-notice">
-							Minimum notice
-						</FieldLabel>
+						<FieldLabel htmlFor={fieldId("notice")}>Minimum notice</FieldLabel>
 						<NativeSelect
-							id="availability-notice"
+							id={fieldId("notice")}
 							className="h-11 w-full"
 							value={draft.minimumNoticeHours}
 							aria-invalid={!!fieldErrors.minimumNoticeHours}
 							aria-describedby={errorId(
-								"availability-notice",
+								fieldId("notice"),
 								fieldErrors.minimumNoticeHours,
 							)}
 							onChange={(e) =>
@@ -323,55 +324,55 @@ export function AvailabilityEditor({
 								))}
 						</NativeSelect>
 						<FieldError
-							id="availability-notice-error"
+							id={fieldId("notice-error")}
 							errors={messages(fieldErrors.minimumNoticeHours)}
 						/>
 					</Field>
 
 					<Field className="gap-2">
-						<FieldLabel htmlFor="availability-link">Meeting link</FieldLabel>
+						<FieldLabel htmlFor={fieldId("link")}>Meeting link</FieldLabel>
 						<Input
-							id="availability-link"
+							id={fieldId("link")}
 							type="url"
 							className="h-11"
 							placeholder="https://meet.example.com/your-room"
 							value={draft.meetingLink}
 							aria-invalid={!!fieldErrors.meetingLink}
 							aria-describedby={[
-								"availability-link-hint",
-								errorId("availability-link", fieldErrors.meetingLink),
+								fieldId("link-hint"),
+								errorId(fieldId("link"), fieldErrors.meetingLink),
 							]
 								.filter(Boolean)
 								.join(" ")}
 							onChange={(e) => change({ meetingLink: e.target.value })}
 						/>
-						<FieldDescription id="availability-link-hint" className="text-xs">
+						<FieldDescription id={fieldId("link-hint")} className="text-xs">
 							Only you and the person you approve can see it.
 						</FieldDescription>
 						<FieldError
-							id="availability-link-error"
+							id={fieldId("link-error")}
 							errors={messages(fieldErrors.meetingLink)}
 						/>
 					</Field>
 
 					<Field className="gap-2">
-						<FieldLabel htmlFor="availability-description">
+						<FieldLabel htmlFor={fieldId("description")}>
 							What to expect
 						</FieldLabel>
 						<Textarea
-							id="availability-description"
+							id={fieldId("description")}
 							className="min-h-22"
 							placeholder="A line or two about how you like to practise."
 							value={draft.description}
 							aria-invalid={!!fieldErrors.description}
 							aria-describedby={errorId(
-								"availability-description",
+								fieldId("description"),
 								fieldErrors.description,
 							)}
 							onChange={(e) => change({ description: e.target.value })}
 						/>
 						<FieldError
-							id="availability-description-error"
+							id={fieldId("description-error")}
 							errors={messages(fieldErrors.description)}
 						/>
 					</Field>
@@ -412,8 +413,8 @@ function messages(list: string[] | undefined) {
 }
 
 /** The ID of a field's error, for `aria-describedby`, when it has errors. */
-function errorId(fieldId: string, errors: string[] | undefined) {
-	return errors?.length ? `${fieldId}-error` : undefined;
+function errorId(id: string, errors: string[] | undefined) {
+	return errors?.length ? `${id}-error` : undefined;
 }
 
 function LanguageField({
