@@ -1,7 +1,10 @@
 import { screen, waitFor, within } from "@testing-library/react";
 
 import type { ApiSchemas } from "@/api/client";
-import { ownerAvailability } from "@/test/fixtures/availabilities";
+import {
+	ownerAvailability,
+	ownerSecondAvailability,
+} from "@/test/fixtures/availabilities";
 import { http } from "@/test/msw/http";
 import { server } from "@/test/msw/server";
 import { renderApp } from "@/test/render-app";
@@ -341,6 +344,243 @@ describe("Availability", () => {
 			expect(
 				screen.getByRole("button", { name: "Save availability" }),
 			).toBeDisabled();
+		});
+	});
+
+	it("has no tabs with a single Availability", async () => {
+		givenMyAvailabilities([ownerAvailability]);
+		renderApp({ route: "/availability", as: "owner" });
+
+		expect(
+			await screen.findByRole("region", { name: "Weekly hours" }),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
+		expect(screen.queryByRole("tab")).not.toBeInTheDocument();
+	});
+
+	it("publishes a second Availability from the New availability tab", async () => {
+		const second = {
+			...ownerSecondAvailability,
+			availabilityId: "10000000-0000-4000-8000-000000000099",
+		};
+		let items = [ownerAvailability];
+		server.use(
+			http.get("/api/me/availabilities", ({ response }) =>
+				response(200).json({ items, nextCursor: null }),
+			),
+			http.post("/api/availabilities", ({ response }) => {
+				items = [second, ...items];
+				return response(201).json({ availabilityId: second.availabilityId });
+			}),
+		);
+		const { user, requests } = renderApp({
+			route: "/availability",
+			as: "owner",
+		});
+
+		await user.click(
+			await screen.findByRole("button", { name: "New availability" }),
+		);
+
+		const tabs = screen.getByRole("tablist");
+		expect(
+			within(tabs).getByRole("tab", { name: "New availability" }),
+		).toHaveAttribute("aria-selected", "true");
+		await user.click(screen.getByRole("button", { name: /weekend mornings/i }));
+		const details = screen.getByRole("region", { name: "Session details" });
+		await user.selectOptions(
+			within(details).getByLabelText("Practise"),
+			"English",
+		);
+		await user.selectOptions(
+			within(details).getByLabelText("Help in"),
+			"日本語",
+		);
+		await user.type(
+			within(details).getByLabelText("Meeting link"),
+			"https://meet.example.test/akari-english",
+		);
+		await user.click(
+			within(details).getByRole("button", { name: "Save availability" }),
+		);
+
+		expect(await within(details).findByRole("status")).toHaveTextContent(
+			"Availability published",
+		);
+		await waitFor(() =>
+			expect(
+				within(screen.getByRole("tablist"))
+					.getAllByRole("tab")
+					.map((tab) => tab.textContent),
+			).toEqual([
+				"English · help in 日本語",
+				"日本語 · help in Español",
+				"New availability",
+			]),
+		);
+		expect(
+			screen.getByRole("tab", { name: "English · help in 日本語" }),
+		).toHaveAttribute("aria-selected", "true");
+		// Still the same editor: it keeps its confirmation.
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Availability published",
+		);
+		const post = requests.find((r) => r.method === "POST");
+		expect(await post?.json()).toMatchObject({
+			targetLanguage: "English",
+			helpLanguage: "日本語",
+			windows: [6, 7].map((weekday) => ({
+				weekday,
+				startTime: "09:00",
+				endTime: "11:00",
+			})),
+		});
+	});
+
+	describe("deleting", () => {
+		function givenDeletableAvailabilities(initial: Availability[]) {
+			let items = initial;
+			server.use(
+				http.get("/api/me/availabilities", ({ response }) =>
+					response(200).json({ items, nextCursor: null }),
+				),
+				http.delete(
+					"/api/availabilities/{availabilityId}",
+					({ params, response }) => {
+						items = items.filter(
+							(a) => a.availabilityId !== params.availabilityId,
+						);
+						return response(204).empty();
+					},
+				),
+			);
+		}
+
+		it("deletes the selected Availability after confirming, then shows the one left", async () => {
+			givenDeletableAvailabilities([
+				ownerAvailability,
+				ownerSecondAvailability,
+			]);
+			const { user, requests } = renderApp({
+				route: "/availability",
+				as: "owner",
+			});
+			await user.click(
+				await screen.findByRole("tab", { name: "English · help in 日本語" }),
+			);
+
+			// Cancelling keeps it.
+			await user.click(
+				screen.getByRole("button", { name: "Delete availability" }),
+			);
+			await user.click(
+				within(screen.getByRole("alertdialog")).getByRole("button", {
+					name: "Cancel",
+				}),
+			);
+			expect(requests.some((r) => r.method === "DELETE")).toBe(false);
+
+			await user.click(
+				screen.getByRole("button", { name: "Delete availability" }),
+			);
+			const dialog = screen.getByRole("alertdialog");
+			expect(dialog).toHaveTextContent("English · help in 日本語");
+			await user.click(within(dialog).getByRole("button", { name: "Delete" }));
+
+			await waitFor(() =>
+				expect(screen.queryByRole("tablist")).not.toBeInTheDocument(),
+			);
+			expect(
+				screen.getByText("6.5h open each week · Tokyo time"),
+			).toBeInTheDocument();
+			expect(requests.find((r) => r.method === "DELETE")?.url).toMatch(
+				`/api/availabilities/${ownerSecondAvailability.availabilityId}`,
+			);
+		});
+
+		it("returns to the first-time state after deleting the only Availability", async () => {
+			givenDeletableAvailabilities([ownerAvailability]);
+			const { user } = renderApp({ route: "/availability", as: "owner" });
+
+			await user.click(
+				await screen.findByRole("button", { name: "Delete availability" }),
+			);
+			await user.click(
+				within(screen.getByRole("alertdialog")).getByRole("button", {
+					name: "Delete",
+				}),
+			);
+
+			expect(
+				await screen.findByRole("heading", { name: "No weekly hours yet" }),
+			).toBeInTheDocument();
+			expect(
+				screen.queryByRole("button", { name: "Delete availability" }),
+			).not.toBeInTheDocument();
+		});
+
+		it("shows the API's message when deleting fails", async () => {
+			givenMyAvailabilities([ownerAvailability]);
+			server.use(
+				http.delete("/api/availabilities/{availabilityId}", ({ response }) =>
+					response(403).json({
+						message: "Only the owner can delete this Availability.",
+					}),
+				),
+			);
+			const { user } = renderApp({ route: "/availability", as: "owner" });
+
+			await user.click(
+				await screen.findByRole("button", { name: "Delete availability" }),
+			);
+			await user.click(
+				within(screen.getByRole("alertdialog")).getByRole("button", {
+					name: "Delete",
+				}),
+			);
+
+			expect(
+				await within(screen.getByRole("alertdialog")).findByText(
+					"Only the owner can delete this Availability.",
+				),
+			).toBeInTheDocument();
+		});
+	});
+
+	describe("several Availabilities", () => {
+		it("shows one tab per Availability, labelled by its language pair", async () => {
+			givenMyAvailabilities([ownerAvailability, ownerSecondAvailability]);
+			const { user } = renderApp({ route: "/availability", as: "owner" });
+
+			const tabs = await screen.findByRole("tablist");
+			expect(
+				within(tabs)
+					.getAllByRole("tab")
+					.map((tab) => tab.textContent),
+			).toEqual([
+				"日本語 · help in Español",
+				"English · help in 日本語",
+				"New availability",
+			]);
+			expect(
+				within(tabs).getByRole("tab", { name: "日本語 · help in Español" }),
+			).toHaveAttribute("aria-selected", "true");
+			expect(
+				screen.getByText("6.5h open each week · Tokyo time"),
+			).toBeInTheDocument();
+
+			await user.click(
+				within(tabs).getByRole("tab", { name: "English · help in 日本語" }),
+			);
+
+			const panel = screen.getByRole("tabpanel");
+			expect(
+				within(panel).getByText("1h open each week · Tokyo time"),
+			).toBeInTheDocument();
+			expect(within(panel).getByLabelText("Practise")).toHaveValue("English");
+			expect(within(panel).getByLabelText("Meeting link")).toHaveValue(
+				"https://meet.example.test/akari-english",
+			);
 		});
 	});
 

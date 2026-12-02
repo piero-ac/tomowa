@@ -4,11 +4,9 @@ import {
 	TriangleAlertIcon,
 } from "lucide-react";
 import { type FormEvent, useState } from "react";
-import { Link } from "react-router";
 
 import { ApiError, type ApiSchemas } from "@/api/client";
 import { useSaveAvailability } from "@/api/queries/availabilities";
-import { paths } from "@/app/paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {
@@ -114,14 +112,17 @@ function noticeLabel(hours: number) {
  * The designed single-Availability editor: weekly hours plus Session details,
  * saved with "Save availability". Given no Availability it starts with the
  * first-time state's starting points and publishes a new one. A Profile
- * without a time zone blocks publishing and links to Profile.
+ * without a time zone blocks publishing (the screen says why).
  */
 export function AvailabilityEditor({
 	availability,
 	profile,
+	onPublished,
 }: {
 	availability: Availability | null;
 	profile: Profile;
+	/** Called with the new ID when this editor publishes a new Availability. */
+	onPublished?: (availabilityId: string) => void;
 }) {
 	const [draft, setDraft] = useState<Draft | null>(() =>
 		availability ? draftFrom(availability, profile) : null,
@@ -139,57 +140,38 @@ export function AvailabilityEditor({
 		save.reset();
 	};
 
-	const missingTimeZone = !timeZone && (
-		<Alert variant="warning">
-			<TriangleAlertIcon />
-			<AlertTitle>Add your time zone first</AlertTitle>
-			<AlertDescription>
-				Weekly hours are written in your own time zone, so we need it before you
-				can publish availability.
-				<Button asChild variant="outline" className="mt-2.5">
-					<Link to={paths.profile}>Go to profile</Link>
-				</Button>
-			</AlertDescription>
-		</Alert>
-	);
-
 	if (!draft) {
 		return (
-			<>
-				{missingTimeZone}
-				<Empty className="border border-dashed border-input bg-background px-5 py-8 md:p-8">
-					<EmptyHeader>
-						<EmptyMedia variant="icon" className="size-12">
-							<CalendarPlusIcon />
-						</EmptyMedia>
-						<EmptyTitle>
-							<h2>No weekly hours yet</h2>
-						</EmptyTitle>
-						<EmptyDescription>
-							Pick a starting point. You can change every window afterwards.
-						</EmptyDescription>
-					</EmptyHeader>
-					<EmptyContent className="max-w-80 gap-2">
-						{startingPoints.map((point) => (
-							<Button
-								key={point.name}
-								type="button"
-								variant="outline"
-								disabled={!timeZone}
-								className="h-auto w-full flex-col items-start gap-0.5 px-4 py-3 text-left whitespace-normal"
-								onClick={() =>
-									setDraft(draftFrom(null, profile, point.windows))
-								}
-							>
-								<span>{point.name}</span>
-								<span className="text-xs font-normal text-muted-foreground">
-									{point.summary}
-								</span>
-							</Button>
-						))}
-					</EmptyContent>
-				</Empty>
-			</>
+			<Empty className="border border-dashed border-input bg-background px-5 py-8 md:p-8">
+				<EmptyHeader>
+					<EmptyMedia variant="icon" className="size-12">
+						<CalendarPlusIcon />
+					</EmptyMedia>
+					<EmptyTitle>
+						<h2>No weekly hours yet</h2>
+					</EmptyTitle>
+					<EmptyDescription>
+						Pick a starting point. You can change every window afterwards.
+					</EmptyDescription>
+				</EmptyHeader>
+				<EmptyContent className="max-w-80 gap-2">
+					{startingPoints.map((point) => (
+						<Button
+							key={point.name}
+							type="button"
+							variant="outline"
+							disabled={!timeZone}
+							className="h-auto w-full flex-col items-start gap-0.5 px-4 py-3 text-left whitespace-normal"
+							onClick={() => setDraft(draftFrom(null, profile, point.windows))}
+						>
+							<span>{point.name}</span>
+							<span className="text-xs font-normal text-muted-foreground">
+								{point.summary}
+							</span>
+						</Button>
+					))}
+				</EmptyContent>
+			</Empty>
 		);
 	}
 
@@ -223,6 +205,7 @@ export function AvailabilityEditor({
 			availabilityId === undefined ? { body } : { availabilityId, body },
 			{
 				onSuccess: (id) => {
+					if (availabilityId === undefined) onPublished?.(id);
 					setAvailabilityId(id);
 					setSaved(true);
 				},
@@ -233,197 +216,194 @@ export function AvailabilityEditor({
 	const options = languageOptions(draft.targetLanguage, draft.helpLanguage);
 
 	return (
-		<>
-			{missingTimeZone}
-			<form
-				noValidate
-				onSubmit={submit}
-				className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-3"
-			>
-				<Card role="region" aria-label="Weekly hours" className="gap-4 py-4">
-					<CardHeader className="px-4">
-						<CardTitle className="text-base">
-							<h2>Weekly hours</h2>
-						</CardTitle>
-						<CardDescription>
-							{formatHours(openMinutes(draft.windows))} open each week
-							{timeZone && ` · ${timeZoneCity(timeZone)} time`}
-						</CardDescription>
-					</CardHeader>
-					<CardContent className="flex flex-col gap-3 px-4">
-						<WeeklyHoursEditor
-							windows={draft.windows}
-							onChange={(windows) => change({ windows })}
+		<form
+			noValidate
+			onSubmit={submit}
+			className="grid grid-cols-[repeat(auto-fit,minmax(min(320px,100%),1fr))] items-start gap-3"
+		>
+			<Card role="region" aria-label="Weekly hours" className="gap-4 py-4">
+				<CardHeader className="px-4">
+					<CardTitle className="text-base">
+						<h2>Weekly hours</h2>
+					</CardTitle>
+					<CardDescription>
+						{formatHours(openMinutes(draft.windows))} open each week
+						{timeZone && ` · ${timeZoneCity(timeZone)} time`}
+					</CardDescription>
+				</CardHeader>
+				<CardContent className="flex flex-col gap-3 px-4">
+					<WeeklyHoursEditor
+						windows={draft.windows}
+						onChange={(windows) => change({ windows })}
+					/>
+					<FieldError errors={messages(fieldErrors.windows)} />
+				</CardContent>
+			</Card>
+
+			<Card role="region" aria-label="Session details" className="gap-4 py-4">
+				<CardHeader className="px-4">
+					<CardTitle className="text-base">
+						<h2>Session details</h2>
+					</CardTitle>
+					<CardDescription>Applies to every window above.</CardDescription>
+				</CardHeader>
+				<CardContent className="flex flex-col gap-5 px-4">
+					<div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
+						<LanguageField
+							id="availability-target"
+							label="Practise"
+							value={draft.targetLanguage}
+							options={options}
+							errors={fieldErrors.targetLanguage}
+							onChange={(targetLanguage) => change({ targetLanguage })}
 						/>
-						<FieldError errors={messages(fieldErrors.windows)} />
-					</CardContent>
-				</Card>
+						<LanguageField
+							id="availability-help"
+							label="Help in"
+							value={draft.helpLanguage}
+							options={options}
+							errors={fieldErrors.helpLanguage}
+							onChange={(helpLanguage) => change({ helpLanguage })}
+						/>
+					</div>
 
-				<Card role="region" aria-label="Session details" className="gap-4 py-4">
-					<CardHeader className="px-4">
-						<CardTitle className="text-base">
-							<h2>Session details</h2>
-						</CardTitle>
-						<CardDescription>Applies to every window above.</CardDescription>
-					</CardHeader>
-					<CardContent className="flex flex-col gap-5 px-4">
-						<div className="grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-3">
-							<LanguageField
-								id="availability-target"
-								label="Practise"
-								value={draft.targetLanguage}
-								options={options}
-								errors={fieldErrors.targetLanguage}
-								onChange={(targetLanguage) => change({ targetLanguage })}
-							/>
-							<LanguageField
-								id="availability-help"
-								label="Help in"
-								value={draft.helpLanguage}
-								options={options}
-								errors={fieldErrors.helpLanguage}
-								onChange={(helpLanguage) => change({ helpLanguage })}
-							/>
-						</div>
-
-						<Field className="gap-2">
-							<FieldLabel id="availability-lengths">
-								Session lengths people can pick
-							</FieldLabel>
-							<div
-								role="group"
-								aria-labelledby="availability-lengths"
-								className="flex flex-wrap gap-2"
-							>
-								{durations.map((minutes) => (
-									<Toggle
-										key={minutes}
-										variant="outline"
-										className="h-11 px-3.5 data-[state=on]:border-foreground"
-										pressed={draft.allowedDurations.includes(minutes)}
-										onPressedChange={(pressed) =>
-											change({
-												allowedDurations: pressed
-													? [...draft.allowedDurations, minutes]
-													: draft.allowedDurations.filter((d) => d !== minutes),
-											})
-										}
-									>
-										{minutes} min
-									</Toggle>
-								))}
-							</div>
-							<FieldError errors={messages(fieldErrors.allowedDurations)} />
-						</Field>
-
-						<Field className="gap-2">
-							<FieldLabel htmlFor="availability-notice">
-								Minimum notice
-							</FieldLabel>
-							<NativeSelect
-								id="availability-notice"
-								className="h-11 w-full"
-								value={draft.minimumNoticeHours}
-								aria-invalid={!!fieldErrors.minimumNoticeHours}
-								aria-describedby={errorId(
-									"availability-notice",
-									fieldErrors.minimumNoticeHours,
-								)}
-								onChange={(e) =>
-									change({ minimumNoticeHours: Number(e.target.value) })
-								}
-							>
-								{[...new Set([...noticeOptions, draft.minimumNoticeHours])]
-									.toSorted((a, b) => a - b)
-									.map((hours) => (
-										<NativeSelectOption key={hours} value={hours}>
-											{noticeLabel(hours)}
-										</NativeSelectOption>
-									))}
-							</NativeSelect>
-							<FieldError
-								id="availability-notice-error"
-								errors={messages(fieldErrors.minimumNoticeHours)}
-							/>
-						</Field>
-
-						<Field className="gap-2">
-							<FieldLabel htmlFor="availability-link">Meeting link</FieldLabel>
-							<Input
-								id="availability-link"
-								type="url"
-								className="h-11"
-								placeholder="https://meet.example.com/your-room"
-								value={draft.meetingLink}
-								aria-invalid={!!fieldErrors.meetingLink}
-								aria-describedby={[
-									"availability-link-hint",
-									errorId("availability-link", fieldErrors.meetingLink),
-								]
-									.filter(Boolean)
-									.join(" ")}
-								onChange={(e) => change({ meetingLink: e.target.value })}
-							/>
-							<FieldDescription id="availability-link-hint" className="text-xs">
-								Only you and the person you approve can see it.
-							</FieldDescription>
-							<FieldError
-								id="availability-link-error"
-								errors={messages(fieldErrors.meetingLink)}
-							/>
-						</Field>
-
-						<Field className="gap-2">
-							<FieldLabel htmlFor="availability-description">
-								What to expect
-							</FieldLabel>
-							<Textarea
-								id="availability-description"
-								className="min-h-22"
-								placeholder="A line or two about how you like to practise."
-								value={draft.description}
-								aria-invalid={!!fieldErrors.description}
-								aria-describedby={errorId(
-									"availability-description",
-									fieldErrors.description,
-								)}
-								onChange={(e) => change({ description: e.target.value })}
-							/>
-							<FieldError
-								id="availability-description-error"
-								errors={messages(fieldErrors.description)}
-							/>
-						</Field>
-
-						{saved && (
-							<Alert role="status">
-								<CircleCheckIcon />
-								<AlertTitle>Availability published</AlertTitle>
-								<AlertDescription>
-									People can now propose times in your open hours.
-								</AlertDescription>
-							</Alert>
-						)}
-						{save.error && !hasFieldErrors && (
-							<Alert variant="destructive">
-								<TriangleAlertIcon />
-								<AlertTitle>Couldn't save your availability</AlertTitle>
-								<AlertDescription>{save.error.message}</AlertDescription>
-							</Alert>
-						)}
-					</CardContent>
-					<CardFooter className="px-4">
-						<Button
-							type="submit"
-							className="h-11 flex-1"
-							disabled={!timeZone || save.isPending}
+					<Field className="gap-2">
+						<FieldLabel id="availability-lengths">
+							Session lengths people can pick
+						</FieldLabel>
+						<div
+							role="group"
+							aria-labelledby="availability-lengths"
+							className="flex flex-wrap gap-2"
 						>
-							Save availability
-						</Button>
-					</CardFooter>
-				</Card>
-			</form>
-		</>
+							{durations.map((minutes) => (
+								<Toggle
+									key={minutes}
+									variant="outline"
+									className="h-11 px-3.5 data-[state=on]:border-foreground"
+									pressed={draft.allowedDurations.includes(minutes)}
+									onPressedChange={(pressed) =>
+										change({
+											allowedDurations: pressed
+												? [...draft.allowedDurations, minutes]
+												: draft.allowedDurations.filter((d) => d !== minutes),
+										})
+									}
+								>
+									{minutes} min
+								</Toggle>
+							))}
+						</div>
+						<FieldError errors={messages(fieldErrors.allowedDurations)} />
+					</Field>
+
+					<Field className="gap-2">
+						<FieldLabel htmlFor="availability-notice">
+							Minimum notice
+						</FieldLabel>
+						<NativeSelect
+							id="availability-notice"
+							className="h-11 w-full"
+							value={draft.minimumNoticeHours}
+							aria-invalid={!!fieldErrors.minimumNoticeHours}
+							aria-describedby={errorId(
+								"availability-notice",
+								fieldErrors.minimumNoticeHours,
+							)}
+							onChange={(e) =>
+								change({ minimumNoticeHours: Number(e.target.value) })
+							}
+						>
+							{[...new Set([...noticeOptions, draft.minimumNoticeHours])]
+								.toSorted((a, b) => a - b)
+								.map((hours) => (
+									<NativeSelectOption key={hours} value={hours}>
+										{noticeLabel(hours)}
+									</NativeSelectOption>
+								))}
+						</NativeSelect>
+						<FieldError
+							id="availability-notice-error"
+							errors={messages(fieldErrors.minimumNoticeHours)}
+						/>
+					</Field>
+
+					<Field className="gap-2">
+						<FieldLabel htmlFor="availability-link">Meeting link</FieldLabel>
+						<Input
+							id="availability-link"
+							type="url"
+							className="h-11"
+							placeholder="https://meet.example.com/your-room"
+							value={draft.meetingLink}
+							aria-invalid={!!fieldErrors.meetingLink}
+							aria-describedby={[
+								"availability-link-hint",
+								errorId("availability-link", fieldErrors.meetingLink),
+							]
+								.filter(Boolean)
+								.join(" ")}
+							onChange={(e) => change({ meetingLink: e.target.value })}
+						/>
+						<FieldDescription id="availability-link-hint" className="text-xs">
+							Only you and the person you approve can see it.
+						</FieldDescription>
+						<FieldError
+							id="availability-link-error"
+							errors={messages(fieldErrors.meetingLink)}
+						/>
+					</Field>
+
+					<Field className="gap-2">
+						<FieldLabel htmlFor="availability-description">
+							What to expect
+						</FieldLabel>
+						<Textarea
+							id="availability-description"
+							className="min-h-22"
+							placeholder="A line or two about how you like to practise."
+							value={draft.description}
+							aria-invalid={!!fieldErrors.description}
+							aria-describedby={errorId(
+								"availability-description",
+								fieldErrors.description,
+							)}
+							onChange={(e) => change({ description: e.target.value })}
+						/>
+						<FieldError
+							id="availability-description-error"
+							errors={messages(fieldErrors.description)}
+						/>
+					</Field>
+
+					{saved && (
+						<Alert role="status">
+							<CircleCheckIcon />
+							<AlertTitle>Availability published</AlertTitle>
+							<AlertDescription>
+								People can now propose times in your open hours.
+							</AlertDescription>
+						</Alert>
+					)}
+					{save.error && !hasFieldErrors && (
+						<Alert variant="destructive">
+							<TriangleAlertIcon />
+							<AlertTitle>Couldn't save your availability</AlertTitle>
+							<AlertDescription>{save.error.message}</AlertDescription>
+						</Alert>
+					)}
+				</CardContent>
+				<CardFooter className="px-4">
+					<Button
+						type="submit"
+						className="h-11 flex-1"
+						disabled={!timeZone || save.isPending}
+					>
+						Save availability
+					</Button>
+				</CardFooter>
+			</Card>
+		</form>
 	);
 }
 
