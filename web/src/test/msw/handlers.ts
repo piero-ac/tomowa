@@ -47,6 +47,12 @@ export const defaultHandlers = [
 		return response(200).json({ items: [], nextCursor: null });
 	}),
 
+	// No Availabilities yet (the first-time state).
+	http.get("/api/me/availabilities", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
+
 	// Find's Open sessions tab: no published Sessions, and the viewer has
 	// requested none. Tests that need some override these.
 	http.get("/api/sessions", ({ request, response }) => {
