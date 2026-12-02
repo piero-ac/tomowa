@@ -2,13 +2,13 @@ import type { ApiSchemas } from "@/api/client";
 
 import { profiles } from "./personas";
 
-type Availability = ApiSchemas["Availability"];
+type OwnAvailability = ApiSchemas["AvailabilityWithMeetingLink"];
 
 /**
  * The `owner` Persona's Availability as `GET /api/me/availabilities` returns
  * it (with its Meeting Link). Tests override fields with spreads.
  */
-export const ownerAvailability: Availability = {
+export const ownerAvailability: OwnAvailability = {
 	availabilityId: "10000000-0000-4000-8000-000000000001",
 	ownerId: profiles.owner.userId,
 	owner: {
@@ -39,7 +39,7 @@ export const ownerAvailability: Availability = {
  * A second Availability of the `owner` Persona, for screens with several
  * (English with help in 日本語, Sunday mornings).
  */
-export const ownerSecondAvailability: Availability = {
+export const ownerSecondAvailability: OwnAvailability = {
 	...ownerAvailability,
 	availabilityId: "10000000-0000-4000-8000-000000000002",
 	targetLanguage: "English",

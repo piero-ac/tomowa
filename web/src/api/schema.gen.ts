@@ -906,8 +906,10 @@ export interface components {
 			 */
 			meetingLink?: string;
 		};
-		AvailabilityWithMeetingLink: components["schemas"]["Availability"] &
-			Record<string, never>;
+		AvailabilityWithMeetingLink: components["schemas"]["Availability"] & {
+			/** Format: uri */
+			meetingLink: string;
+		};
 		/**
 		 * @example {
 		 *       "durationMinutes": 30,

@@ -2082,6 +2082,10 @@ components:
         - type: object
           required:
             - meetingLink
+          properties:
+            meetingLink:
+              type: string
+              format: uri
 
     Openings:
       type: object

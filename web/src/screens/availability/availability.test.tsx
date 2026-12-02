@@ -47,10 +47,7 @@ describe("Availability", () => {
 					response(200).json({
 						...ownerAvailability,
 						...(await request.json()),
-						// openapi-typescript turns AvailabilityWithMeetingLink's allOf
-						// into `Availability & Record<string, never>`, which no object
-						// satisfies.
-					} as ApiSchemas["AvailabilityWithMeetingLink"]),
+					}),
 			),
 		);
 		const { user, requests } = renderApp({
