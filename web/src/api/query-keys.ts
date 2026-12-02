@@ -4,4 +4,5 @@
  */
 export const queryKeys = {
 	myProfile: ["me", "profile"],
+	myAvailabilities: ["me", "availabilities"],
 } as const;

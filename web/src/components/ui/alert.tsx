@@ -10,6 +10,8 @@ const alertVariants = cva(
 				default: "bg-card text-card-foreground",
 				destructive:
 					"bg-card text-destructive *:data-[slot=alert-description]:text-destructive/90 [&>svg]:text-current",
+				// Not in stock shadcn: the design's amber "warning" alert.
+				warning: "border-warning-border bg-warning text-card-foreground",
 			},
 		},
 		defaultVariants: {
