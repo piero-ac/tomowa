@@ -1,12 +1,9 @@
-import {
-	useInfiniteQuery,
-	useMutation,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { unwrap } from "../client";
 import { queryKeys } from "../query-keys";
+import { useRefreshAfterSchedulingWrite } from "./scheduling-writes";
 
 /**
  * Upcoming published open Sessions (`GET /api/sessions`), one page at a
@@ -29,12 +26,12 @@ export function useOpenSessions() {
 
 /**
  * Requests to join a published Session
- * (`POST /api/sessions/{sessionId}/requests`). The viewer's requests are
- * refetched, so the new one shows in Sessions → "Sent by you".
+ * (`POST /api/sessions/{sessionId}/requests`). Refreshes what scheduling
+ * writes change, so the new one shows in Sessions → "Sent by you".
  */
 export function useRequestSession() {
 	const api = useApi();
-	const queryClient = useQueryClient();
+	const refresh = useRefreshAfterSchedulingWrite();
 	return useMutation({
 		mutationFn: async (sessionId: string) =>
 			unwrap(
@@ -42,7 +39,6 @@ export function useRequestSession() {
 					params: { path: { sessionId } },
 				}),
 			),
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: queryKeys.mySessionRequests }),
+		onSettled: refresh,
 	});
 }

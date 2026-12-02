@@ -1,13 +1,10 @@
-import {
-	useMutation,
-	useQueries,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { unwrap, type ApiSchemas } from "../client";
+import { fetchAllPages } from "../pagination";
 import { queryKeys } from "../query-keys";
+import { useRefreshAfterSchedulingWrite } from "./scheduling-writes";
 
 type RequestToReview = ApiSchemas["RequestToReview"];
 type UserSessionRequest = ApiSchemas["UserSessionRequest"];
@@ -24,9 +21,6 @@ export function useRequestsToReview() {
 	});
 }
 
-// The endpoint's largest page.
-const MY_REQUESTS_PAGE_LIMIT = 50;
-
 /**
  * Every Session Request the viewer has sent (`GET /api/me/session-requests`),
  * all pages, newest first, including proposals within Availabilities. The
@@ -39,25 +33,12 @@ export function useMySessionRequests<T = UserSessionRequest[]>(
 	const api = useApi();
 	return useQuery({
 		queryKey: queryKeys.mySessionRequests,
-		queryFn: async () => {
-			const items: UserSessionRequest[] = [];
-			let cursor: string | undefined;
-			do {
-				const page = unwrap(
-					await api.GET("/api/me/session-requests", {
-						params: {
-							query: {
-								limit: MY_REQUESTS_PAGE_LIMIT,
-								...(cursor && { cursor }),
-							},
-						},
-					}),
-				);
-				items.push(...page.items);
-				cursor = page.nextCursor ?? undefined;
-			} while (cursor);
-			return items;
-		},
+		queryFn: () =>
+			fetchAllPages(async (query) =>
+				unwrap(
+					await api.GET("/api/me/session-requests", { params: { query } }),
+				),
+			),
 		select,
 	});
 }
@@ -98,33 +79,6 @@ export function requestDurationMinutes(request: UserSessionRequest) {
 	);
 }
 
-/**
- * The Availabilities that proposals were made within, by ID: a proposal
- * carries neither its Owner nor its languages.
- */
-export function useAvailabilities(availabilityIds: string[]) {
-	const api = useApi();
-	return useQueries({
-		queries: [...new Set(availabilityIds)].map((availabilityId) => ({
-			queryKey: queryKeys.availability(availabilityId),
-			queryFn: async () =>
-				unwrap(
-					await api.GET("/api/availabilities/{availabilityId}", {
-						params: { path: { availabilityId } },
-					}),
-				),
-		})),
-		combine: (results) =>
-			new Map(
-				results.flatMap((result) =>
-					result.data
-						? [[result.data.availabilityId, result.data] as const]
-						: [],
-				),
-			),
-	});
-}
-
 export type Decision = "approve" | "decline";
 
 /**
@@ -133,7 +87,7 @@ export type Decision = "approve" | "decline";
  */
 export function useDecideRequest() {
 	const api = useApi();
-	const queryClient = useQueryClient();
+	const refresh = useRefreshAfterSchedulingWrite();
 
 	return useMutation({
 		mutationFn: async ({
@@ -181,21 +135,14 @@ export function useDecideRequest() {
 
 			throw new Error(`Request ${requestId} cannot be decided.`);
 		},
-		onSettled: () =>
-			Promise.all(
-				[
-					queryKeys.requestsToReview,
-					queryKeys.mySessionsBooked,
-					queryKeys.mySessionsCreated,
-				].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-			),
+		onSettled: refresh,
 	});
 }
 
 /** Cancel Request on one of the viewer's pending Session Requests. */
 export function useCancelRequest() {
 	const api = useApi();
-	const queryClient = useQueryClient();
+	const refresh = useRefreshAfterSchedulingWrite();
 
 	return useMutation({
 		mutationFn: async (request: UserSessionRequest) => {
@@ -221,7 +168,6 @@ export function useCancelRequest() {
 
 			throw new Error(`Request ${requestId} cannot be cancelled.`);
 		},
-		onSettled: () =>
-			queryClient.invalidateQueries({ queryKey: queryKeys.mySessionRequests }),
+		onSettled: refresh,
 	});
 }

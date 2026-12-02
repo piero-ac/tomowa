@@ -58,7 +58,7 @@ export function AvailabilityScreen() {
 						</Alert>
 					)}
 					<AvailabilityTabs
-						availabilities={availabilities.data.items}
+						availabilities={availabilities.data}
 						profile={profile.data}
 					/>
 				</>

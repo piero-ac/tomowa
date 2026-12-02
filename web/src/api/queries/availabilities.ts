@@ -1,23 +1,54 @@
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import {
+	useMutation,
+	useQueries,
+	useQuery,
+	useQueryClient,
+} from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { type ApiSchemas, unwrap } from "../client";
+import { fetchAllPages } from "../pagination";
 import { queryKeys } from "../query-keys";
 
 /**
  * The signed-in Owner's Availabilities, newest first, with Meeting Links
- * (`GET /api/me/availabilities`). Only the first page (up to 50, the API's
- * maximum).
+ * (`GET /api/me/availabilities`, every page).
  */
 export function useMyAvailabilities() {
 	const api = useApi();
 	return useQuery({
 		queryKey: queryKeys.myAvailabilities,
-		queryFn: async () =>
-			unwrap(
-				await api.GET("/api/me/availabilities", {
-					params: { query: { limit: 50 } },
-				}),
+		queryFn: () =>
+			fetchAllPages(async (query) =>
+				unwrap(await api.GET("/api/me/availabilities", { params: { query } })),
+			),
+	});
+}
+
+/**
+ * The Availabilities with these IDs (`GET /api/availabilities/{id}`), by ID,
+ * e.g. the ones proposals were made within: a proposal carries neither its
+ * Owner nor its languages.
+ */
+export function useAvailabilities(availabilityIds: string[]) {
+	const api = useApi();
+	return useQueries({
+		queries: [...new Set(availabilityIds)].map((availabilityId) => ({
+			queryKey: queryKeys.availability(availabilityId),
+			queryFn: async () =>
+				unwrap(
+					await api.GET("/api/availabilities/{availabilityId}", {
+						params: { path: { availabilityId } },
+					}),
+				),
+		})),
+		combine: (results) =>
+			new Map(
+				results.flatMap((result) =>
+					result.data
+						? [[result.data.availabilityId, result.data] as const]
+						: [],
+				),
 			),
 	});
 }
@@ -34,15 +65,15 @@ export function useSaveAvailability() {
 	const api = useApi();
 	const queryClient = useQueryClient();
 	return useMutation({
-		mutationFn: async ({ availabilityId, body }: SaveAvailability) => {
-			if (availabilityId === undefined) {
+		// Not destructured, so checking `availabilityId` narrows `body` too.
+		mutationFn: async (save: SaveAvailability) => {
+			if (save.availabilityId === undefined) {
 				const created = unwrap(
-					await api.POST("/api/availabilities", {
-						body: body as ApiSchemas["CreateAvailabilityBody"],
-					}),
+					await api.POST("/api/availabilities", { body: save.body }),
 				);
 				return created.availabilityId;
 			}
+			const { availabilityId, body } = save;
 			unwrap(
 				await api.PATCH("/api/availabilities/{availabilityId}", {
 					params: { path: { availabilityId } },

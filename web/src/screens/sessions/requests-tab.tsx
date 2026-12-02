@@ -3,10 +3,10 @@ import { useId, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
 import type { ApiSchemas } from "@/api/client";
+import { useAvailabilities } from "@/api/queries/availabilities";
 import {
 	requestDurationMinutes,
 	requestStartsAt,
-	useAvailabilities,
 	useCancelRequest,
 	useDecideRequest,
 	useMyPendingRequests,

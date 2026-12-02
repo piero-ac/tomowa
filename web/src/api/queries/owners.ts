@@ -1,13 +1,9 @@
-import {
-	useInfiniteQuery,
-	useMutation,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useInfiniteQuery, useMutation, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { unwrap, type ApiSchemas } from "../client";
 import { queryKeys } from "../query-keys";
+import { useRefreshAfterSchedulingWrite } from "./scheduling-writes";
 
 /**
  * Owners with an Availability in these languages (`GET /api/owners`), one
@@ -63,13 +59,13 @@ export function useOpenings(availabilityId: string) {
 
 /**
  * Proposes a Session at an Opening (`POST /api/availabilities/{id}/requests`).
- * Refreshes "Sent by you"; whatever happens, the Availability's Openings are
- * refetched too: when the time stopped being an Opening (`not_an_opening`)
- * the viewer needs the fresh list.
+ * Whatever happens, it refreshes what scheduling writes change, "Sent by you"
+ * and the Availability's Openings among them: when the time stopped being an
+ * Opening (`not_an_opening`) the viewer needs the fresh list.
  */
 export function useProposeTime(availabilityId: string) {
 	const api = useApi();
-	const queryClient = useQueryClient();
+	const refresh = useRefreshAfterSchedulingWrite();
 	return useMutation({
 		mutationFn: async (body: ApiSchemas["CreateProposalBody"]) =>
 			unwrap(
@@ -78,11 +74,6 @@ export function useProposeTime(availabilityId: string) {
 					body,
 				}),
 			),
-		onSuccess: () =>
-			queryClient.invalidateQueries({ queryKey: queryKeys.mySessionRequests }),
-		onSettled: () =>
-			queryClient.invalidateQueries({
-				queryKey: queryKeys.openings(availabilityId),
-			}),
+		onSettled: refresh,
 	});
 }

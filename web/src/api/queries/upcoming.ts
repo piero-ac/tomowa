@@ -1,14 +1,11 @@
-import {
-	useMutation,
-	useQueries,
-	useQuery,
-	useQueryClient,
-} from "@tanstack/react-query";
+import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { unwrap, type ApiSchemas } from "../client";
+import { fetchAllPages } from "../pagination";
 import { queryKeys } from "../query-keys";
 import { useMyProfile } from "./me";
+import { useRefreshAfterSchedulingWrite } from "./scheduling-writes";
 import { useMySessionRequests } from "./session-requests";
 
 type BookedSession = ApiSchemas["BookedSession"];
@@ -31,25 +28,6 @@ export type UpcomingItem =
 	  }
 	| { kind: "open"; session: OwnedSession };
 
-// The endpoints' largest page.
-const PAGE_LIMIT = 50;
-
-/** Every page of a cursor-paginated list, followed until `nextCursor` is null. */
-async function allPages<T>(
-	fetchPage: (
-		cursor: string | undefined,
-	) => Promise<{ items: T[]; nextCursor: string | null }>,
-) {
-	const items: T[] = [];
-	let cursor: string | undefined;
-	do {
-		const page = await fetchPage(cursor);
-		items.push(...page.items);
-		cursor = page.nextCursor ?? undefined;
-	} while (cursor);
-	return items;
-}
-
 /**
  * The viewer's Upcoming list: their Bookings as Owner or Partner, and their
  * open published Sessions, soonest first. A Booking's Partner, approved
@@ -64,23 +42,17 @@ export function useUpcoming() {
 	const booked = useQuery({
 		queryKey: queryKeys.mySessionsBooked,
 		queryFn: () =>
-			allPages(async (cursor) =>
-				unwrap(
-					await api.GET("/api/me/sessions-booked", {
-						params: { query: { limit: PAGE_LIMIT, ...(cursor && { cursor }) } },
-					}),
-				),
+			fetchAllPages(async (query) =>
+				unwrap(await api.GET("/api/me/sessions-booked", { params: { query } })),
 			),
 	});
 
 	const created = useQuery({
 		queryKey: queryKeys.mySessionsCreated,
 		queryFn: () =>
-			allPages(async (cursor) =>
+			fetchAllPages(async (query) =>
 				unwrap(
-					await api.GET("/api/me/sessions-created", {
-						params: { query: { limit: PAGE_LIMIT, ...(cursor && { cursor }) } },
-					}),
+					await api.GET("/api/me/sessions-created", { params: { query } }),
 				),
 			),
 		// Open Sessions that haven't started; booked ones come from sessions-booked.
@@ -102,13 +74,10 @@ export function useUpcoming() {
 		queries: hosted.map((session) => ({
 			queryKey: queryKeys.sessionRequests(session.sessionId),
 			queryFn: () =>
-				allPages(async (cursor) =>
+				fetchAllPages(async (query) =>
 					unwrap(
 						await api.GET("/api/sessions/{sessionId}/requests", {
-							params: {
-								path: { sessionId: session.sessionId },
-								query: { limit: PAGE_LIMIT, ...(cursor && { cursor }) },
-							},
+							params: { path: { sessionId: session.sessionId }, query },
 						}),
 					),
 				),
@@ -181,27 +150,10 @@ export function useUpcoming() {
 	return { isPending: false, error: null, data: items } as const;
 }
 
-/** Everything a cancellation changes: Upcoming, both request lists, the nav badge and Openings. */
-function useInvalidateSessions() {
-	const queryClient = useQueryClient();
-	return () =>
-		Promise.all(
-			[
-				queryKeys.mySessionsBooked,
-				queryKeys.mySessionsCreated,
-				queryKeys.mySessionRequests,
-				queryKeys.requestsToReview,
-				queryKeys.sessions,
-				// A cancelled Booking from an Availability frees its time.
-				queryKeys.availabilities,
-			].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
-		);
-}
-
 /** Cancel Booking: the Partner cancels their approved Session Request. */
 export function useCancelBooking() {
 	const api = useApi();
-	const invalidate = useInvalidateSessions();
+	const refresh = useRefreshAfterSchedulingWrite();
 	return useMutation({
 		mutationFn: async ({
 			sessionId,
@@ -216,14 +168,14 @@ export function useCancelBooking() {
 					{ params: { path: { sessionId, requestId } } },
 				),
 			),
-		onSettled: invalidate,
+		onSettled: refresh,
 	});
 }
 
 /** Cancel Session: the Owner cancels their Session and every Active Session Request on it. */
 export function useCancelSession() {
 	const api = useApi();
-	const invalidate = useInvalidateSessions();
+	const refresh = useRefreshAfterSchedulingWrite();
 	return useMutation({
 		mutationFn: async (sessionId: string) => {
 			const { error, response } = await api.DELETE(
@@ -232,6 +184,6 @@ export function useCancelSession() {
 			);
 			if (error) unwrap({ error, response });
 		},
-		onSettled: invalidate,
+		onSettled: refresh,
 	});
 }
