@@ -4,4 +4,8 @@
  */
 export const queryKeys = {
 	myProfile: ["me", "profile"],
+	/** Every `GET /api/owners` list, whatever its filters. */
+	owners: ["owners"],
+	matchingOwners: (filters: { targetLanguage: string; helpLanguage: string }) =>
+		["owners", filters] as const,
 } as const;
