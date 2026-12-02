@@ -469,13 +469,13 @@ describe("Availability", () => {
 				await screen.findByRole("tab", { name: "English · help in 日本語" }),
 			);
 
-			// Cancelling keeps it.
+			// "Keep availability" keeps it.
 			await user.click(
 				screen.getByRole("button", { name: "Delete availability" }),
 			);
 			await user.click(
 				within(screen.getByRole("alertdialog")).getByRole("button", {
-					name: "Cancel",
+					name: "Keep availability",
 				}),
 			);
 			expect(requests.some((r) => r.method === "DELETE")).toBe(false);

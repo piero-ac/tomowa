@@ -66,7 +66,9 @@ export function DeleteAvailabilityButton({
 					</Alert>
 				)}
 				<AlertDialogFooter>
-					<AlertDialogCancel className="h-11">Cancel</AlertDialogCancel>
+					<AlertDialogCancel className="h-11">
+						Keep availability
+					</AlertDialogCancel>
 					{/* A plain Button, not AlertDialogAction, so the dialog stays open
 					    until the delete succeeds (or shows why it didn't). */}
 					<Button
