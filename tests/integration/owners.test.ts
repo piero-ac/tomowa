@@ -286,3 +286,92 @@ describe("GET /api/owners", () => {
 		expect(response.status).toBe(401);
 	});
 });
+
+function listOwnerAvailabilities(token: string | null, ownerId: string) {
+	const call = request(app).get(`/api/owners/${ownerId}/availabilities`);
+
+	return token ? call.set("Authorization", `Bearer ${token}`) : call;
+}
+
+describe("GET /api/owners/{ownerId}/availabilities", () => {
+	it("returns the Owner's Profile and every live Availability without Meeting Links", async () => {
+		const first = await createAvailability(otherToken, {
+			targetLanguage: uniqueLanguage("Japanese"),
+			helpLanguage: uniqueLanguage("Spanish"),
+			windows: [{ weekday: 2, startTime: "08:00", endTime: "10:00" }],
+		});
+		const second = await createAvailability(otherToken, {
+			targetLanguage: uniqueLanguage("Korean"),
+			helpLanguage: uniqueLanguage("English"),
+		});
+		const deleted = await createAvailability(otherToken, {});
+		const deletedResponse = await request(app)
+			.delete(`/api/availabilities/${deleted}`)
+			.set("Authorization", `Bearer ${otherToken}`);
+		expect(deletedResponse.status).toBe(204);
+
+		const response = await listOwnerAvailabilities(requesterToken, otherUserId);
+
+		expect(response.status).toBe(200);
+		expect(response.body.owner).toEqual(
+			expect.objectContaining({ userId: otherUserId }),
+		);
+		expect(Object.keys(response.body.owner).sort()).toEqual([
+			"avatarKey",
+			"bio",
+			"displayName",
+			"learningLanguage",
+			"nativeLanguage",
+			"timezone",
+			"userId",
+			"username",
+		]);
+		const ids = response.body.availabilities.map(
+			(item: { availabilityId: string }) => item.availabilityId,
+		);
+		expect(ids).toEqual(expect.arrayContaining([first, second]));
+		expect(ids).not.toContain(deleted);
+		expect(
+			response.body.availabilities.every(
+				(item: { ownerId: string }) => item.ownerId === otherUserId,
+			),
+		).toBe(true);
+		expect(
+			response.body.availabilities.find(
+				(item: { availabilityId: string }) => item.availabilityId === first,
+			),
+		).toEqual(
+			expect.objectContaining({
+				windows: [{ weekday: 2, startTime: "08:00", endTime: "10:00" }],
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+				description: "Owners listing test.",
+			}),
+		);
+		expect(JSON.stringify(response.body)).not.toContain("meetingLink");
+		expect(JSON.stringify(response.body)).not.toContain("example.test/meet");
+	});
+
+	it("leaves out Meeting Links even for the Owner themself", async () => {
+		await createAvailability(otherToken, {});
+
+		const response = await listOwnerAvailabilities(otherToken, otherUserId);
+
+		expect(response.status).toBe(200);
+		expect(JSON.stringify(response.body)).not.toContain("meetingLink");
+	});
+
+	it("returns 404 for an unknown Owner and 400 for an invalid ID", async () => {
+		const unknown = await listOwnerAvailabilities(requesterToken, randomUUID());
+		expect(unknown.status).toBe(404);
+
+		const invalid = await listOwnerAvailabilities(requesterToken, "nope");
+		expect(invalid.status).toBe(400);
+	});
+
+	it("requires authentication", async () => {
+		const response = await listOwnerAvailabilities(null, otherUserId);
+
+		expect(response.status).toBe(401);
+	});
+});

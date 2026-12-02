@@ -34,3 +34,19 @@ export const ownerAvailability: Availability = {
 	updatedAt: "2026-01-02T00:00:00.000Z",
 	meetingLink: "https://meet.example.test/akari",
 };
+
+/**
+ * A second Availability of the `owner` Persona, for screens with several
+ * (English with help in 日本語, Sunday mornings).
+ */
+export const ownerSecondAvailability: Availability = {
+	...ownerAvailability,
+	availabilityId: "10000000-0000-4000-8000-000000000002",
+	targetLanguage: "English",
+	helpLanguage: "日本語",
+	description: "Business English, slowly.",
+	allowedDurations: [45],
+	minimumNoticeHours: 48,
+	windows: [{ weekday: 7, startTime: "08:00", endTime: "09:00" }],
+	meetingLink: "https://meet.example.test/akari-english",
+};

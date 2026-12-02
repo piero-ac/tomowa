@@ -51,6 +51,31 @@ export function useSaveAvailability() {
 			);
 			return availabilityId;
 		},
+		// Not awaited, so callers hear about a new Availability's ID before the
+		// refetched list includes it (the Availability screen keeps its editor).
+		onSuccess: () => {
+			void queryClient.invalidateQueries({
+				queryKey: queryKeys.myAvailabilities,
+			});
+		},
+	});
+}
+
+/**
+ * Deletes one of the Owner's Availabilities (`DELETE`). Resolves once the
+ * list has been refetched without it.
+ */
+export function useDeleteAvailability() {
+	const api = useApi();
+	const queryClient = useQueryClient();
+	return useMutation({
+		mutationFn: async (availabilityId: string) => {
+			unwrap(
+				await api.DELETE("/api/availabilities/{availabilityId}", {
+					params: { path: { availabilityId } },
+				}),
+			);
+		},
 		onSuccess: () =>
 			queryClient.invalidateQueries({ queryKey: queryKeys.myAvailabilities }),
 	});

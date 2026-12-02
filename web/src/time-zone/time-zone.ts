@@ -14,8 +14,8 @@ export function browserTimeZone(): string {
 	return Intl.DateTimeFormat().resolvedOptions().timeZone;
 }
 
-/** The zone's offset from UTC at an instant, e.g. "UTC−5", "UTC+5:30", "UTC+0". */
-export function utcOffsetLabel(timeZone: string, at: Instant = new Date()) {
+/** The zone's offset from UTC at an instant in minutes, e.g. −300 for Lima. */
+export function utcOffsetMinutes(timeZone: string, at: Instant = new Date()) {
 	const offset = new Intl.DateTimeFormat("en-US", {
 		timeZone,
 		timeZoneName: "longOffset",
@@ -25,9 +25,17 @@ export function utcOffsetLabel(timeZone: string, at: Instant = new Date()) {
 
 	// "GMT", "GMT+09:00", "GMT-05:00", "GMT+05:30"
 	const match = offset?.match(/^GMT([+-])(\d{2}):(\d{2})$/);
-	if (!match) return "UTC+0";
+	if (!match) return 0;
 	const [, sign, hours, minutes] = match;
-	return `UTC${sign === "-" ? "−" : "+"}${Number(hours)}${minutes === "00" ? "" : `:${minutes}`}`;
+	return (sign === "-" ? -1 : 1) * (Number(hours) * 60 + Number(minutes));
+}
+
+/** The zone's offset from UTC at an instant, e.g. "UTC−5", "UTC+5:30", "UTC+0". */
+export function utcOffsetLabel(timeZone: string, at: Instant = new Date()) {
+	const offset = utcOffsetMinutes(timeZone, at);
+	const hours = Math.floor(Math.abs(offset) / 60);
+	const minutes = Math.abs(offset) % 60;
+	return `UTC${offset < 0 ? "−" : "+"}${hours}${minutes === 0 ? "" : `:${String(minutes).padStart(2, "0")}`}`;
 }
 
 /** The place part of an IANA name: "America/Argentina/Buenos_Aires" → "Buenos Aires". */

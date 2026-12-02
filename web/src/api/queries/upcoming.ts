@@ -181,7 +181,7 @@ export function useUpcoming() {
 	return { isPending: false, error: null, data: items } as const;
 }
 
-/** Everything a cancellation changes: Upcoming, both request lists and the nav badge. */
+/** Everything a cancellation changes: Upcoming, both request lists, the nav badge and Openings. */
 function useInvalidateSessions() {
 	const queryClient = useQueryClient();
 	return () =>
@@ -192,6 +192,8 @@ function useInvalidateSessions() {
 				queryKeys.mySessionRequests,
 				queryKeys.requestsToReview,
 				queryKeys.sessions,
+				// A cancelled Booking from an Availability frees its time.
+				queryKeys.availabilities,
 			].map((queryKey) => queryClient.invalidateQueries({ queryKey })),
 		);
 }
