@@ -383,7 +383,8 @@ describe("Owner page", () => {
 				({ response }) => {
 					taken = true;
 					return response(409).json({
-						message: "That time is no longer an Opening.",
+						message: "That time is not an Opening.",
+						code: "not_an_opening",
 					});
 				},
 			),
@@ -412,6 +413,48 @@ describe("Owner page", () => {
 		expect(
 			screen.queryByRole("button", { name: "Send request" }),
 		).not.toBeInTheDocument();
+	});
+
+	it("shows other conflicts as they are and keeps the picked time", async () => {
+		serveOwner(akari, [japaneseEvenings], {
+			[japaneseEvenings.availabilityId]: eveningOpenings,
+		});
+		server.use(
+			http.post(
+				"/api/availabilities/{availabilityId}/requests",
+				({ response }) =>
+					response(409).json({
+						message: "You already have 3 pending requests with this owner.",
+					}),
+			),
+		);
+		const { user } = openOwnerPage();
+
+		await user.click(
+			await within(
+				await screen.findByRole("radiogroup", { name: "Openings" }),
+			).findByRole("radio", { name: /6:00 am/ }),
+		);
+		await user.click(screen.getByRole("button", { name: "Send request" }));
+
+		const alert = await screen.findByRole("alert");
+		expect(
+			within(alert).getByText("Couldn't send the request"),
+		).toBeInTheDocument();
+		expect(
+			within(alert).getByText(
+				"You already have 3 pending requests with this owner.",
+			),
+		).toBeInTheDocument();
+		expect(
+			screen.queryByText("That time is no longer available"),
+		).not.toBeInTheDocument();
+		expect(
+			within(openingsGroup()).getByRole("radio", { name: /6:00 am/ }),
+		).toBeChecked();
+		expect(
+			screen.getByRole("button", { name: "Send request" }),
+		).toBeInTheDocument();
 	});
 
 	it("says when the Owner doesn't exist", async () => {

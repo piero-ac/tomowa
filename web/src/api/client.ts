@@ -7,23 +7,30 @@ export type ApiSchemas = components["schemas"];
 
 export type ApiClient = ReturnType<typeof createApiClient>;
 
+/** A stable reason the API gives for some errors (`ErrorResponse.code`). */
+export type ApiErrorCode = NonNullable<ApiSchemas["ErrorResponse"]["code"]>;
+
 /**
- * A non-2xx response, carrying the API's `message` and, for a 400 validation
- * error, its messages per field (`fieldErrors.username`, …).
+ * A non-2xx response, carrying the API's `message`, its `code` when it gives
+ * one (e.g. `not_an_opening`) and, for a 400 validation error, its messages
+ * per field (`fieldErrors.username`, …).
  */
 export class ApiError extends Error {
 	readonly status: number;
 	readonly fieldErrors: Record<string, string[]>;
+	readonly code: ApiErrorCode | undefined;
 
 	constructor(
 		status: number,
 		message: string,
 		fieldErrors: Record<string, string[]> = {},
+		code?: ApiErrorCode,
 	) {
 		super(message);
 		this.name = "ApiError";
 		this.status = status;
 		this.fieldErrors = fieldErrors;
+		this.code = code;
 	}
 }
 
@@ -80,7 +87,9 @@ export function unwrap<T>(result: {
 		typeof result.error === "object" && result.error !== null
 			? result.error
 			: {}
-	) as Partial<ApiSchemas["ValidationErrorResponse"]>;
+	) as Partial<
+		ApiSchemas["ValidationErrorResponse"] & ApiSchemas["ErrorResponse"]
+	>;
 
 	const message =
 		typeof error.message === "string"
@@ -91,5 +100,6 @@ export function unwrap<T>(result: {
 		result.response.status,
 		message,
 		error.errors?.fieldErrors ?? {},
+		error.code,
 	);
 }

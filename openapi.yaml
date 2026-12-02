@@ -1243,6 +1243,15 @@ components:
         message:
           type: string
           example: Resource not found.
+        code:
+          type: string
+          description: >
+            A stable reason a client can react to without matching the
+            message. Present only on errors that need telling apart:
+            `not_an_opening` (409) means the proposed time is not, or is no
+            longer, an Opening.
+          enum:
+            - not_an_opening
 
     ValidationErrorResponse:
       type: object

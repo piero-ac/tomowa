@@ -1,4 +1,6 @@
-import { AppError } from "./AppError.js";
+import { AppError, type ErrorCode } from "./AppError.js";
+
+export type { ErrorCode };
 
 export class BadRequestError extends AppError {
 	constructor(message = "Bad request.", errors?: unknown) {
@@ -25,8 +27,8 @@ export class NotFoundError extends AppError {
 }
 
 export class ConflictError extends AppError {
-	constructor(message = "Resource conflict.") {
-		super(message, 409);
+	constructor(message = "Resource conflict.", code?: ErrorCode) {
+		super(message, 409, undefined, code);
 	}
 }
 

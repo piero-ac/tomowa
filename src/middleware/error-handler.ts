@@ -31,6 +31,7 @@ export const errorHandler: ErrorRequestHandler = (error, req, res, next) => {
 	if (error instanceof AppError) {
 		res.status(error.statusCode).json({
 			message: error.message,
+			...(error.code !== undefined && { code: error.code }),
 			...(error.errors !== undefined && { errors: error.errors }),
 		});
 

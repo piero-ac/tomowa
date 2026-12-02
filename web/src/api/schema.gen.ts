@@ -587,6 +587,11 @@ export interface components {
 		ErrorResponse: {
 			/** @example Resource not found. */
 			message: string;
+			/**
+			 * @description A stable reason a client can react to without matching the message. Present only on errors that need telling apart: `not_an_opening` (409) means the proposed time is not, or is no longer, an Opening.
+			 * @enum {string}
+			 */
+			code?: "not_an_opening";
 		};
 		ValidationErrorResponse: {
 			/** @example Validation failed. */

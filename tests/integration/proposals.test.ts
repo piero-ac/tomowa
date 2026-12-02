@@ -93,7 +93,10 @@ function quarterHourAfter(minutes: number) {
 	return new Date(Math.ceil(earliest / quarter) * quarter);
 }
 
-const notAnOpening = { message: "That time is not an Opening." };
+const notAnOpening = {
+	message: "That time is not an Opening.",
+	code: "not_an_opening",
+};
 
 beforeAll(async () => {
 	[ownerToken, requesterToken, otherToken] = await Promise.all([

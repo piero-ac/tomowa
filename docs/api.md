@@ -521,6 +521,17 @@ A valid request conflicts with current state. Examples include:
 Every partial-unique-index or exclusion-constraint violation is returned as
 `409` with a domain message, never as a raw database error.
 
+A few conflicts also carry a stable `code` so clients can react without
+matching the message. Proposing a time that is not, or is no longer, an
+Opening returns:
+
+```json
+{
+	"message": "That time is not an Opening.",
+	"code": "not_an_opening"
+}
+```
+
 ### `413 Payload Too Large`
 
 The JSON request body exceeds 100 KB.

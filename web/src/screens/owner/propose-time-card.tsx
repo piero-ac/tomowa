@@ -159,7 +159,7 @@ function ProposeTimeForm({
 			},
 			{
 				onError: (error) => {
-					if (error instanceof ApiError && error.status === 409) {
+					if (isOpeningTaken(error)) {
 						setStart(undefined);
 					}
 				},
@@ -350,8 +350,13 @@ function ProposalSummary({
 	);
 }
 
+/** The picked time stopped being an Opening (taken, or too soon) meanwhile. */
+function isOpeningTaken(error: Error) {
+	return error instanceof ApiError && error.code === "not_an_opening";
+}
+
 function SendError({ error }: { error: Error }) {
-	if (error instanceof ApiError && error.status === 409) {
+	if (isOpeningTaken(error)) {
 		return (
 			<Alert variant="destructive">
 				<AlertTitle>That time is no longer available</AlertTitle>
