@@ -34,6 +34,16 @@ export async function getUserSessionRequests(req: Request, res: Response) {
 	res.status(200).json(page);
 }
 
+export async function getRequestsToReview(req: Request, res: Response) {
+	if (!req.user) {
+		throw new UnauthorizedError();
+	}
+
+	const requests = await sessionRequestService.getRequestsToReview(req.user.id);
+
+	res.status(200).json(requests);
+}
+
 export async function getBookedSessions(req: Request, res: Response) {
 	if (!req.user) {
 		throw new UnauthorizedError();

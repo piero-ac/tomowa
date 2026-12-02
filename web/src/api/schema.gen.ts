@@ -445,6 +445,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/api/me/requests-to-review": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Session Requests to review
+		 * @description Returns every pending Session Request awaiting the authenticated user's decision as Owner whose time has not started: requests to join their published Sessions (`kind: join`) and proposals within their Availabilities, including deleted ones (`kind: proposal`). Items are ordered by start time, soonest first, then by request ID. Approve or Decline a `join` request through `/api/sessions/{sessionId}/requests/{requestId}` and a `proposal` through `/api/availabilities/{availabilityId}/requests/{requestId}`. `total` is the number of items.
+		 */
+		get: operations["listMyRequestsToReview"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/api/me/sessions-booked": {
 		parameters: {
 			query?: never;
@@ -753,6 +773,31 @@ export interface components {
 		UserSessionRequest: components["schemas"]["SessionRequest"] & {
 			/** @description Null on a proposal that has not been approved. */
 			session: components["schemas"]["SessionWithOwner"] | null;
+		};
+		/** @description A pending Session Request awaiting the Owner's decision. A `join` request has `sessionId` and `sessionTitle`; a `proposal` has `availabilityId`. The start, duration and languages are the Session's, or the proposal's and its Availability's. */
+		RequestToReview: {
+			/** Format: uuid */
+			requestId: string;
+			/** @enum {string} */
+			kind: "join" | "proposal";
+			/** Format: uuid */
+			sessionId: string | null;
+			/** Format: uuid */
+			availabilityId: string | null;
+			sessionTitle: string | null;
+			/** Format: date-time */
+			startsAt: string;
+			durationMinutes: number;
+			targetLanguage: string;
+			helpLanguage: string;
+			message: string | null;
+			/** Format: date-time */
+			createdAt: string;
+			requester: components["schemas"]["PublicProfileSummary"];
+		};
+		RequestsToReview: {
+			items: components["schemas"]["RequestToReview"][];
+			total: number;
 		};
 		SessionsPage: {
 			items: components["schemas"]["SessionWithOwner"][];
@@ -1862,6 +1907,29 @@ export interface operations {
 				};
 			};
 			400: components["responses"]["BadRequest"];
+			401: components["responses"]["Unauthorized"];
+			429: components["responses"]["TooManyRequests"];
+			500: components["responses"]["InternalServerError"];
+		};
+	};
+	listMyRequestsToReview: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The Session Requests awaiting the authenticated user's decision */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["RequestsToReview"];
+				};
+			};
 			401: components["responses"]["Unauthorized"];
 			429: components["responses"]["TooManyRequests"];
 			500: components["responses"]["InternalServerError"];
