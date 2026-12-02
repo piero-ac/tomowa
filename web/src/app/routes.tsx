@@ -2,6 +2,7 @@ import { Navigate, type createBrowserRouter } from "react-router";
 
 import { AvailabilityScreen } from "@/screens/availability/availability-screen";
 import { FindScreen } from "@/screens/find/find-screen";
+import { OwnerScreen } from "@/screens/owner/owner-screen";
 import { ProfileScreen } from "@/screens/profile/profile-screen";
 import { SessionsScreen } from "@/screens/sessions/sessions-screen";
 import { SignInScreen } from "@/screens/sign-in/sign-in-screen";
@@ -27,6 +28,7 @@ export const routes: RouteObject[] = [
 				children: [
 					{ index: true, element: <Navigate to={paths.find} replace /> },
 					{ path: paths.find, element: <FindScreen /> },
+					{ path: paths.owner, element: <OwnerScreen /> },
 					{ path: paths.availability, element: <AvailabilityScreen /> },
 					{ path: paths.sessions, element: <SessionsScreen /> },
 					{ path: paths.profile, element: <ProfileScreen /> },

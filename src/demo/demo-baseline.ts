@@ -45,6 +45,8 @@ const sessionIds = {
 
 const availabilityIds = {
 	ownerJapanese: "50000000-0000-4000-8000-000000000001",
+	requesterWeekdayMornings: "50000000-0000-4000-8000-000000000002",
+	requesterWeekends: "50000000-0000-4000-8000-000000000003",
 } as const;
 
 const requestIds = {
@@ -276,14 +278,58 @@ export function buildDemoBaseline(
 				updatedAt: now,
 				deletedAt: null,
 			},
+			// Two Availabilities from the requester that both match the owner
+			// persona's languages, so Find shows one Owner with two badges.
+			{
+				id: availabilityIds.requesterWeekdayMornings,
+				ownerId: userIds.requester,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: "https://example.test/meet/demo-requester-mornings",
+				description:
+					"Short Japanese conversations before work, with help in English.",
+				allowedDurations: [30, 45],
+				minimumNoticeHours: 12,
+				createdAt,
+				updatedAt: now,
+				deletedAt: null,
+			},
+			{
+				id: availabilityIds.requesterWeekends,
+				ownerId: userIds.requester,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: "https://example.test/meet/demo-requester-weekends",
+				description: "Longer, relaxed Japanese practice on weekend afternoons.",
+				allowedDurations: [60, 90],
+				minimumNoticeHours: 24,
+				createdAt: dateBeforeHours(now, 23),
+				updatedAt: now,
+				deletedAt: null,
+			},
 		],
-		// Evenings in the owner's time zone (America/New_York).
-		availabilityWindows: availabilityWeekdays.map((weekday) => ({
-			availabilityId: availabilityIds.ownerJapanese,
-			weekday,
-			startMinute: availabilityStartHour * 60,
-			endMinute: availabilityEndHour * 60,
-		})),
+		availabilityWindows: [
+			// Evenings in the owner's time zone (America/New_York).
+			...availabilityWeekdays.map((weekday) => ({
+				availabilityId: availabilityIds.ownerJapanese,
+				weekday,
+				startMinute: availabilityStartHour * 60,
+				endMinute: availabilityEndHour * 60,
+			})),
+			// Mornings and weekend afternoons in the requester's time zone (Asia/Tokyo).
+			...[1, 3, 5].map((weekday) => ({
+				availabilityId: availabilityIds.requesterWeekdayMornings,
+				weekday,
+				startMinute: 7 * 60,
+				endMinute: 8 * 60 + 30,
+			})),
+			...[6, 7].map((weekday) => ({
+				availabilityId: availabilityIds.requesterWeekends,
+				weekday,
+				startMinute: 14 * 60,
+				endMinute: 18 * 60,
+			})),
+		],
 		proposals: [
 			{
 				id: requestIds.proposalRequester,

@@ -40,6 +40,13 @@ export const defaultHandlers = [
 		});
 	}),
 
+	// Find's People tab calls this on every visit; tests that need Owners
+	// override it.
+	http.get("/api/owners", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
+
 	// No Availabilities yet (the first-time state).
 	http.get("/api/me/availabilities", ({ request, response }) => {
 		if (!personaForRequest(request)) return response(401).json(unauthorized);

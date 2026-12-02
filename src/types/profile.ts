@@ -33,3 +33,9 @@ export interface PublicProfileSummaryDto {
 	nativeLanguage: string | null;
 	learningLanguage: string | null;
 }
+
+/** What anyone signed in may see of another person's Profile. */
+export interface PublicProfileDto extends PublicProfileSummaryDto {
+	bio: string | null;
+	timezone: string | null;
+}
