@@ -22,4 +22,16 @@ export const defaultHandlers = [
 		if (!persona) return response(401).json(unauthorized);
 		return response(200).json(profiles[persona]);
 	}),
+
+	// The nav badge asks for this on every signed-in screen. Nothing to review.
+	http.get("/api/me/requests-to-review", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], total: 0 });
+	}),
+
+	// Sessions → Requests ("Sent by you"). No requests sent.
+	http.get("/api/me/session-requests", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
 ];

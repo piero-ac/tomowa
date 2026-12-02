@@ -4,4 +4,13 @@
  */
 export const queryKeys = {
 	myProfile: ["me", "profile"],
+	/** Session Requests awaiting the viewer's decision; also drives the nav badge. */
+	requestsToReview: ["me", "requests-to-review"],
+	/** The viewer's own Session Requests ("Sent by you"). */
+	mySessionRequests: ["me", "session-requests"],
+	/** Upcoming Bookings and the viewer's Sessions, which approving changes. */
+	mySessionsBooked: ["me", "sessions-booked"],
+	mySessionsCreated: ["me", "sessions-created"],
+	availability: (availabilityId: string) =>
+		["availabilities", availabilityId] as const,
 } as const;
