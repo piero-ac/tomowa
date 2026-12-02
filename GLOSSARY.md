@@ -11,8 +11,8 @@ One published one-to-one practice time, with a start, a duration, and the langua
 _Avoid_: Slot, practice time, availability, event
 
 **Owner**:
-The user who published a Session.
-_Avoid_: Host, creator, tutor
+The user who published a Session or an Availability.
+_Avoid_: Host, creator, tutor, practice partner
 
 **Session Request**:
 A user's ask for a Session with another user, together with its decision history: either to join a published Session, or to have one at a proposed time and length within their Availability. A proposal has no Session until it is approved. A Session Request within an Availability is called a "proposal" in code and in the API (ADR-0006); that is a name for this shape, not a separate term.
