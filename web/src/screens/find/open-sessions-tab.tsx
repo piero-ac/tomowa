@@ -4,8 +4,8 @@ import { useMyProfile } from "@/api/queries/me";
 import {
 	isActiveRequest,
 	useMySessionRequests,
-	useOpenSessions,
-} from "@/api/queries/sessions";
+} from "@/api/queries/session-requests";
+import { useOpenSessions } from "@/api/queries/sessions";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import {

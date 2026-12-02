@@ -23,6 +23,19 @@ export const defaultHandlers = [
 		return response(200).json(profiles[persona]);
 	}),
 
+	// The nav badge asks for this on every signed-in screen. Nothing to review.
+	http.get("/api/me/requests-to-review", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], total: 0 });
+	}),
+
+	// The viewer's own Session Requests, for Sessions → Requests ("Sent by
+	// you") and Find's Open sessions. No requests sent.
+	http.get("/api/me/session-requests", ({ request, response }) => {
+		if (!personaForRequest(request)) return response(401).json(unauthorized);
+		return response(200).json({ items: [], nextCursor: null });
+	}),
+
 	// Answers with the Persona's fixture Profile updated by the body (not
 	// remembered: a later GET returns the fixture again).
 	http.patch("/api/me/profile", async ({ request, response }) => {
@@ -53,14 +66,9 @@ export const defaultHandlers = [
 		return response(200).json({ items: [], nextCursor: null });
 	}),
 
-	// Find's Open sessions tab: no published Sessions, and the viewer has
-	// requested none. Tests that need some override these.
+	// Find's Open sessions tab: no published Sessions. Tests that need some
+	// override it.
 	http.get("/api/sessions", ({ request, response }) => {
-		if (!personaForRequest(request)) return response(401).json(unauthorized);
-		return response(200).json({ items: [], nextCursor: null });
-	}),
-
-	http.get("/api/me/session-requests", ({ request, response }) => {
 		if (!personaForRequest(request)) return response(401).json(unauthorized);
 		return response(200).json({ items: [], nextCursor: null });
 	}),

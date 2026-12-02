@@ -125,6 +125,47 @@ describe("Find, Open sessions", () => {
 		).toHaveLength(1);
 	});
 
+	it("shows a new request in Sessions, Sent by you", async () => {
+		const session = openSession({
+			title: "Talk about food",
+			startsAt: "2030-01-10T11:00:00.000Z",
+		});
+		let sent: ReturnType<typeof mySessionRequest>[] = [];
+		server.use(
+			http.get("/api/sessions", ({ response }) =>
+				response(200).json({ items: [session], nextCursor: null }),
+			),
+			http.get("/api/me/session-requests", ({ response }) =>
+				response(200).json({ items: sent, nextCursor: null }),
+			),
+			http.post("/api/sessions/{sessionId}/requests", ({ response }) => {
+				const request = mySessionRequest(session);
+				sent = [request];
+				return response(201).json(request);
+			}),
+		);
+		const { user } = await openTheTab();
+
+		const card = within(
+			await screen.findByRole("article", { name: "Talk about food" }),
+		);
+		await user.click(
+			await card.findByRole("button", { name: "Request this session" }),
+		);
+		await card.findByText("Request sent");
+		await user.click(
+			within(screen.getByRole("navigation", { name: "Main" })).getByRole(
+				"link",
+				{ name: /^Sessions/ },
+			),
+		);
+
+		const sentByYou = await screen.findByRole("list", { name: "Sent by you" });
+		expect(
+			within(sentByYou).getByText(/you asked to join Talk about food/),
+		).toBeInTheDocument();
+	});
+
 	it("can't request a Session the viewer already has an Active Session Request for", async () => {
 		const pending = openSession({ title: "Already pending" });
 		const declined = openSession({ title: "Declined before" });

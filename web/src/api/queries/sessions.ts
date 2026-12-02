@@ -1,12 +1,11 @@
 import {
 	useInfiniteQuery,
 	useMutation,
-	useQuery,
 	useQueryClient,
 } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
-import { unwrap, type ApiSchemas } from "../client";
+import { unwrap } from "../client";
 import { queryKeys } from "../query-keys";
 
 /**
@@ -29,38 +28,9 @@ export function useOpenSessions() {
 }
 
 /**
- * Every Session Request the viewer has sent (`GET /api/me/session-requests`),
- * all pages, newest first. Includes proposals within Availabilities.
- */
-export function useMySessionRequests() {
-	const api = useApi();
-	return useQuery({
-		queryKey: queryKeys.mySessionRequests,
-		queryFn: async () => {
-			const items: ApiSchemas["UserSessionRequest"][] = [];
-			let cursor: string | undefined;
-			do {
-				const page = unwrap(
-					await api.GET("/api/me/session-requests", {
-						params: { query: { limit: 50, ...(cursor && { cursor }) } },
-					}),
-				);
-				items.push(...page.items);
-				cursor = page.nextCursor ?? undefined;
-			} while (cursor);
-			return items;
-		},
-	});
-}
-
-/** A pending or approved Session Request is Active (see the glossary). */
-export function isActiveRequest(request: { status: string }) {
-	return request.status === "pending" || request.status === "approved";
-}
-
-/**
  * Requests to join a published Session
- * (`POST /api/sessions/{sessionId}/requests`).
+ * (`POST /api/sessions/{sessionId}/requests`). The viewer's requests are
+ * refetched, so the new one shows in Sessions → "Sent by you".
  */
 export function useRequestSession() {
 	const api = useApi();
@@ -72,10 +42,7 @@ export function useRequestSession() {
 					params: { path: { sessionId } },
 				}),
 			),
-		onSuccess: () => {
-			void queryClient.invalidateQueries({
-				queryKey: queryKeys.mySessionRequests,
-			});
-		},
+		onSuccess: () =>
+			queryClient.invalidateQueries({ queryKey: queryKeys.mySessionRequests }),
 	});
 }

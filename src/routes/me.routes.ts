@@ -9,6 +9,7 @@ router.get("/profile", meController.getProfile);
 router.patch("/profile", meController.updateProfile);
 router.get("/sessions-created", meController.getCreatedSessions);
 router.get("/session-requests", meController.getUserSessionRequests);
+router.get("/requests-to-review", meController.getRequestsToReview);
 router.get("/sessions-booked", meController.getBookedSessions);
 router.get("/availabilities", availabilityController.getOwnAvailabilities);
 
