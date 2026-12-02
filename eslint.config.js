@@ -9,6 +9,8 @@ export default defineConfig(
 			"dist/**",
 			"node_modules/**",
 			"supabase/**",
+			// The web app has its own ESLint config (web/eslint.config.js).
+			"web/**",
 		],
 	},
 	{

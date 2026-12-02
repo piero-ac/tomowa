@@ -29,7 +29,8 @@
 		"test:typecheck": "tsc --noEmit -p tests/tsconfig.json",
 		"test:integration": "npm run db:seed && vitest run --project integration",
 		"test:coverage": "npm run db:seed && vitest run --coverage",
-		"openapi:lint": "redocly lint openapi.yaml"
+		"openapi:lint": "redocly lint openapi.yaml",
+		"api:types": "npm run api:types -w @tomowa/web"
 	},
 	"keywords": [
 		"express",
@@ -72,5 +73,8 @@
 		"temporal-polyfill": "^1.0.9",
 		"yaml": "^2.9.0",
 		"zod": "^4.4.3"
-	}
+	},
+	"workspaces": [
+		"web"
+	]
 }
