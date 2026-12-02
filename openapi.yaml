@@ -927,6 +927,38 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/owners/{ownerId}/availabilities:
+    parameters:
+      - $ref: "#/components/parameters/OwnerId"
+
+    get:
+      tags:
+        - Owners
+      summary: List one Owner's Availabilities
+      description: >
+        Returns the Owner's public Profile and every one of their live
+        Availabilities, oldest first, in the Availability shape. Meeting links
+        are never included, not even for the Owner. Deleted Availabilities are
+        left out. An unknown Owner returns `404`.
+      operationId: listOwnerAvailabilities
+      responses:
+        "200":
+          description: The Owner and their Availabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerAvailabilities"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/profile:
     get:
       tags:
@@ -2182,6 +2214,23 @@ components:
           items:
             $ref: "#/components/schemas/AvailabilitySummary"
 
+    OwnerAvailabilities:
+      type: object
+      additionalProperties: false
+      required:
+        - owner
+        - availabilities
+      properties:
+        owner:
+          $ref: "#/components/schemas/PublicProfile"
+        availabilities:
+          type: array
+          description: >
+            The Owner's live Availabilities, oldest first, never with a
+            meetingLink.
+          items:
+            $ref: "#/components/schemas/Availability"
+
     OwnersPage:
       type: object
       additionalProperties: false
@@ -2214,6 +2263,15 @@ components:
       in: path
       required: true
       description: Session request identifier.
+      schema:
+        type: string
+        format: uuid
+
+    OwnerId:
+      name: ownerId
+      in: path
+      required: true
+      description: The Owner's user identifier.
       schema:
         type: string
         format: uuid

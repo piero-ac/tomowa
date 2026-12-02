@@ -88,6 +88,21 @@ export async function getOwnedAvailabilities(
 		.limit(page.limit);
 }
 
+/** Every live Availability of one Owner, oldest first. */
+export async function getAllLiveAvailabilitiesOf(ownerId: string) {
+	return db
+		.select({ availability: availabilities, owner: profiles })
+		.from(availabilities)
+		.innerJoin(profiles, eq(profiles.id, availabilities.ownerId))
+		.where(
+			and(
+				eq(availabilities.ownerId, ownerId),
+				isNull(availabilities.deletedAt),
+			),
+		)
+		.orderBy(asc(availabilities.createdAt), asc(availabilities.id));
+}
+
 export async function getLiveAvailabilityWithOwner(availabilityId: string) {
 	const [result] = await db
 		.select({ availability: availabilities, owner: profiles })

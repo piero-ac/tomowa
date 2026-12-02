@@ -1,11 +1,18 @@
+import { NotFoundError } from "../errors/index.js";
 import { buildPaginatedResponse } from "../lib/pagination.js";
+import { toAvailabilityDto } from "../mappers/availability.mapper.js";
 import {
 	toAvailabilitySummaryDto,
 	toOwnerDto,
 } from "../mappers/owner.mapper.js";
+import { toPublicProfileDto } from "../mappers/profile.mapper.js";
 import * as availabilityRepository from "../repositories/availabilities.repository.js";
 import * as ownerRepository from "../repositories/owners.repository.js";
-import type { AvailabilitySummaryDto } from "../types/owner.js";
+import * as profileRepository from "../repositories/profiles.repository.js";
+import type {
+	AvailabilitySummaryDto,
+	OwnerAvailabilitiesDto,
+} from "../types/owner.js";
 
 /**
  * One entry per Owner with a live Availability matching the filters, each
@@ -40,4 +47,33 @@ export async function listOwners(input: ownerRepository.ListOwnersInput) {
 		(owner) => toOwnerDto(owner, summariesByOwnerId.get(owner.id) ?? []),
 		(owner) => ({ sortValue: owner.createdAt, id: owner.id }),
 	);
+}
+
+/**
+ * One Owner's public Profile and every live Availability, oldest first.
+ * Meeting Links are left out for everyone, the Owner included.
+ */
+export async function getOwnerAvailabilities(
+	ownerId: string,
+): Promise<OwnerAvailabilitiesDto> {
+	const owner = await profileRepository.getProfileByUserId(ownerId);
+
+	if (!owner) {
+		throw new NotFoundError("Owner not found.");
+	}
+
+	const rows = await availabilityRepository.getAllLiveAvailabilitiesOf(ownerId);
+	const windowsById = await availabilityRepository.getWindowsByAvailabilityId(
+		rows.map((row) => row.availability.id),
+	);
+
+	return {
+		owner: toPublicProfileDto(owner),
+		availabilities: rows.map((row) =>
+			toAvailabilityDto(
+				{ ...row, windows: windowsById.get(row.availability.id) ?? [] },
+				false,
+			),
+		),
+	};
 }
