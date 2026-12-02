@@ -21,5 +21,8 @@ export default defineConfig({
 		execArgv: ["--no-experimental-webstorage"],
 		// Screen-level tests render the whole app; jsdom can be slow on CI.
 		testTimeout: 15000,
+		// The "browser" time zone in tests, so fallbacks are deterministic: no
+		// clock changes, and unlike every Persona fixture's zone.
+		env: { TZ: "Africa/Nairobi" },
 	},
 });
