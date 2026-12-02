@@ -381,6 +381,26 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/api/owners": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		/**
+		 * List Owners with matching Availabilities
+		 * @description Returns one entry per Owner who has at least one live Availability matching the Target Language and Help Language filters (case-insensitive exact match, as when browsing Availabilities), with their public Profile and a summary of every matching Availability. Pages by Owner, newest Profile first, so an Owner is never split across pages. The caller and deleted Availabilities are left out. Meeting links are never included.
+		 */
+		get: operations["listOwners"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/api/me/profile": {
 		parameters: {
 			query?: never;
@@ -912,6 +932,40 @@ export interface components {
 		};
 		AvailabilitiesPage: {
 			items: components["schemas"]["Availability"][];
+			/** @description Opaque cursor for the next page, or null on the last page. */
+			nextCursor: string | null;
+		};
+		/** @description What anyone signed in may see of another person's Profile. */
+		PublicProfile: {
+			/** Format: uuid */
+			userId: string;
+			displayName: string | null;
+			username: string | null;
+			bio: string | null;
+			avatarKey: string | null;
+			nativeLanguage: string | null;
+			learningLanguage: string | null;
+			/** @description IANA time zone. */
+			timezone: string | null;
+		};
+		/** @description What an Availability offers, without its times or Meeting Link. */
+		AvailabilitySummary: {
+			/** Format: uuid */
+			availabilityId: string;
+			targetLanguage: string;
+			helpLanguage: string;
+			/** @description ISO weekdays (1 is Monday, 7 is Sunday) on which it has windows, in the Owner's time zone, ascending. */
+			weekdays: number[];
+			allowedDurations: components["schemas"]["AllowedDurations"];
+			minimumNoticeHours: components["schemas"]["MinimumNoticeHours"];
+		};
+		Owner: {
+			owner: components["schemas"]["PublicProfile"];
+			/** @description The Owner's matching Availabilities, oldest first. */
+			availabilities: components["schemas"]["AvailabilitySummary"][];
+		};
+		OwnersPage: {
+			items: components["schemas"]["Owner"][];
 			/** @description Opaque cursor for the next page, or null on the last page. */
 			nextCursor: string | null;
 		};
@@ -1750,6 +1804,39 @@ export interface operations {
 			403: components["responses"]["Forbidden"];
 			404: components["responses"]["NotFound"];
 			409: components["responses"]["Conflict"];
+			429: components["responses"]["TooManyRequests"];
+			500: components["responses"]["InternalServerError"];
+		};
+	};
+	listOwners: {
+		parameters: {
+			query?: {
+				/** @description Maximum number of items to return. */
+				limit?: components["parameters"]["Limit"];
+				/** @description Opaque cursor returned by the previous page. */
+				cursor?: components["parameters"]["Cursor"];
+				/** @description Only Availabilities with this Target Language. */
+				targetLanguage?: string;
+				/** @description Only Availabilities with this Help Language. */
+				helpLanguage?: string;
+			};
+			header?: never;
+			path?: never;
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description A page of Owners */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["OwnersPage"];
+				};
+			};
+			400: components["responses"]["BadRequest"];
+			401: components["responses"]["Unauthorized"];
 			429: components["responses"]["TooManyRequests"];
 			500: components["responses"]["InternalServerError"];
 		};

@@ -455,6 +455,11 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
 - `POST /availabilities/:availabilityId/requests/:requestId/cancel`: cancel
   your own pending proposal. Requester only.
 - `GET /me/availabilities`: list your own Availabilities.
+- `GET /owners`: list other Owners with a matching Availability, one entry
+  per Owner with their public Profile and a summary of each matching
+  Availability (languages, weekdays, allowed lengths, minimum notice). It
+  takes the same language filters as `GET /availabilities` and pages by
+  Owner, so one Owner is never split across pages.
 
 ## Error responses
 
