@@ -140,11 +140,13 @@ npm run supabase:status
 Use the local Supabase status output to configure `.env`. Set
 `LOCAL_SEED_PASSWORD` to a password used only for the local seeded accounts.
 Set `CORS_ALLOWED_ORIGINS` to a comma-separated list of browser origins that
-may call the API, such as
-`http://localhost:3000,http://127.0.0.1:3000`. Origins must contain only the
-scheme, host, and optional port, with no path or trailing slash. An empty list
-disables cross-origin browser access while still allowing same-origin and
-non-browser requests.
+may call the API; `.env.example` sets it to the local web app,
+`http://localhost:5173`. Origins must contain only the scheme, host, and
+optional port, with no path or trailing slash. An empty list disables
+cross-origin browser access while still allowing same-origin and non-browser
+requests. If the variable is unset, development allows only
+`http://localhost:5173` and every other `NODE_ENV` allows no cross-origin
+access.
 
 API rate limiting defaults to 300 requests per IP address every 60 seconds.
 Configure the window with `RATE_LIMIT_WINDOW_MS` and the request count with
@@ -175,8 +177,9 @@ The API runs at `http://localhost:3001`.
 ### Web app
 
 The web app lives in the `web/` npm workspace (Vite, React, Tailwind and
-shadcn/ui). Add its origin, `http://localhost:5173`, to the API's
-`CORS_ALLOWED_ORIGINS`, then:
+shadcn/ui). Its origin, `http://localhost:5173`, must be in the API's
+`CORS_ALLOWED_ORIGINS` (it is in `.env.example` and the development default),
+then:
 
 ```bash
 cp web/.env.example web/.env.local   # sets VITE_API_BASE_URL

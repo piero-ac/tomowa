@@ -64,3 +64,36 @@ describe("demo access environment configuration", () => {
 		expect(result.DEMO_ACCESS_ENABLED).toBe(false);
 	});
 });
+
+describe("CORS environment configuration", () => {
+	it("allows the local web app's origin in development when no allowlist is set", () => {
+		const result = envSchema.parse({
+			...requiredEnvironment,
+			NODE_ENV: "development",
+		});
+
+		expect(result.CORS_ALLOWED_ORIGINS).toEqual(["http://localhost:5173"]);
+	});
+
+	it("allows no cross-origin browser access by default in production", () => {
+		const result = envSchema.parse({
+			...requiredEnvironment,
+			NODE_ENV: "production",
+		});
+
+		expect(result.CORS_ALLOWED_ORIGINS).toEqual([]);
+	});
+
+	it("uses an explicit allowlist, even an empty one, as given", () => {
+		expect(
+			envSchema.parse({ ...requiredEnvironment, CORS_ALLOWED_ORIGINS: "" })
+				.CORS_ALLOWED_ORIGINS,
+		).toEqual([]);
+		expect(
+			envSchema.parse({
+				...requiredEnvironment,
+				CORS_ALLOWED_ORIGINS: "https://tomowa.example",
+			}).CORS_ALLOWED_ORIGINS,
+		).toEqual(["https://tomowa.example"]);
+	});
+});
