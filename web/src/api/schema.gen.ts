@@ -401,6 +401,29 @@ export interface paths {
 		patch?: never;
 		trace?: never;
 	};
+	"/api/owners/{ownerId}/availabilities": {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The Owner's user identifier. */
+				ownerId: components["parameters"]["OwnerId"];
+			};
+			cookie?: never;
+		};
+		/**
+		 * List one Owner's Availabilities
+		 * @description Returns the Owner's public Profile and every one of their live Availabilities, oldest first, in the Availability shape. Meeting links are never included, not even for the Owner. Deleted Availabilities are left out. An unknown Owner returns `404`.
+		 */
+		get: operations["listOwnerAvailabilities"];
+		put?: never;
+		post?: never;
+		delete?: never;
+		options?: never;
+		head?: never;
+		patch?: never;
+		trace?: never;
+	};
 	"/api/me/profile": {
 		parameters: {
 			query?: never;
@@ -1009,6 +1032,11 @@ export interface components {
 			/** @description The Owner's matching Availabilities, oldest first. */
 			availabilities: components["schemas"]["AvailabilitySummary"][];
 		};
+		OwnerAvailabilities: {
+			owner: components["schemas"]["PublicProfile"];
+			/** @description The Owner's live Availabilities, oldest first, never with a meetingLink. */
+			availabilities: components["schemas"]["Availability"][];
+		};
 		OwnersPage: {
 			items: components["schemas"]["Owner"][];
 			/** @description Opaque cursor for the next page, or null on the last page. */
@@ -1130,6 +1158,8 @@ export interface components {
 		SessionId: string;
 		/** @description Session request identifier. */
 		RequestId: string;
+		/** @description The Owner's user identifier. */
+		OwnerId: string;
 		/** @description Availability identifier. */
 		AvailabilityId: string;
 		/** @description Maximum number of items to return. */
@@ -1882,6 +1912,34 @@ export interface operations {
 			};
 			400: components["responses"]["BadRequest"];
 			401: components["responses"]["Unauthorized"];
+			429: components["responses"]["TooManyRequests"];
+			500: components["responses"]["InternalServerError"];
+		};
+	};
+	listOwnerAvailabilities: {
+		parameters: {
+			query?: never;
+			header?: never;
+			path: {
+				/** @description The Owner's user identifier. */
+				ownerId: components["parameters"]["OwnerId"];
+			};
+			cookie?: never;
+		};
+		requestBody?: never;
+		responses: {
+			/** @description The Owner and their Availabilities */
+			200: {
+				headers: {
+					[name: string]: unknown;
+				};
+				content: {
+					"application/json": components["schemas"]["OwnerAvailabilities"];
+				};
+			};
+			400: components["responses"]["BadRequest"];
+			401: components["responses"]["Unauthorized"];
+			404: components["responses"]["NotFound"];
 			429: components["responses"]["TooManyRequests"];
 			500: components["responses"]["InternalServerError"];
 		};

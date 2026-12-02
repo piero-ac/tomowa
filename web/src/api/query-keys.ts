@@ -9,6 +9,12 @@ export const queryKeys = {
 	owners: ["owners"],
 	matchingOwners: (filters: { targetLanguage: string; helpLanguage: string }) =>
 		["owners", filters] as const,
+	/** One Owner's Profile and Availabilities (the Owner page). */
+	ownerAvailabilities: (ownerId: string) =>
+		["owners", ownerId, "availabilities"] as const,
+	/** The Openings of one Availability, every allowed length. */
+	openings: (availabilityId: string) =>
+		["availabilities", availabilityId, "openings"] as const,
 	/** `GET /api/sessions`: upcoming published open Sessions. */
 	openSessions: ["sessions", "open"],
 	/** Session Requests awaiting the viewer's decision; also drives the nav badge. */

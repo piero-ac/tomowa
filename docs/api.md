@@ -460,6 +460,9 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
   Availability (languages, weekdays, allowed lengths, minimum notice). It
   takes the same language filters as `GET /availabilities` and pages by
   Owner, so one Owner is never split across pages.
+- `GET /owners/:ownerId/availabilities`: one Owner's public Profile and all
+  of their live Availabilities, oldest first, without Meeting Links. `404`
+  for an unknown Owner.
 
 ## Error responses
 

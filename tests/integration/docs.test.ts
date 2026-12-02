@@ -25,6 +25,9 @@ describe("API documentation", () => {
 		]);
 		expect(response.body.paths).toHaveProperty("/api/me/availabilities");
 		expect(response.body.paths).toHaveProperty("/api/owners");
+		expect(response.body.paths).toHaveProperty(
+			"/api/owners/{ownerId}/availabilities",
+		);
 		expect(response.body.paths["/api/demo/login"].post.security).toEqual([]);
 		expect(response.body.components.securitySchemes.bearerAuth).toMatchObject({
 			type: "http",
