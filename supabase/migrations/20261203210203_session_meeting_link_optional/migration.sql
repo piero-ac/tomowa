@@ -1,0 +1,1 @@
+ALTER TABLE "sessions" ALTER COLUMN "meeting_link" DROP NOT NULL;

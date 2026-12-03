@@ -13,7 +13,7 @@ interface SessionDtoSource extends Omit<
 	SelectSession,
 	"meetingLink" | "endsAt" | "availabilityId"
 > {
-	meetingLink?: string;
+	meetingLink?: string | null;
 }
 
 interface SessionWithOwnerDtoSource {
@@ -61,9 +61,8 @@ export function toSessionDto(
 		description: session.description,
 		createdAt: session.createdAt.toISOString(),
 		updatedAt: session.updatedAt.toISOString(),
-		...(includeMeetingLink && session.meetingLink
-			? { meetingLink: session.meetingLink }
-			: {}),
+		// A link the viewer may see but the Owner hasn't added yet is `null`.
+		...(includeMeetingLink ? { meetingLink: session.meetingLink ?? null } : {}),
 	};
 }
 

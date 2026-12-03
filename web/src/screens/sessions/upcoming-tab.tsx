@@ -1,11 +1,18 @@
-import { CalendarIcon, ClockIcon, ExternalLinkIcon } from "lucide-react";
-import { useState, type ReactNode } from "react";
+import {
+	CalendarIcon,
+	ClockIcon,
+	ExternalLinkIcon,
+	LinkIcon,
+} from "lucide-react";
+import { useId, useState, type FormEvent, type ReactNode } from "react";
 import { Link } from "react-router";
 import { toast } from "sonner";
 
+import { ApiError } from "@/api/client";
 import {
 	useCancelBooking,
 	useCancelSession,
+	useSetMeetingLink,
 	useUpcoming,
 	type UpcomingItem,
 } from "@/api/queries/upcoming";
@@ -33,6 +40,15 @@ import {
 	CardTitle,
 } from "@/components/ui/card";
 import {
+	Dialog,
+	DialogContent,
+	DialogDescription,
+	DialogFooter,
+	DialogHeader,
+	DialogTitle,
+	DialogTrigger,
+} from "@/components/ui/dialog";
+import {
 	Empty,
 	EmptyContent,
 	EmptyDescription,
@@ -40,6 +56,8 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
+import { Input } from "@/components/ui/input";
 import { Skeleton } from "@/components/ui/skeleton";
 import { firstNameOf, initialsOf, nameOf } from "@/lib/people";
 import { formatDate, formatTime } from "@/time-zone/time-zone";
@@ -112,7 +130,22 @@ function UpcomingCard({
 		}
 		actions = (
 			<>
-				<MeetingLinkButton href={session.meetingLink} />
+				{session.meetingLink ? (
+					<MeetingLinkButton href={session.meetingLink} />
+				) : (
+					<p className="flex basis-full items-center gap-2 text-sm text-muted-foreground">
+						<LinkIcon aria-hidden="true" className="size-4" />
+						{item.role === "owner"
+							? "No meeting link yet"
+							: "Waiting for the Owner to add the meeting link"}
+					</p>
+				)}
+				{item.role === "owner" && (
+					<MeetingLinkDialog
+						sessionId={session.sessionId}
+						meetingLink={session.meetingLink}
+					/>
+				)}
 				<Button variant="outline" onClick={onCancel}>
 					{item.role === "partner" ? "Cancel Booking" : "Cancel Session"}
 				</Button>
@@ -129,7 +162,9 @@ function UpcomingCard({
 		);
 		actions = (
 			<>
-				<MeetingLinkButton href={item.session.meetingLink} />
+				{item.session.meetingLink && (
+					<MeetingLinkButton href={item.session.meetingLink} />
+				)}
 				<Button variant="outline" onClick={onCancel}>
 					Cancel Session
 				</Button>
@@ -178,7 +213,7 @@ function UpcomingCard({
 					</p>
 				)}
 			</CardContent>
-			<CardFooter className="flex gap-2">{actions}</CardFooter>
+			<CardFooter className="flex flex-wrap gap-2">{actions}</CardFooter>
 		</Card>
 	);
 }
@@ -280,6 +315,115 @@ function CancelDialog({
 				</AlertDialogFooter>
 			</AlertDialogContent>
 		</AlertDialog>
+	);
+}
+
+/**
+ * The Owner adds, changes or removes a Booking's Meeting Link (ADR-0009).
+ * The API's errors (an invalid URL, a Session that has started) show in the
+ * dialog.
+ */
+function MeetingLinkDialog({
+	sessionId,
+	meetingLink,
+}: {
+	sessionId: string;
+	meetingLink: string | null;
+}) {
+	const id = useId();
+	const setMeetingLink = useSetMeetingLink();
+	const [open, setOpen] = useState(false);
+	const [draft, setDraft] = useState(meetingLink ?? "");
+
+	const fieldErrors =
+		setMeetingLink.error instanceof ApiError
+			? (setMeetingLink.error.fieldErrors.meetingLink ?? [])
+			: [];
+	const errors = setMeetingLink.error
+		? fieldErrors.length > 0
+			? fieldErrors
+			: [setMeetingLink.error.message]
+		: [];
+
+	function openChange(next: boolean) {
+		if (next) {
+			setDraft(meetingLink ?? "");
+			setMeetingLink.reset();
+		}
+		setOpen(next);
+	}
+
+	function save(link: string | null) {
+		setMeetingLink.mutate(
+			{ sessionId, meetingLink: link },
+			{
+				onSuccess: () => {
+					setOpen(false);
+					toast.success(
+						link === null ? "Meeting link removed" : "Meeting link saved",
+					);
+				},
+			},
+		);
+	}
+
+	function submit(event: FormEvent) {
+		event.preventDefault();
+		save(draft.trim());
+	}
+
+	return (
+		<Dialog open={open} onOpenChange={openChange}>
+			<DialogTrigger asChild>
+				<Button variant="outline">
+					{meetingLink ? "Change meeting link" : "Add meeting link"}
+				</Button>
+			</DialogTrigger>
+			<DialogContent>
+				<form noValidate onSubmit={submit} className="flex flex-col gap-4">
+					<DialogHeader>
+						<DialogTitle>
+							{meetingLink ? "Change the meeting link" : "Add a meeting link"}
+						</DialogTitle>
+						<DialogDescription>
+							Only you and your partner can see it. You can change or remove it
+							until the session starts.
+						</DialogDescription>
+					</DialogHeader>
+					<Field className="gap-2">
+						<FieldLabel htmlFor={`${id}-link`}>Meeting link</FieldLabel>
+						<Input
+							id={`${id}-link`}
+							type="url"
+							placeholder="https://meet.example.com/your-room"
+							value={draft}
+							aria-invalid={errors.length > 0}
+							aria-describedby={errors.length > 0 ? `${id}-error` : undefined}
+							onChange={(event) => setDraft(event.target.value)}
+						/>
+						<FieldError
+							id={`${id}-error`}
+							errors={errors.map((message) => ({ message }))}
+						/>
+					</Field>
+					<DialogFooter>
+						{meetingLink && (
+							<Button
+								type="button"
+								variant="outline"
+								disabled={setMeetingLink.isPending}
+								onClick={() => save(null)}
+							>
+								Remove link
+							</Button>
+						)}
+						<Button type="submit" disabled={setMeetingLink.isPending}>
+							Save
+						</Button>
+					</DialogFooter>
+				</form>
+			</DialogContent>
+		</Dialog>
 	);
 }
 

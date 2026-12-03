@@ -221,16 +221,4 @@ describe("meeting link validation", () => {
 			]);
 		},
 	);
-
-	it("accepts an HTTPS meeting link when updating a Session", async () => {
-		const sessionId = await publishSession(futureQuarterHour(63).toISOString());
-
-		const response = await request(app)
-			.patch(`/api/sessions/${sessionId}`)
-			.set("Authorization", `Bearer ${ownerToken}`)
-			.send({ meetingLink: "https://meet.example.test/updated" });
-
-		expect(response.status).toBe(200);
-		expect(response.body.meetingLink).toBe("https://meet.example.test/updated");
-	});
 });

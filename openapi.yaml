@@ -203,7 +203,9 @@ paths:
         must be in the future and on a quarter hour, a supplied duration must
         be a multiple of 15 minutes (`400` otherwise), and an owner's
         Commitments (their open or booked sessions, plus Bookings where they
-        are the Partner) cannot overlap (`409`).
+        are the Partner) cannot overlap (`409`). The meeting link belongs to
+        a Booking: it can be set, changed or cleared (`null`) only while the
+        session is booked and hasn't started (`409` otherwise).
       operationId: updateSession
       requestBody:
         required: true
@@ -1479,11 +1481,13 @@ components:
         status:
           $ref: "#/components/schemas/SessionStatus"
         meetingLink:
-          type: string
+          type:
+            - string
+            - "null"
           format: uri
           description: >
             Included only when the authenticated user is the owner or approved
-            requester.
+            requester. `null` until the owner adds it.
         imageKey:
           type:
             - string
@@ -1515,7 +1519,9 @@ components:
             - meetingLink
           properties:
             meetingLink:
-              type: string
+              type:
+                - string
+                - "null"
               format: uri
 
     SessionRequestSummary:
@@ -1553,7 +1559,9 @@ components:
             - requestSummary
           properties:
             meetingLink:
-              type: string
+              type:
+                - string
+                - "null"
               format: uri
             requestSummary:
               $ref: "#/components/schemas/SessionRequestSummary"
@@ -1569,7 +1577,10 @@ components:
             - fromAvailability
           properties:
             meetingLink:
-              type: string
+              description: "`null` until the owner adds it."
+              type:
+                - string
+                - "null"
               format: uri
             partner:
               description: >
@@ -1687,9 +1698,13 @@ components:
           multipleOf: 15
           description: Cannot change once booked.
         meetingLink:
-          type: string
+          type:
+            - string
+            - "null"
           format: uri
-          description: Must use HTTP or HTTPS.
+          description: >
+            Must use HTTP or HTTPS. `null` removes it. Can be set, changed or
+            removed only while the session is booked and hasn't started.
         imageKey:
           type:
             - string

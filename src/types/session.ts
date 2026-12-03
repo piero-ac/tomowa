@@ -20,7 +20,7 @@ export interface SessionDto {
 	description: string;
 	createdAt: string;
 	updatedAt: string;
-	meetingLink?: string;
+	meetingLink?: string | null;
 }
 
 export interface SessionWithOwnerDto extends SessionDto {
@@ -63,7 +63,7 @@ export interface SessionRequestSummaryDto {
 }
 
 export interface OwnedSessionDto extends SessionWithOwnerDto {
-	meetingLink: string;
+	meetingLink: string | null;
 	requestSummary: SessionRequestSummaryDto;
 }
 
@@ -72,7 +72,7 @@ export interface OwnedSessionDto extends SessionWithOwnerDto {
  * only origin exposed; the Session's `availabilityId` stays hidden.
  */
 export interface BookedSessionDto extends SessionWithOwnerDto {
-	meetingLink: string;
+	meetingLink: string | null;
 	partner: PublicProfileSummaryDto;
 	approvedRequestId: string;
 	fromAvailability: boolean;
