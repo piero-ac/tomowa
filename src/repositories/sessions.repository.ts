@@ -1,4 +1,5 @@
 import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/index.js";
 import {
 	profiles,
@@ -8,7 +9,10 @@ import {
 	type SelectSession,
 } from "../db/schema.js";
 import { nextPage, type PageOrder } from "../lib/pagination.js";
+import { approvedRequestOfSession, partnerIs } from "./partner.js";
 import type { PaginationInput } from "../types/pagination.js";
+
+const partnerProfiles = alias(profiles, "partner");
 
 const soonestFirst: PageOrder = {
 	sortColumn: sessions.startsAt,
@@ -97,19 +101,20 @@ export async function getBookedSessionsForUser(
 ) {
 	const page = nextPage(soonestFirst, input);
 
+	// A booked Session always has its approved request, so the joins are inner.
 	return db
 		.select({
 			session: sessions,
 			owner: profiles,
+			partner: partnerProfiles,
+			approvedRequestId: sessionRequests.id,
 		})
 		.from(sessions)
 		.innerJoin(profiles, eq(profiles.id, sessions.ownerId))
-		.leftJoin(
-			sessionRequests,
-			and(
-				eq(sessionRequests.sessionId, sessions.id),
-				eq(sessionRequests.status, "approved"),
-			),
+		.innerJoin(sessionRequests, approvedRequestOfSession())
+		.innerJoin(
+			partnerProfiles,
+			eq(partnerProfiles.id, sessionRequests.requesterId),
 		)
 		.where(
 			and(
@@ -164,11 +169,7 @@ export async function isApprovedRequester(
 		})
 		.from(sessionRequests)
 		.where(
-			and(
-				eq(sessionRequests.sessionId, sessionId),
-				eq(sessionRequests.requesterId, requesterId),
-				eq(sessionRequests.status, "approved"),
-			),
+			and(eq(sessionRequests.sessionId, sessionId), partnerIs(requesterId)),
 		)
 		.limit(1);
 

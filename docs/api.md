@@ -394,7 +394,9 @@ paginated.
 
 List upcoming booked sessions in start-time order where the authenticated user
 is either the owner or the Partner. These results include the
-meeting link.
+meeting link. Each Booking also carries `partner` (the holder of its approved
+Session Request, same shape as `owner`), `approvedRequestId` and
+`fromAvailability`.
 
 ## Availability
 
