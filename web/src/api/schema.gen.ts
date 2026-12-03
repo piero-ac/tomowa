@@ -94,7 +94,7 @@ export interface paths {
 		head?: never;
 		/**
 		 * Update a session
-		 * @description Updates one or more session fields. Only the owner may update a session. Cancelled and completed sessions cannot be updated, and the start time and duration of a booked session cannot be changed (`409`), even when an approval lands at the same moment. A supplied start time must be in the future and on a quarter hour, a supplied duration must be a multiple of 15 minutes (`400` otherwise), and an owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`).
+		 * @description Updates one or more session fields. Only the owner may update a session. Cancelled and completed sessions cannot be updated, and the start time and duration of a booked session cannot be changed (`409`), even when an approval lands at the same moment. A supplied start time must be in the future and on a quarter hour, a supplied duration must be a multiple of 15 minutes (`400` otherwise), and an owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`). The meeting link belongs to a Booking: it can be set, changed or cleared (`null`) only while the session is booked and hasn't started (`409` otherwise).
 		 */
 		patch: operations["updateSession"];
 		trace?: never;
@@ -674,9 +674,9 @@ export interface components {
 			status: components["schemas"]["SessionStatus"];
 			/**
 			 * Format: uri
-			 * @description Included only when the authenticated user is the owner or approved requester.
+			 * @description Included only when the authenticated user is the owner or approved requester. `null` until the owner adds it.
 			 */
-			meetingLink?: string;
+			meetingLink?: string | null;
 			imageKey: string | null;
 			description: string;
 			/** Format: date-time */
@@ -689,7 +689,7 @@ export interface components {
 		};
 		SessionWithMeetingLink: components["schemas"]["Session"] & {
 			/** Format: uri */
-			meetingLink: string;
+			meetingLink: string | null;
 		};
 		SessionRequestSummary: {
 			pending: number;
@@ -700,12 +700,15 @@ export interface components {
 		};
 		OwnedSession: components["schemas"]["SessionWithOwner"] & {
 			/** Format: uri */
-			meetingLink: string;
+			meetingLink: string | null;
 			requestSummary: components["schemas"]["SessionRequestSummary"];
 		};
 		BookedSession: components["schemas"]["SessionWithOwner"] & {
-			/** Format: uri */
-			meetingLink: string;
+			/**
+			 * Format: uri
+			 * @description `null` until the owner adds it.
+			 */
+			meetingLink: string | null;
 			/** @description The Partner: the holder of the Booking's approved Session Request. Same shape as `owner`. */
 			partner: components["schemas"]["PublicProfileSummary"];
 			/**
@@ -769,9 +772,9 @@ export interface components {
 			durationMinutes?: number;
 			/**
 			 * Format: uri
-			 * @description Must use HTTP or HTTPS.
+			 * @description Must use HTTP or HTTPS. `null` removes it. Can be set, changed or removed only while the session is booked and hasn't started.
 			 */
-			meetingLink?: string;
+			meetingLink?: string | null;
 			imageKey?: string | null;
 			description?: string;
 		};

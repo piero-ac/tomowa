@@ -119,3 +119,28 @@ export function useCancelSession() {
 		onSettled: refresh,
 	});
 }
+
+/**
+ * The Owner adds, changes or removes (`null`) a Booking's Meeting Link. Only
+ * while the Session is booked and hasn't started (ADR-0009).
+ */
+export function useSetMeetingLink() {
+	const api = useApi();
+	const refresh = useRefreshAfterSchedulingWrite();
+	return useMutation({
+		mutationFn: async ({
+			sessionId,
+			meetingLink,
+		}: {
+			sessionId: string;
+			meetingLink: string | null;
+		}) =>
+			unwrap(
+				await api.PATCH("/api/sessions/{sessionId}", {
+					params: { path: { sessionId } },
+					body: { meetingLink },
+				}),
+			),
+		onSettled: refresh,
+	});
+}
