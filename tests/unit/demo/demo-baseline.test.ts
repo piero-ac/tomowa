@@ -231,7 +231,7 @@ describe("buildDemoBaseline", () => {
 		},
 	);
 
-	it("gives the requester persona two Availabilities that both match the owner persona's languages", () => {
+	it("gives the requester persona one Availability that matches the owner persona's languages", () => {
 		const baseline = buildDemoBaseline(userIds, now);
 		const ownerProfile = baseline.profiles.find(
 			(profile) => profile.id === userIds.owner,
@@ -240,16 +240,24 @@ describe("buildDemoBaseline", () => {
 			(availability) => availability.ownerId === userIds.requester,
 		);
 
-		expect(requesterAvailabilities).toHaveLength(2);
+		expect(requesterAvailabilities).toHaveLength(1);
 
-		for (const availability of requesterAvailabilities) {
-			expect(availability.targetLanguage).toBe(ownerProfile?.learningLanguage);
-			expect(availability.helpLanguage).toBe(ownerProfile?.nativeLanguage);
-			expect(
-				baseline.availabilityWindows.some(
-					(window) => window.availabilityId === availability.id,
-				),
-			).toBe(true);
-		}
+		const [availability] = requesterAvailabilities;
+		expect(availability?.targetLanguage).toBe(ownerProfile?.learningLanguage);
+		expect(availability?.helpLanguage).toBe(ownerProfile?.nativeLanguage);
+		expect(
+			baseline.availabilityWindows.some(
+				(window) => window.availabilityId === availability?.id,
+			),
+		).toBe(true);
+	});
+
+	it("gives no persona more than one Availability", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const owners = baseline.availabilities.map(
+			(availability) => availability.ownerId,
+		);
+
+		expect(new Set(owners).size).toBe(owners.length);
 	});
 });

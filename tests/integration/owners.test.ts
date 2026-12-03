@@ -8,6 +8,7 @@ import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { availabilities } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -26,6 +27,8 @@ async function createAvailability(
 	token: string,
 	overrides: Record<string, unknown>,
 ) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)
@@ -82,7 +85,7 @@ afterAll(async () => {
 });
 
 describe("GET /api/owners", () => {
-	it("returns one entry per Owner with a summary of each matching Availability", async () => {
+	it("returns one entry per Owner with a summary of their Availability", async () => {
 		const target = uniqueLanguage("Japanese");
 		const help = uniqueLanguage("Spanish");
 		const evenings = await createAvailability(ownerToken, {
@@ -95,13 +98,6 @@ describe("GET /api/owners", () => {
 				{ weekday: 1, startTime: "18:00", endTime: "19:00" },
 				{ weekday: 1, startTime: "20:00", endTime: "21:00" },
 			],
-		});
-		const weekends = await createAvailability(ownerToken, {
-			targetLanguage: target,
-			helpLanguage: help,
-			allowedDurations: [45, 90],
-			minimumNoticeHours: 0,
-			windows: [{ weekday: 6, startTime: "09:00", endTime: "12:00" }],
 		});
 
 		const response = await listOwners(requesterToken, {
@@ -125,44 +121,29 @@ describe("GET /api/owners", () => {
 			"userId",
 			"username",
 		]);
-		expect(entry.availabilities).toEqual(
-			expect.arrayContaining([
-				{
-					availabilityId: evenings,
-					targetLanguage: target,
-					helpLanguage: help,
-					weekdays: [1, 3],
-					allowedDurations: [30, 60],
-					minimumNoticeHours: 12,
-				},
-				{
-					availabilityId: weekends,
-					targetLanguage: target,
-					helpLanguage: help,
-					weekdays: [6],
-					allowedDurations: [45, 90],
-					minimumNoticeHours: 0,
-				},
-			]),
-		);
-		expect(entry.availabilities).toHaveLength(2);
+		expect(entry.availabilities).toEqual([
+			{
+				availabilityId: evenings,
+				targetLanguage: target,
+				helpLanguage: help,
+				weekdays: [1, 3],
+				allowedDurations: [30, 60],
+				minimumNoticeHours: 12,
+			},
+		]);
 		expect(JSON.stringify(response.body)).not.toContain("meetingLink");
 		expect(JSON.stringify(response.body)).not.toContain("example.test/meet");
 	});
 
-	it("pages by Owner, never splitting one across pages", async () => {
+	it("pages by Owner", async () => {
 		const target = uniqueLanguage("Korean");
 		const help = uniqueLanguage("English");
-		for (let index = 0; index < 3; index += 1) {
-			await createAvailability(ownerToken, {
+		for (const token of [ownerToken, otherToken]) {
+			await createAvailability(token, {
 				targetLanguage: target,
 				helpLanguage: help,
 			});
 		}
-		await createAvailability(otherToken, {
-			targetLanguage: target,
-			helpLanguage: help,
-		});
 
 		const first = await listOwners(requesterToken, {
 			targetLanguage: target,
@@ -190,16 +171,12 @@ describe("GET /api/owners", () => {
 		const countByOwner = Object.fromEntries(
 			entries.map((entry) => [entry.owner.userId, entry.availabilities.length]),
 		);
-		expect(countByOwner).toEqual({ [ownerUserId]: 3, [otherUserId]: 1 });
+		expect(countByOwner).toEqual({ [ownerUserId]: 1, [otherUserId]: 1 });
 	});
 
 	it("leaves out the caller and deleted Availabilities", async () => {
 		const target = uniqueLanguage("German");
 		const help = uniqueLanguage("English");
-		const kept = await createAvailability(ownerToken, {
-			targetLanguage: target,
-			helpLanguage: help,
-		});
 		const deleted = await createAvailability(ownerToken, {
 			targetLanguage: target,
 			helpLanguage: help,
@@ -208,6 +185,10 @@ describe("GET /api/owners", () => {
 			.delete(`/api/availabilities/${deleted}`)
 			.set("Authorization", `Bearer ${ownerToken}`);
 		expect(deletedResponse.status).toBe(204);
+		const kept = await createAvailability(ownerToken, {
+			targetLanguage: target,
+			helpLanguage: help,
+		});
 		const onlyDeleted = await createAvailability(otherToken, {
 			targetLanguage: target,
 			helpLanguage: help,
@@ -244,7 +225,7 @@ describe("GET /api/owners", () => {
 			targetLanguage: target,
 			helpLanguage: help,
 		});
-		await createAvailability(ownerToken, {
+		await createAvailability(otherToken, {
 			targetLanguage: target,
 			helpLanguage: uniqueLanguage("Dutch"),
 		});
@@ -265,8 +246,12 @@ describe("GET /api/owners", () => {
 			targetLanguage: target,
 		});
 		expect(byTargetOnly.status).toBe(200);
-		expect(byTargetOnly.body.items).toHaveLength(1);
-		expect(byTargetOnly.body.items[0].availabilities).toHaveLength(2);
+		expect(
+			byTargetOnly.body.items.map(
+				(item: { owner: { userId: string } }) => item.owner.userId,
+			),
+		).toEqual(expect.arrayContaining([ownerUserId, otherUserId]));
+		expect(byTargetOnly.body.items).toHaveLength(2);
 	});
 
 	it("rejects unknown or invalid query parameters", async () => {
@@ -294,21 +279,17 @@ function listOwnerAvailabilities(token: string | null, ownerId: string) {
 }
 
 describe("GET /api/owners/{ownerId}/availabilities", () => {
-	it("returns the Owner's Profile and every live Availability without Meeting Links", async () => {
-		const first = await createAvailability(otherToken, {
-			targetLanguage: uniqueLanguage("Japanese"),
-			helpLanguage: uniqueLanguage("Spanish"),
-			windows: [{ weekday: 2, startTime: "08:00", endTime: "10:00" }],
-		});
-		const second = await createAvailability(otherToken, {
-			targetLanguage: uniqueLanguage("Korean"),
-			helpLanguage: uniqueLanguage("English"),
-		});
+	it("returns the Owner's Profile and their live Availability without its Meeting Link", async () => {
 		const deleted = await createAvailability(otherToken, {});
 		const deletedResponse = await request(app)
 			.delete(`/api/availabilities/${deleted}`)
 			.set("Authorization", `Bearer ${otherToken}`);
 		expect(deletedResponse.status).toBe(204);
+		const live = await createAvailability(otherToken, {
+			targetLanguage: uniqueLanguage("Japanese"),
+			helpLanguage: uniqueLanguage("Spanish"),
+			windows: [{ weekday: 2, startTime: "08:00", endTime: "10:00" }],
+		});
 
 		const response = await listOwnerAvailabilities(requesterToken, otherUserId);
 
@@ -326,28 +307,16 @@ describe("GET /api/owners/{ownerId}/availabilities", () => {
 			"userId",
 			"username",
 		]);
-		const ids = response.body.availabilities.map(
-			(item: { availabilityId: string }) => item.availabilityId,
-		);
-		expect(ids).toEqual(expect.arrayContaining([first, second]));
-		expect(ids).not.toContain(deleted);
-		expect(
-			response.body.availabilities.every(
-				(item: { ownerId: string }) => item.ownerId === otherUserId,
-			),
-		).toBe(true);
-		expect(
-			response.body.availabilities.find(
-				(item: { availabilityId: string }) => item.availabilityId === first,
-			),
-		).toEqual(
+		expect(response.body.availabilities).toEqual([
 			expect.objectContaining({
+				availabilityId: live,
+				ownerId: otherUserId,
 				windows: [{ weekday: 2, startTime: "08:00", endTime: "10:00" }],
 				allowedDurations: [30, 60],
 				minimumNoticeHours: 12,
 				description: "Owners listing test.",
 			}),
-		);
+		]);
 		expect(JSON.stringify(response.body)).not.toContain("meetingLink");
 		expect(JSON.stringify(response.body)).not.toContain("example.test/meet");
 	});

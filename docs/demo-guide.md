@@ -31,7 +31,7 @@ short-lived access token.
 | Role        | Starting point                                                                                                                   |
 | ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
 | `owner`     | Owns open and booked sessions, including one with pending requests.                                                              |
-| `requester` | Has pending and approved requests, owns one open session, and offers two Japanese Availabilities that match `owner`'s languages. |
+| `requester` | Has pending and approved requests, owns one open session, and offers one Japanese Availability that matches `owner`'s languages. |
 | `other`     | Has pending and declined requests for privacy and conflict scenarios.                                                            |
 
 These labels select demo accounts; they are not application roles. Every

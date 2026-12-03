@@ -7,7 +7,7 @@ import { profiles } from "@/test/fixtures/personas";
 import { renderApp } from "@/test/render-app";
 
 describe("Find, People", () => {
-	it("shows one card per Owner, with a badge per matching Availability and their weekdays", async () => {
+	it("shows one card per Owner, with their Availability's badge and weekdays", async () => {
 		const akari = ownerEntry(
 			{
 				displayName: "Akari Tanaka",
@@ -16,10 +16,7 @@ describe("Find, People", () => {
 				learningLanguage: "Español",
 				timezone: "Asia/Tokyo",
 			},
-			[
-				availabilitySummary({ weekdays: [1, 3] }),
-				availabilitySummary({ weekdays: [3, 6] }),
-			],
+			[availabilitySummary({ weekdays: [1, 3, 6] })],
 		);
 		const mei = ownerEntry(
 			{ displayName: "Mei Kobayashi", timezone: "America/Lima" },
@@ -49,7 +46,7 @@ describe("Find, People", () => {
 		).toBeInTheDocument();
 		expect(akariCard.getByText("Speaks · 日本語")).toBeInTheDocument();
 		expect(akariCard.getByText("Learning · Español")).toBeInTheDocument();
-		expect(akariCard.getAllByText("日本語 · help in Español")).toHaveLength(2);
+		expect(akariCard.getAllByText("日本語 · help in Español")).toHaveLength(1);
 		expect(akariCard.getByText("Mon · Wed · Sat")).toBeInTheDocument();
 		expect(
 			akariCard.getByRole("link", { name: "Show availability" }),

@@ -11,6 +11,7 @@ import {
 	sessions,
 } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 
 // The seeded Owner's time zone; the Availability's window is written in it.
 const ownerTimezone = "America/New_York";
@@ -57,6 +58,7 @@ describe("browsing and proposing agree on Openings", () => {
 		// One short weekly window, a few days out so no Opening is near `now`.
 		const firstDay = localMidnight(3);
 
+		await deleteOwnAvailability(ownerToken);
 		const created = await request(app)
 			.post("/api/availabilities")
 			.set("Authorization", `Bearer ${ownerToken}`)

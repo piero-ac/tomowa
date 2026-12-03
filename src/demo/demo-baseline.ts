@@ -45,8 +45,7 @@ const sessionIds = {
 
 const availabilityIds = {
 	ownerJapanese: "50000000-0000-4000-8000-000000000001",
-	requesterWeekdayMornings: "50000000-0000-4000-8000-000000000002",
-	requesterWeekends: "50000000-0000-4000-8000-000000000003",
+	requesterJapanese: "50000000-0000-4000-8000-000000000002",
 } as const;
 
 const requestIds = {
@@ -278,32 +277,19 @@ export function buildDemoBaseline(
 				updatedAt: now,
 				deletedAt: null,
 			},
-			// Two Availabilities from the requester that both match the owner
-			// persona's languages, so Find shows one Owner with two badges.
+			// The requester's Availability matches the owner persona's
+			// languages, so Find shows the requester to the owner.
 			{
-				id: availabilityIds.requesterWeekdayMornings,
+				id: availabilityIds.requesterJapanese,
 				ownerId: userIds.requester,
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/demo-requester-mornings",
+				meetingLink: "https://example.test/meet/demo-requester-availability",
 				description:
-					"Short Japanese conversations before work, with help in English.",
-				allowedDurations: [30, 45],
+					"Short Japanese conversations before work, or longer ones on weekend afternoons, with help in English.",
+				allowedDurations: [30, 45, 60],
 				minimumNoticeHours: 12,
 				createdAt,
-				updatedAt: now,
-				deletedAt: null,
-			},
-			{
-				id: availabilityIds.requesterWeekends,
-				ownerId: userIds.requester,
-				targetLanguage: "Japanese",
-				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/demo-requester-weekends",
-				description: "Longer, relaxed Japanese practice on weekend afternoons.",
-				allowedDurations: [60, 90],
-				minimumNoticeHours: 24,
-				createdAt: dateBeforeHours(now, 23),
 				updatedAt: now,
 				deletedAt: null,
 			},
@@ -318,13 +304,13 @@ export function buildDemoBaseline(
 			})),
 			// Mornings and weekend afternoons in the requester's time zone (Asia/Tokyo).
 			...[1, 3, 5].map((weekday) => ({
-				availabilityId: availabilityIds.requesterWeekdayMornings,
+				availabilityId: availabilityIds.requesterJapanese,
 				weekday,
 				startMinute: 7 * 60,
 				endMinute: 8 * 60 + 30,
 			})),
 			...[6, 7].map((weekday) => ({
-				availabilityId: availabilityIds.requesterWeekends,
+				availabilityId: availabilityIds.requesterJapanese,
 				weekday,
 				startMinute: 14 * 60,
 				endMinute: 18 * 60,

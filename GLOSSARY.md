@@ -39,7 +39,7 @@ A time a person is held to: an Active Session they own, or a Booking in which th
 _Avoid_: Busy time, engagement, conflict
 
 **Availability**:
-The recurring weekly hours, in the Owner's own time zone and for one Target Language and Help Language, in which Requesters may propose a Session at a time and length of their choosing. Time already taken by the Owner's Commitments is not free within it.
+The recurring weekly hours, in the Owner's own time zone and for one Target Language and Help Language, in which Requesters may propose a Session at a time and length of their choosing. An Owner has at most one; they edit it or delete it rather than adding another (ADR-0008). Time already taken by the Owner's Commitments is not free within it.
 _Avoid_: Slot, open hours, schedule, calendar
 
 **Opening**:

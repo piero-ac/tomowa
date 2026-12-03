@@ -1,9 +1,7 @@
 import { ChevronLeftIcon, UserXIcon } from "lucide-react";
-import { useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { ApiError, type ApiSchemas } from "@/api/client";
-import { useMyProfile } from "@/api/queries/me";
 import { useOwnerAvailabilities } from "@/api/queries/owners";
 import { paths } from "@/app/paths";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
@@ -16,7 +14,6 @@ import {
 	EmptyTitle,
 } from "@/components/ui/empty";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { nameOf } from "@/lib/people";
 
 import { OwnerProfileCard } from "./owner-profile-card";
@@ -26,14 +23,12 @@ type Availability = ApiSchemas["Availability"];
 type PublicProfile = ApiSchemas["PublicProfile"];
 
 /**
- * The Owner page: who the Owner is, their Availabilities (as tabs when there
- * is more than one, matching ones first), and proposing a time at one of the
- * selected Availability's Openings.
+ * The Owner page: who the Owner is, their Availability (an Owner has at most
+ * one, ADR-0008), and proposing a time at one of its Openings.
  */
 export function OwnerScreen() {
 	const { ownerId = "" } = useParams();
 	const owner = useOwnerAvailabilities(ownerId);
-	const viewer = useMyProfile();
 
 	return (
 		<>
@@ -45,82 +40,17 @@ export function OwnerScreen() {
 					</Link>
 				</Button>
 			</div>
-			{owner.isPending || viewer.isPending ? (
+			{owner.isPending ? (
 				<OwnerPageLoading />
 			) : owner.isError ? (
 				<OwnerNotLoaded error={owner.error} />
 			) : (
-				<OwnerAvailabilities
+				<OwnerAvailabilityView
 					owner={owner.data.owner}
-					availabilities={matchingFirst(owner.data.availabilities, viewer.data)}
+					availability={owner.data.availabilities[0]}
 				/>
 			)}
 		</>
-	);
-}
-
-/**
- * The Availabilities that practise the viewer's Learning Language with help
- * in their Native Language first (like Find), each group in the API's order.
- */
-function matchingFirst(
-	availabilities: Availability[],
-	viewer?: ApiSchemas["Profile"],
-) {
-	const same = (a: string | null | undefined, b: string) =>
-		a?.toLowerCase() === b.toLowerCase();
-	const matches = (availability: Availability) =>
-		same(viewer?.learningLanguage, availability.targetLanguage) &&
-		same(viewer?.nativeLanguage, availability.helpLanguage);
-
-	return [
-		...availabilities.filter(matches),
-		...availabilities.filter((availability) => !matches(availability)),
-	];
-}
-
-function languagePair(availability: Availability) {
-	return `${availability.targetLanguage} · help in ${availability.helpLanguage}`;
-}
-
-function OwnerAvailabilities({
-	owner,
-	availabilities,
-}: {
-	owner: PublicProfile;
-	availabilities: Availability[];
-}) {
-	const [selectedId, setSelectedId] = useState(
-		availabilities[0]?.availabilityId,
-	);
-
-	if (availabilities.length <= 1) {
-		return (
-			<OwnerAvailabilityView owner={owner} availability={availabilities[0]} />
-		);
-	}
-
-	return (
-		<Tabs value={selectedId} onValueChange={setSelectedId} className="gap-4">
-			<TabsList className="h-11 w-full justify-start overflow-x-auto desktop:w-fit">
-				{availabilities.map((availability) => (
-					<TabsTrigger
-						key={availability.availabilityId}
-						value={availability.availabilityId}
-					>
-						{languagePair(availability)}
-					</TabsTrigger>
-				))}
-			</TabsList>
-			{availabilities.map((availability) => (
-				<TabsContent
-					key={availability.availabilityId}
-					value={availability.availabilityId}
-				>
-					<OwnerAvailabilityView owner={owner} availability={availability} />
-				</TabsContent>
-			))}
-		</Tabs>
 	);
 }
 

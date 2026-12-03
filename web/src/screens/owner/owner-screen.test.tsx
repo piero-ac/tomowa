@@ -132,62 +132,23 @@ describe("Owner page", () => {
 		expect(
 			screen.getByText("Times are shown in your time zone, Lima."),
 		).toBeInTheDocument();
-		// A single Availability has no tabs.
 		expect(screen.queryByRole("tablist")).not.toBeInTheDocument();
 
 		await user.click(screen.getByRole("link", { name: "Back to results" }));
 		expect(currentPath()).toBe("/find");
 	});
 
-	it("puts matching Availabilities first as tabs and preselects the first match", async () => {
-		const englishWeekends = availability(akari, {
-			targetLanguage: "English",
-			helpLanguage: "日本語",
-			minimumNoticeHours: 0,
-			windows: [{ weekday: 6, startTime: "09:00", endTime: "12:00" }],
-		});
-		const japaneseMornings = availability(akari, {
-			targetLanguage: "日本語",
-			helpLanguage: "Español",
-			minimumNoticeHours: 2,
-			windows: [{ weekday: 2, startTime: "07:00", endTime: "09:00" }],
-		});
-		serveOwner(akari, [englishWeekends, japaneseEvenings, japaneseMornings], {
-			[japaneseEvenings.availabilityId]: eveningOpenings,
-			[englishWeekends.availabilityId]: [
-				{ durationMinutes: 30, startsAt: ["2026-12-05T00:00:00Z"] },
-				{ durationMinutes: 60, startsAt: [] },
-			],
-		});
-		const { user, requests } = openOwnerPage();
+	it("says when the Owner has no Availability right now", async () => {
+		serveOwner(akari, []);
+		openOwnerPage();
 
-		const tabs = await screen.findAllByRole("tab");
-		expect(tabs.map((tab) => tab.textContent)).toEqual([
-			"日本語 · help in Español",
-			"日本語 · help in Español",
-			"English · help in 日本語",
-		]);
-		expect(tabs[0]).toHaveAttribute("aria-selected", "true");
 		expect(
-			screen.getByText("Mon, Thu · needs 24 hours' notice"),
+			await screen.findByRole("heading", { name: "Akari Tanaka" }),
 		).toBeInTheDocument();
+		expect(screen.getByText("No availability right now")).toBeInTheDocument();
 		expect(
-			await within(openingsGroup()).findByRole("radio", { name: /6:00 am/ }),
-		).toBeInTheDocument();
-
-		await user.click(tabs[2]!);
-
-		expect(screen.getByText("Sat · no minimum notice")).toBeInTheDocument();
-		expect(
-			await within(openingsGroup()).findByRole("radio", { name: /7:00 pm/ }),
-		).toBeInTheDocument();
-		expect(
-			requests.some((request) =>
-				request.url.endsWith(
-					`/api/availabilities/${englishWeekends.availabilityId}/openings`,
-				),
-			),
-		).toBe(true);
+			screen.queryByRole("radiogroup", { name: "Day" }),
+		).not.toBeInTheDocument();
 	});
 
 	it("shows a day strip over the 4-week window and the Openings for the chosen day and length in the viewer's zone", async () => {

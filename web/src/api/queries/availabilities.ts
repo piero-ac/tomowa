@@ -11,8 +11,8 @@ import { fetchAllPages } from "../pagination";
 import { queryKeys } from "../query-keys";
 
 /**
- * The signed-in Owner's Availabilities, newest first, with Meeting Links
- * (`GET /api/me/availabilities`, every page).
+ * The signed-in Owner's Availability with its Meeting Link, as a list of at
+ * most one (`GET /api/me/availabilities`; an Owner has one, ADR-0008).
  */
 export function useMyAvailabilities() {
 	const api = useApi();
@@ -93,7 +93,7 @@ export function useSaveAvailability() {
 }
 
 /**
- * Deletes one of the Owner's Availabilities (`DELETE`). Resolves once the
+ * Deletes the Owner's Availability (`DELETE`). Resolves once the
  * list has been refetched without it.
  */
 export function useDeleteAvailability() {

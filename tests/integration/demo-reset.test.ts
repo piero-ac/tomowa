@@ -229,7 +229,7 @@ describe("resetDemoData", () => {
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
 			availabilitiesDeleted: availabilitiesBeforeReset.length,
-			availabilitiesCreated: 3,
+			availabilitiesCreated: 2,
 		});
 
 		const resetProfiles = await db
@@ -321,8 +321,8 @@ describe("resetDemoData", () => {
 			requestsCreated: 5,
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
-			availabilitiesDeleted: 3,
-			availabilitiesCreated: 3,
+			availabilitiesDeleted: 2,
+			availabilitiesCreated: 2,
 		});
 	});
 

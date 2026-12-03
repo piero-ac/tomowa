@@ -10,6 +10,7 @@ import {
 	sessions,
 } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 // Proposals must fall within the 4-week Openings horizon. This file uses
@@ -32,6 +33,8 @@ async function createAvailability(
 	token: string,
 	overrides: Record<string, unknown> = {},
 ) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)
@@ -228,12 +231,8 @@ describe("POST /api/availabilities/:availabilityId/requests/:requestId/approve",
 		).toContain(sessionId);
 	});
 
-	it("Declines the Owner's other pending proposals that overlap, across their Availabilities, and leaves the rest pending", async () => {
+	it("Declines the Owner's other pending proposals that overlap, and leaves the rest pending", async () => {
 		const availabilityId = await createAvailability(ownerToken);
-		const otherAvailabilityId = await createAvailability(ownerToken, {
-			targetLanguage: "English",
-			helpLanguage: "Japanese",
-		});
 		const approvedId = await proposeOk(
 			requesterToken,
 			availabilityId,
@@ -242,7 +241,7 @@ describe("POST /api/availabilities/:availabilityId/requests/:requestId/approve",
 		);
 		const overlappingId = await proposeOk(
 			otherToken,
-			otherAvailabilityId,
+			availabilityId,
 			futureQuarterHour(24, 1, 30),
 		);
 		const touchingId = await proposeOk(
@@ -501,5 +500,65 @@ describe("Sessions created from an Availability", () => {
 		const session = await getSession(ownerToken, sessionId);
 		expect(session.body.status).toBe("cancelled");
 		expect(await requestStatus(requestId)).toBe("cancelled");
+	});
+});
+
+describe("PATCH /api/availabilities/:availabilityId after proposals", () => {
+	it("leaves existing Bookings and pending proposals untouched", async () => {
+		const availabilityId = await createAvailability(ownerToken);
+		const bookedAt = futureQuarterHour(26, 1);
+		const pendingAt = futureQuarterHour(26, 3);
+		const approvedId = await proposeOk(
+			requesterToken,
+			availabilityId,
+			bookedAt,
+			60,
+		);
+		const pendingId = await proposeOk(otherToken, availabilityId, pendingAt);
+		const sessionId = await approveOk(availabilityId, approvedId);
+
+		const changed = await request(app)
+			.patch(`/api/availabilities/${availabilityId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({
+				targetLanguage: "Korean",
+				meetingLink: "https://example.test/meet/changed",
+				allowedDurations: [45],
+				windows: [{ weekday: 1, startTime: "09:00", endTime: "09:45" }],
+			});
+		expect(changed.status).toBe(200);
+
+		const booked = await getSession(ownerToken, sessionId);
+		expect(booked.body).toMatchObject({
+			status: "booked",
+			targetLanguage: "Japanese",
+			startsAt: bookedAt.toISOString(),
+			durationMinutes: 60,
+			meetingLink: "https://example.test/meet/approve-proposal",
+		});
+
+		const proposals = await request(app)
+			.get(`/api/availabilities/${availabilityId}/requests`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+		expect(proposals.status).toBe(200);
+		expect(proposals.body.items).toEqual(
+			expect.arrayContaining([
+				expect.objectContaining({
+					requestId: pendingId,
+					status: "pending",
+					proposedStartsAt: pendingAt.toISOString(),
+					proposedDurationMinutes: 30,
+				}),
+			]),
+		);
+
+		// Outside the new hours, but it was proposed under the old ones.
+		const approvedLater = await approveProposal(
+			ownerToken,
+			availabilityId,
+			pendingId,
+		);
+		expect(approvedLater.status).toBe(200);
+		createdSessionIds.push(approvedLater.body.sessionId);
 	});
 });

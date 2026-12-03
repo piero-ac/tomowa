@@ -29,7 +29,7 @@ export function useMatchingOwners(filters: {
 	});
 }
 
-/** One Owner's public Profile and all of their Availabilities. */
+/** One Owner's public Profile and their Availability, if they have one. */
 export function useOwnerAvailabilities(ownerId: string) {
 	const api = useApi();
 	return useQuery({

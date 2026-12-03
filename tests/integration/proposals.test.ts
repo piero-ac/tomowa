@@ -10,6 +10,7 @@ import {
 	sessions,
 } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 import { futureQuarterHour, pastQuarterHour } from "../helpers/time.js";
 
 // Proposals must fall within the 4-week Openings horizon. Times that should
@@ -32,6 +33,8 @@ async function createAvailability(
 	token: string,
 	overrides: Record<string, unknown> = {},
 ) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)
@@ -298,22 +301,24 @@ describe("POST /api/availabilities/:availabilityId/requests", () => {
 		expect(unknown.status).toBe(404);
 	});
 
-	it("allows 3 pending proposals with one Owner, overlapping each other, and refuses a 4th across their Availabilities", async () => {
+	it("allows 3 pending proposals with one Owner, overlapping each other, and refuses a 4th, counting ones on an Availability since replaced", async () => {
 		const first = await createAvailability(ownerToken);
-		const second = await createAvailability(ownerToken);
 		const startsAt = futureQuarterHour(22, 4);
 
-		for (const [availabilityId, offset] of [
-			[first, 0],
-			[first, 15],
-			[second, 0],
-		] as const) {
-			const response = await propose(requesterToken, availabilityId, {
+		for (const offset of [0, 15]) {
+			const response = await propose(requesterToken, first, {
 				startsAt: plusMinutes(startsAt, offset).toISOString(),
 				durationMinutes: 30,
 			});
 			expect(response.status).toBe(201);
 		}
+
+		const second = await createAvailability(ownerToken);
+		const third = await propose(requesterToken, second, {
+			startsAt: startsAt.toISOString(),
+			durationMinutes: 30,
+		});
+		expect(third.status).toBe(201);
 
 		const fourth = await propose(requesterToken, second, {
 			startsAt: futureQuarterHour(23, 4).toISOString(),
@@ -458,8 +463,8 @@ describe("POST /api/availabilities/:availabilityId/requests/:requestId/decline",
 
 	it("returns 404 for a request that isn't on this Availability", async () => {
 		const availabilityId = await createAvailability(ownerToken);
-		const otherAvailabilityId = await createAvailability(ownerToken);
 		const requestId = await proposeOk(availabilityId, futureQuarterHour(23, 0));
+		const otherAvailabilityId = await createAvailability(ownerToken);
 
 		const response = await act(
 			ownerToken,

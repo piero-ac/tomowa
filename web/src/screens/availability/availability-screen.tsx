@@ -1,4 +1,4 @@
-import { PlusIcon, TriangleAlertIcon } from "lucide-react";
+import { TriangleAlertIcon } from "lucide-react";
 import { useState } from "react";
 import { Link } from "react-router";
 
@@ -10,7 +10,6 @@ import { ScreenHeader } from "@/components/layout/screen-header";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
-import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 
 import { AvailabilityEditor } from "./availability-editor";
 import { DeleteAvailabilityButton } from "./delete-availability-button";
@@ -18,12 +17,9 @@ import { DeleteAvailabilityButton } from "./delete-availability-button";
 type Availability = ApiSchemas["Availability"];
 type Profile = ApiSchemas["Profile"];
 
-/** The "New availability" tab's value. */
-const newTab = "new";
-
 /**
- * Availability: one tab per Availability plus "New availability" (the
- * first-time state). With a single Availability, or none, there are no tabs.
+ * Availability: the Owner's one Availability in an editor with "Delete
+ * availability", or the first-time state when they have none (ADR-0008).
  */
 export function AvailabilityScreen() {
 	const profile = useMyProfile();
@@ -57,8 +53,8 @@ export function AvailabilityScreen() {
 							</AlertDescription>
 						</Alert>
 					)}
-					<AvailabilityTabs
-						availabilities={availabilities.data}
+					<OwnAvailability
+						availability={availabilities.data[0] ?? null}
 						profile={profile.data}
 					/>
 				</>
@@ -72,137 +68,48 @@ export function AvailabilityScreen() {
 	);
 }
 
-interface Tab {
-	value: string;
-	label: string;
-	/** The editor's React key (see `published` below). */
-	key: string;
-	availability: Availability | null;
-}
-
-function AvailabilityTabs({
-	availabilities,
+function OwnAvailability({
+	availability,
 	profile,
 }: {
-	availabilities: Availability[];
+	availability: Availability | null;
 	profile: Profile;
 }) {
-	// Each "New availability" editor gets a fresh key. One that publishes keeps
-	// its key (recorded here by the new ID) when it becomes that Availability's
-	// tab, so it isn't remounted and still says "Availability published".
-	const [newKey, setNewKey] = useState(0);
-	const [published, setPublished] = useState<Record<string, string>>({});
-	const [selected, setSelected] = useState<string>();
+	// An editor keeps its own draft, so it is keyed by what it edits. The
+	// first-time editor keeps its key once it publishes, so it isn't remounted
+	// when the refetched list has the new Availability and still says
+	// "Availability published". Deleting starts a fresh first-time editor.
+	const [draftKey, setDraftKey] = useState(0);
+	const [publishedId, setPublishedId] = useState<string>();
+	const availabilityId = availability?.availabilityId ?? publishedId;
+	const editorKey =
+		availability && availability.availabilityId !== publishedId
+			? availability.availabilityId
+			: `draft-${draftKey}`;
 
-	const listedIds = new Set(availabilities.map((a) => a.availabilityId));
-	const saved: Tab[] = [
-		...availabilities.map((availability) => ({
-			value: availability.availabilityId,
-			label: languagePair(availability),
-			key:
-				published[availability.availabilityId] ?? availability.availabilityId,
-			availability,
-		})),
-		// Published, but the list hasn't been refetched yet.
-		...Object.entries(published)
-			.filter(([id]) => !listedIds.has(id))
-			.map(([id, key]) => ({
-				value: id,
-				label: "New availability",
-				key,
-				availability: null,
-			})),
-	];
-	const draft: Tab = {
-		value: newTab,
-		label: "New availability",
-		key: `new-${newKey}`,
-		availability: null,
-	};
-	const tabs = [...saved, draft];
-	const current =
-		tabs.find((tab) => tab.value === selected) ?? saved[0] ?? draft;
-
-	const panel = (tab: Tab, withNewButton = false) => (
+	return (
 		<>
 			<AvailabilityEditor
-				key={tab.key}
-				availability={tab.availability}
+				key={editorKey}
+				availability={availability}
 				profile={profile}
-				onPublished={(id) => {
-					setPublished((keys) => ({ ...keys, [id]: tab.key }));
-					setNewKey((key) => key + 1);
-					setSelected(id);
-				}}
+				onPublished={setPublishedId}
 			/>
-			{(tab.value !== newTab || withNewButton) && (
+			{availabilityId && (
 				<div className="flex flex-wrap justify-end gap-2">
-					{tab.value !== newTab && (
-						<DeleteAvailabilityButton
-							availabilityId={tab.value}
-							label={
-								tab.availability
-									? languagePair(tab.availability)
-									: "this availability"
-							}
-							onDeleted={() => {
-								setPublished((keys) =>
-									Object.fromEntries(
-										Object.entries(keys).filter(([id]) => id !== tab.value),
-									),
-								);
-								setSelected(undefined);
-							}}
-						/>
-					)}
-					{withNewButton && (
-						<Button
-							type="button"
-							variant="outline"
-							className="h-11"
-							onClick={() => setSelected(newTab)}
-						>
-							<PlusIcon />
-							New availability
-						</Button>
-					)}
+					<DeleteAvailabilityButton
+						availabilityId={availabilityId}
+						label={
+							availability ? languagePair(availability) : "this availability"
+						}
+						onDeleted={() => {
+							setPublishedId(undefined);
+							setDraftKey((key) => key + 1);
+						}}
+					/>
 				</div>
 			)}
 		</>
-	);
-
-	// No tabs for one Availability (or none), unless "New availability" is open.
-	if (saved.length === 0) return panel(draft);
-	if (saved.length === 1 && current.value !== newTab) {
-		return panel(current, true);
-	}
-
-	return (
-		<Tabs value={current.value} onValueChange={setSelected} className="gap-5">
-			<TabsList
-				aria-label="Your availabilities"
-				className="h-11 w-full justify-start overflow-x-auto"
-			>
-				{tabs.map((tab) => (
-					<TabsTrigger key={tab.key} value={tab.value}>
-						{tab.label}
-					</TabsTrigger>
-				))}
-			</TabsList>
-			{/* Every editor stays mounted, hidden when inactive, so switching tabs
-			    keeps unsaved edits. */}
-			{tabs.map((tab) => (
-				<TabsContent
-					key={tab.key}
-					value={tab.value}
-					forceMount
-					hidden={tab.value !== current.value}
-					className="flex flex-col gap-3 data-[state=inactive]:hidden"
-				>
-					{panel(tab)}
-				</TabsContent>
-			))}
-		</Tabs>
 	);
 }
 

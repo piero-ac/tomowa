@@ -371,8 +371,9 @@ request summary and private meeting link.
 
 ### `GET /me/availabilities`
 
-List the authenticated user's own Availabilities that are not deleted, newest
-first, including their meeting links. See [Availability](#availability).
+Return the authenticated user's own Availability, if they have one that is not
+deleted, as a list of at most one, including its meeting link. See
+[Availability](#availability).
 
 ### `GET /me/session-requests`
 
@@ -407,7 +408,9 @@ and Help Language, written in the Owner's Profile time zone. It holds:
 - a minimum notice in hours;
 - a description, and a meeting link that only the Owner sees.
 
-An Owner needs a time zone on their Profile to create one. Editing or deleting
+An Owner has at most one Availability (ADR-0008): creating a second one returns
+`409` until they delete the first. An Owner needs a time zone on their Profile
+to create one. Editing or deleting
 an Availability leaves existing Bookings and pending proposals untouched. A
 deleted Availability leaves every listing and accepts no new proposals, but
 its pending proposals can still be approved, declined or cancelled.
@@ -450,7 +453,8 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
 
 - `GET /availabilities`: browse other Owners' Availabilities, optionally
   filtered by Target Language and Help Language.
-- `POST /availabilities`: create an Availability.
+- `POST /availabilities`: create your Availability. `409` if you already have
+  one.
 - `GET /availabilities/:availabilityId`: view one Availability.
 - `PATCH /availabilities/:availabilityId`: update an Availability. Owner only.
 - `DELETE /availabilities/:availabilityId`: delete an Availability. Owner only.
@@ -464,15 +468,15 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
   a proposal. Owner only.
 - `POST /availabilities/:availabilityId/requests/:requestId/cancel`: cancel
   your own pending proposal. Requester only.
-- `GET /me/availabilities`: list your own Availabilities.
+- `GET /me/availabilities`: your own Availability, as a list of at most one.
 - `GET /owners`: list other Owners with a matching Availability, one entry
-  per Owner with their public Profile and a summary of each matching
-  Availability (languages, weekdays, allowed lengths, minimum notice). It
+  per Owner with their public Profile and a summary of their Availability
+  (languages, weekdays, allowed lengths, minimum notice) in a list of one. It
   takes the same language filters as `GET /availabilities` and pages by
-  Owner, so one Owner is never split across pages.
-- `GET /owners/:ownerId/availabilities`: one Owner's public Profile and all
-  of their live Availabilities, oldest first, without Meeting Links. `404`
-  for an unknown Owner.
+  Owner.
+- `GET /owners/:ownerId/availabilities`: one Owner's public Profile and their
+  live Availability, in a list of at most one, without its Meeting Link.
+  `404` for an unknown Owner.
 
 ## Error responses
 

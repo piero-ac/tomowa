@@ -7,6 +7,7 @@ import { db } from "../../src/db/index.js";
 import { availabilities, sessions } from "../../src/db/schema.js";
 import { MINUTE_MS } from "../../src/lib/time.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 import { futureQuarterHour } from "../helpers/time.js";
 
 // Openings only reach 4 weeks ahead, so these tests can't use the far-off
@@ -30,6 +31,8 @@ function plusMinutes(date: Date, minutes: number) {
 }
 
 async function createAvailability(token: string) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)

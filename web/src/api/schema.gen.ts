@@ -216,7 +216,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create an Availability
-		 * @description Creates an Availability owned by the authenticated user. Its weekly windows are in the Owner's Profile time zone, so the Profile must have a time zone (`409` otherwise). Windows fall on quarter hours, start before they end, stay within one local day, and must not overlap each other on the same weekday (`400` otherwise).
+		 * @description Creates an Availability owned by the authenticated user. An Owner has at most one Availability, so this returns `409` while they already have one; edit or delete it instead. Its weekly windows are in the Owner's Profile time zone, so the Profile must have a time zone (`409` otherwise). Windows fall on quarter hours, start before they end, stay within one local day, and must not overlap each other on the same weekday (`400` otherwise).
 		 */
 		post: operations["createAvailability"];
 		delete?: never;
@@ -390,7 +390,7 @@ export interface paths {
 		};
 		/**
 		 * List Owners with matching Availabilities
-		 * @description Returns one entry per Owner who has at least one live Availability matching the Target Language and Help Language filters (case-insensitive exact match, as when browsing Availabilities), with their public Profile and a summary of every matching Availability. Pages by Owner, newest Profile first, so an Owner is never split across pages. The caller and deleted Availabilities are left out. Meeting links are never included.
+		 * @description Returns one entry per Owner whose live Availability matches the Target Language and Help Language filters (case-insensitive exact match, as when browsing Availabilities), with their public Profile and a summary of that Availability. An Owner has at most one Availability, so the `availabilities` list holds one item. Pages by Owner, newest Profile first. The caller and deleted Availabilities are left out. Meeting links are never included.
 		 */
 		get: operations["listOwners"];
 		put?: never;
@@ -413,7 +413,7 @@ export interface paths {
 		};
 		/**
 		 * List one Owner's Availabilities
-		 * @description Returns the Owner's public Profile and every one of their live Availabilities, oldest first, in the Availability shape. Meeting links are never included, not even for the Owner. Deleted Availabilities are left out. An unknown Owner returns `404`.
+		 * @description Returns the Owner's public Profile and their live Availability, in the Availability shape. An Owner has at most one Availability, so the `availabilities` list holds at most one item. Meeting links are never included, not even for the Owner. Deleted Availabilities are left out. An unknown Owner returns `404`.
 		 */
 		get: operations["listOwnerAvailabilities"];
 		put?: never;
@@ -537,7 +537,7 @@ export interface paths {
 		};
 		/**
 		 * List my Availabilities
-		 * @description Returns the authenticated user's Availabilities that are not deleted, newest first, including meeting links.
+		 * @description Returns the authenticated user's Availability if they have one that is not deleted, including its meeting link. An Owner has at most one Availability, so the list holds at most one item.
 		 */
 		get: operations["listMyAvailabilities"];
 		put?: never;

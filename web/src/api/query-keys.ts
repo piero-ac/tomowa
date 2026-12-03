@@ -11,7 +11,7 @@ export const queryKeys = {
 		["owners", filters] as const,
 	/** Everything under `/api/sessions`, e.g. to refetch after a cancellation. */
 	sessions: ["sessions"],
-	/** One Owner's Profile and Availabilities (the Owner page). */
+	/** One Owner's Profile and Availability (the Owner page). */
 	ownerAvailabilities: (ownerId: string) =>
 		["owners", ownerId, "availabilities"] as const,
 	/** Everything under `/api/availabilities` (each Availability and its Openings). */

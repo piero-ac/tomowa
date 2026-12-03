@@ -24,9 +24,9 @@ export function OwnerCard({
 	owner: ApiSchemas["Owner"];
 }) {
 	const name = nameOf(owner);
-	const weekdays = formatWeekdays(
-		availabilities.flatMap((availability) => availability.weekdays),
-	);
+	// An Owner has at most one Availability (ADR-0008).
+	const [availability] = availabilities;
+	const weekdays = availability ? formatWeekdays(availability.weekdays) : "";
 
 	return (
 		<Card role="article" aria-label={name} className="gap-4 py-4">
@@ -55,17 +55,14 @@ export function OwnerCard({
 						<Badge>Learning · {owner.learningLanguage}</Badge>
 					)}
 				</div>
-				<div
-					className="flex flex-wrap gap-2"
-					aria-label="Matching availabilities"
-				>
-					{availabilities.map((availability) => (
-						<Badge key={availability.availabilityId} variant="outline">
+				{availability && (
+					<div className="flex flex-wrap gap-2">
+						<Badge variant="outline">
 							{availability.targetLanguage} · help in{" "}
 							{availability.helpLanguage}
 						</Badge>
-					))}
-				</div>
+					</div>
+				)}
 				{weekdays && (
 					<p className="flex items-center gap-1.5 text-sm text-muted-foreground">
 						<CalendarDaysIcon aria-hidden="true" className="size-4" />

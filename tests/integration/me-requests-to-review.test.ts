@@ -10,6 +10,7 @@ import {
 	sessions,
 } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 import {
 	futureQuarterHour,
 	pastQuarterHour,
@@ -91,6 +92,8 @@ async function requestToJoin(token: string, sessionId: string, message = "") {
 }
 
 async function createAvailability(token: string) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)

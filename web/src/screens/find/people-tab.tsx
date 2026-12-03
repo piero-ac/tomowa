@@ -24,7 +24,7 @@ export interface LanguageMatch {
 }
 
 /**
- * Owners whose Availabilities practise the viewer's Learning Language with
+ * Owners whose Availability practises the viewer's Learning Language with
  * help in their Native Language, a page at a time.
  */
 export function PeopleTab({ match }: { match: LanguageMatch | null }) {

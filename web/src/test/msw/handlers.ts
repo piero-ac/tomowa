@@ -60,7 +60,7 @@ export const defaultHandlers = [
 		return response(200).json({ items: [], nextCursor: null });
 	}),
 
-	// No Availabilities yet (the first-time state).
+	// No Availability yet (the first-time state).
 	http.get("/api/me/availabilities", ({ request, response }) => {
 		if (!personaForRequest(request)) return response(401).json(unauthorized);
 		return response(200).json({ items: [], nextCursor: null });
