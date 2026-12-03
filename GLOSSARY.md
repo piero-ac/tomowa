@@ -55,7 +55,7 @@ A Session Request that is pending or approved. A Requester can have only one Act
 _Avoid_: Open request, live request
 
 **Reopen**:
-After a Cancel Booking on a published Session, the Session becomes open again. Requests declined when the Booking was made stay declined; new requests may be submitted.
+After a Cancel Booking on a published Session, the Session becomes open again and loses its Meeting Link. Requests declined when the Booking was made stay declined; new requests may be submitted.
 _Avoid_: Relist, republish, unbook
 
 ### Cancellation
@@ -77,7 +77,7 @@ _Avoid_: Delete session, close, unpublish
 ### Sharing
 
 **Meeting Link**:
-The private URL where a Session takes place, visible only to its Owner and its Partner.
+The private URL where a Booking takes place, which the Owner adds after the Booking is made. It is visible only to the Owner and the Partner. Every Booking has its own; a Meeting Link is never shared between Bookings, so a former Partner can't join someone else's Session. An Availability has no Meeting Link.
 _Avoid_: Call link, join URL, video link
 
 ### Languages
