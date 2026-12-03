@@ -126,7 +126,8 @@ function ProfileForm({ profile }: { profile: Profile }) {
 						Languages
 					</CardTitle>
 					<CardDescription>
-						We use these to suggest partners who are a good swap for you.
+						We use these to suggest practice partners who are a good swap for
+						you.
 					</CardDescription>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-5">
@@ -166,7 +167,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
 						<CardTitle id="about-title" role="heading" aria-level={2}>
 							About you
 						</CardTitle>
-						<CardDescription>Shown on your partner card.</CardDescription>
+						<CardDescription>
+							Shown on your practice partner card.
+						</CardDescription>
 					</div>
 				</CardHeader>
 				<CardContent className="flex flex-col gap-5">

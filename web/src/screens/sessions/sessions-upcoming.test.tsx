@@ -490,7 +490,9 @@ describe("Sessions, Upcoming: empty state", () => {
 		expect(
 			await screen.findByRole("heading", { name: "Nothing booked yet" }),
 		).toBeInTheDocument();
-		await user.click(screen.getByRole("link", { name: "Find a partner" }));
+		await user.click(
+			screen.getByRole("link", { name: "Find a practice partner" }),
+		);
 		expect(currentPath()).toBe("/find");
 	});
 });

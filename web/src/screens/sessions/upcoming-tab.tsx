@@ -316,7 +316,7 @@ function NothingBooked() {
 			</EmptyHeader>
 			<EmptyContent>
 				<Button asChild>
-					<Link to={paths.find}>Find a partner</Link>
+					<Link to={paths.find}>Find a practice partner</Link>
 				</Button>
 			</EmptyContent>
 		</Empty>
