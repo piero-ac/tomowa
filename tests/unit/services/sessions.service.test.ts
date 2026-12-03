@@ -17,7 +17,6 @@ import type { CreateSessionInput } from "../../../src/types/session.js";
 vi.mock("../../../src/repositories/sessions.repository.js", () => ({
 	getSessions: vi.fn(),
 	getOwnedSessions: vi.fn(),
-	getBookedSessionsForUser: vi.fn(),
 	getSessionWithOwnerById: vi.fn(),
 	isApprovedRequester: vi.fn(),
 }));
@@ -84,9 +83,6 @@ const ownerProfile: SelectProfile = {
 
 const getSessionsMock = vi.mocked(sessionRepository.getSessions);
 const getOwnedSessionsMock = vi.mocked(sessionRepository.getOwnedSessions);
-const getBookedSessionsForUserMock = vi.mocked(
-	sessionRepository.getBookedSessionsForUser,
-);
 const getSessionWithOwnerByIdMock = vi.mocked(
 	sessionRepository.getSessionWithOwnerById,
 );
@@ -186,40 +182,6 @@ describe("session reads", () => {
 			nextCursor: null,
 		});
 		expect(getOwnedSessionsMock).toHaveBeenCalledWith(ownerId, input);
-	});
-
-	it("maps booked sessions with their meeting links", async () => {
-		const input = { limit: 20 };
-
-		getBookedSessionsForUserMock.mockResolvedValue([
-			{
-				session: {
-					...existingSession,
-					status: "booked",
-				},
-				owner: ownerProfile,
-			},
-		]);
-
-		const page = await sessionService.getBookedSessionsForUser(
-			otherUserId,
-			input,
-		);
-
-		expect(page).toMatchObject({
-			items: [
-				{
-					sessionId,
-					status: "booked",
-					meetingLink: "https://example.test/meeting",
-				},
-			],
-			nextCursor: null,
-		});
-		expect(getBookedSessionsForUserMock).toHaveBeenCalledWith(
-			otherUserId,
-			input,
-		);
 	});
 });
 

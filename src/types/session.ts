@@ -67,6 +67,13 @@ export interface OwnedSessionDto extends SessionWithOwnerDto {
 	requestSummary: SessionRequestSummaryDto;
 }
 
+/**
+ * A Booking as the Owner or the Partner sees it. `fromAvailability` is the
+ * only origin exposed; the Session's `availabilityId` stays hidden.
+ */
 export interface BookedSessionDto extends SessionWithOwnerDto {
 	meetingLink: string;
+	partner: PublicProfileSummaryDto;
+	approvedRequestId: string;
+	fromAvailability: boolean;
 }

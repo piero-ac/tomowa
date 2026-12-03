@@ -1125,6 +1125,8 @@ paths:
         Returns future booked sessions where the authenticated user is either
         the owner or the Partner. Sessions are ordered by start time and
         session ID from earliest to latest, and meeting links are included.
+        Each Booking carries its Partner, its approved Session Request and
+        whether it came from an Availability.
       operationId: listMyBookedSessions
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1562,10 +1564,29 @@ components:
         - type: object
           required:
             - meetingLink
+            - partner
+            - approvedRequestId
+            - fromAvailability
           properties:
             meetingLink:
               type: string
               format: uri
+            partner:
+              description: >
+                The Partner: the holder of the Booking's approved Session
+                Request. Same shape as `owner`.
+              allOf:
+                - $ref: "#/components/schemas/PublicProfileSummary"
+            approvedRequestId:
+              type: string
+              format: uuid
+              description: The approved Session Request that is this Booking.
+            fromAvailability:
+              type: boolean
+              description: >
+                Whether the Session was made by approving a proposal against
+                the Owner's Availability (Cancel Booking then cancels it)
+                rather than published (Cancel Booking then Reopens it).
 
     CreateSessionResponse:
       type: object

@@ -517,7 +517,7 @@ export interface paths {
 		};
 		/**
 		 * List my upcoming bookings
-		 * @description Returns future booked sessions where the authenticated user is either the owner or the Partner. Sessions are ordered by start time and session ID from earliest to latest, and meeting links are included.
+		 * @description Returns future booked sessions where the authenticated user is either the owner or the Partner. Sessions are ordered by start time and session ID from earliest to latest, and meeting links are included. Each Booking carries its Partner, its approved Session Request and whether it came from an Availability.
 		 */
 		get: operations["listMyBookedSessions"];
 		put?: never;
@@ -706,6 +706,15 @@ export interface components {
 		BookedSession: components["schemas"]["SessionWithOwner"] & {
 			/** Format: uri */
 			meetingLink: string;
+			/** @description The Partner: the holder of the Booking's approved Session Request. Same shape as `owner`. */
+			partner: components["schemas"]["PublicProfileSummary"];
+			/**
+			 * Format: uuid
+			 * @description The approved Session Request that is this Booking.
+			 */
+			approvedRequestId: string;
+			/** @description Whether the Session was made by approving a proposal against the Owner's Availability (Cancel Booking then cancels it) rather than published (Cancel Booking then Reopens it). */
+			fromAvailability: boolean;
 		};
 		CreateSessionResponse: {
 			/** Format: uuid */

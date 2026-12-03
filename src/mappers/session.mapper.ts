@@ -34,6 +34,11 @@ interface OwnedSessionDtoSource extends FullSessionWithOwnerDtoSource {
 	totalRequestCount: number;
 }
 
+interface BookedSessionDtoSource extends FullSessionWithOwnerDtoSource {
+	partner: SelectProfile;
+	approvedRequestId: string;
+}
+
 /** Whether the response shows the Session's Meeting Link. */
 export interface SessionDtoOptions {
 	includeMeetingLink?: boolean;
@@ -89,10 +94,13 @@ export function toOwnedSessionDto(
 }
 
 export function toBookedSessionDto(
-	source: FullSessionWithOwnerDtoSource,
+	source: BookedSessionDtoSource,
 ): BookedSessionDto {
 	return {
 		...toSessionWithOwnerDto(source, { includeMeetingLink: true }),
 		meetingLink: source.session.meetingLink,
+		partner: toPublicProfileSummaryDto(source.partner),
+		approvedRequestId: source.approvedRequestId,
+		fromAvailability: source.session.availabilityId !== null,
 	};
 }
