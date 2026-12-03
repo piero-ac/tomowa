@@ -14,7 +14,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { initialsOf } from "@/lib/people";
+import { initialsOf, nameOf } from "@/lib/people";
 import { formatDate, formatTime } from "@/time-zone/time-zone";
 
 /**
@@ -37,8 +37,7 @@ export function OpenSessionCard({
 	timeZone: string;
 	action: OpenSessionAction;
 }) {
-	const ownerName =
-		session.owner.displayName ?? session.owner.username ?? "Tomowa member";
+	const ownerName = nameOf(session.owner);
 	const request = useRequestSession();
 	const requested = action === "requested" || request.isSuccess;
 

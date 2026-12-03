@@ -46,10 +46,10 @@ import {
 } from "@/components/ui/empty";
 import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
-import { initialsOf } from "@/lib/people";
+import { initialsOf, nameOf } from "@/lib/people";
 import { useViewerTimeZone } from "@/time-zone/use-viewer-time-zone";
 
-import { formatLanguages, formatTimeRange, profileName } from "./format";
+import { formatLanguages, formatTimeRange } from "./format";
 
 type RequestToReview = ApiSchemas["RequestToReview"];
 type UserSessionRequest = ApiSchemas["UserSessionRequest"];
@@ -122,7 +122,7 @@ function ToReview({ items }: { items: RequestToReview[] }) {
 				}
 			>
 				{items.map((request) => {
-					const name = profileName(request.requester);
+					const name = nameOf(request.requester);
 					const busy =
 						decide.isPending &&
 						decide.variables?.request.requestId === request.requestId;
@@ -175,8 +175,7 @@ function ToReview({ items }: { items: RequestToReview[] }) {
 				<AlertDialogContent>
 					<AlertDialogHeader>
 						<AlertDialogTitle>
-							Approve{" "}
-							{approving ? `${profileName(approving.requester)}'s` : "this"}{" "}
+							Approve {approving ? `${nameOf(approving.requester)}'s` : "this"}{" "}
 							request?
 						</AlertDialogTitle>
 						<AlertDialogDescription>
@@ -227,7 +226,7 @@ function SentByYou({ items }: { items: UserSessionRequest[] }) {
 					? availabilities.get(request.availabilityId)
 					: undefined;
 				const owner = request.session?.owner ?? availability?.owner;
-				const name = owner ? profileName(owner) : "Owner";
+				const name = owner ? nameOf(owner) : "Owner";
 				const targetLanguage =
 					request.session?.targetLanguage ?? availability?.targetLanguage;
 				const helpLanguage =

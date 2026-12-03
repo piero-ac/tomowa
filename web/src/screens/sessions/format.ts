@@ -15,11 +15,3 @@ export function formatTimeRange(
 export function formatLanguages(targetLanguage: string, helpLanguage: string) {
 	return `${targetLanguage} · help in ${helpLanguage}`;
 }
-
-/** A Profile's display name, falling back to its username. */
-export function profileName(profile: {
-	displayName: string | null;
-	username: string | null;
-}) {
-	return profile.displayName ?? profile.username ?? "Someone";
-}

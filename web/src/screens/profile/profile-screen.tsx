@@ -27,6 +27,8 @@ import { Separator } from "@/components/ui/separator";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Textarea } from "@/components/ui/textarea";
 import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
+import { languageOptions } from "@/lib/languages";
+import { initialsOf } from "@/lib/people";
 import { browserTimeZone } from "@/time-zone/time-zone";
 import { useTheme, type ThemePreference } from "@/theme/theme-provider";
 
@@ -38,17 +40,6 @@ type FieldErrors = Partial<Record<FieldName, string[]>>;
 
 // The design's language choices. A Profile language outside this list is
 // added to it so it stays selectable.
-const LANGUAGES = [
-	"Español",
-	"English",
-	"日本語",
-	"Français",
-	"Português",
-	"Deutsch",
-	"한국어",
-	"中文",
-];
-
 export function ProfileScreen() {
 	const profile = useMyProfile();
 
@@ -167,7 +158,9 @@ function ProfileForm({ profile }: { profile: Profile }) {
 			<Card role="region" aria-labelledby="about-title">
 				<CardHeader className="flex flex-row items-center gap-3">
 					<Avatar className="size-10">
-						<AvatarFallback>{initials(displayName || username)}</AvatarFallback>
+						<AvatarFallback>
+							{initialsOf(displayName || username)}
+						</AvatarFallback>
 					</Avatar>
 					<div className="flex flex-col gap-1.5">
 						<CardTitle id="about-title" role="heading" aria-level={2}>
@@ -260,8 +253,7 @@ function LanguagePicker({
 	error?: string[];
 	errorId: string;
 }) {
-	const languages =
-		value && !LANGUAGES.includes(value) ? [...LANGUAGES, value] : LANGUAGES;
+	const languages = languageOptions(value);
 
 	return (
 		<Field data-invalid={error ? true : undefined}>
@@ -347,17 +339,6 @@ function matchLine(speak: string, learn: string) {
 function orNull(value: string) {
 	const trimmed = value.trim();
 	return trimmed === "" ? null : trimmed;
-}
-
-function initials(name: string) {
-	return (
-		name
-			.split(/\s+/)
-			.filter(Boolean)
-			.slice(0, 2)
-			.map((part) => part[0]?.toUpperCase())
-			.join("") || "?"
-	);
 }
 
 // A 400 names the fields that failed; the only 409 here is a taken username.

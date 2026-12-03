@@ -1,11 +1,16 @@
-/** Up to two initials for an avatar: "Akari Tanaka" → "AT", "sam" → "S". */
+/**
+ * Up to two initials for an avatar: "Akari Tanaka" → "AT", "sam" → "S",
+ * "" → "?".
+ */
 export function initialsOf(name: string) {
-	return name
-		.split(/\s+/)
-		.filter(Boolean)
-		.slice(0, 2)
-		.map((word) => word[0]!.toUpperCase())
-		.join("");
+	return (
+		name
+			.split(/\s+/)
+			.filter(Boolean)
+			.slice(0, 2)
+			.map((word) => word[0]!.toUpperCase())
+			.join("") || "?"
+	);
 }
 
 const weekdayNames = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];

@@ -14,7 +14,7 @@ import {
 	CardHeader,
 	CardTitle,
 } from "@/components/ui/card";
-import { formatWeekdays, initialsOf } from "@/lib/people";
+import { formatWeekdays, initialsOf, nameOf } from "@/lib/people";
 import { timeZoneLabel } from "@/time-zone/time-zone";
 
 /** One Owner in Find: who they are, what they offer, and when. */
@@ -23,7 +23,7 @@ export function OwnerCard({
 }: {
 	owner: ApiSchemas["Owner"];
 }) {
-	const name = owner.displayName ?? owner.username ?? "Tomowa member";
+	const name = nameOf(owner);
 	const weekdays = formatWeekdays(
 		availabilities.flatMap((availability) => availability.weekdays),
 	);
