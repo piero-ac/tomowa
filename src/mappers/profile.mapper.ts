@@ -1,5 +1,9 @@
 import type { SelectProfile } from "../db/schema.js";
-import type { ProfileDto, PublicProfileSummaryDto } from "../types/profile.js";
+import type {
+	ProfileDto,
+	PublicProfileDto,
+	PublicProfileSummaryDto,
+} from "../types/profile.js";
 
 export function toProfileDto(profile: SelectProfile): ProfileDto {
 	return {
@@ -26,5 +30,13 @@ export function toPublicProfileSummaryDto(
 		avatarKey: profile.avatarKey,
 		nativeLanguage: profile.nativeLanguage,
 		learningLanguage: profile.learningLanguage,
+	};
+}
+
+export function toPublicProfileDto(profile: SelectProfile): PublicProfileDto {
+	return {
+		...toPublicProfileSummaryDto(profile),
+		bio: profile.bio,
+		timezone: profile.timezone,
 	};
 }

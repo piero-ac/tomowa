@@ -58,7 +58,10 @@ export function propose(input: ProposeInput): Promise<SelectSessionRequest> {
 		});
 
 		if (!atOpening) {
-			throw new ConflictError(schedulingMessages.notAnOpening);
+			throw new ConflictError(
+				schedulingMessages.notAnOpening,
+				"not_an_opening",
+			);
 		}
 
 		await assertNoOverlappingCommitment(tx, input.requesterId, {

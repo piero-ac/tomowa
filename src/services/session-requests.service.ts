@@ -1,5 +1,7 @@
 import { ForbiddenError, NotFoundError } from "../errors/index.js";
 import {
+	toJoinRequestToReviewDto,
+	toProposalToReviewDto,
 	toUserSessionRequestDto,
 	toSessionRequestWithRequesterDto,
 } from "../mappers/session-request.mapper.js";
@@ -9,6 +11,7 @@ import * as sessionRequestRepository from "../repositories/session-requests.repo
 import * as sessionRepository from "../repositories/sessions.repository.js";
 import { buildPaginatedResponse } from "../lib/pagination.js";
 import type { PaginationInput } from "../types/pagination.js";
+import type { RequestsToReviewDto } from "../types/session-request.js";
 
 export async function getSessionRequests(
 	sessionId: string,
@@ -98,4 +101,28 @@ export async function getUserSessionRequests(
 			id: row.request.id,
 		}),
 	);
+}
+
+/**
+ * Every pending Session Request awaiting the Owner's decision, of both kinds,
+ * whose time has not started: soonest first, then by request ID.
+ */
+export async function getRequestsToReview(
+	ownerId: string,
+): Promise<RequestsToReviewDto> {
+	const [joinRequests, proposals] = await Promise.all([
+		sessionRequestRepository.getPendingJoinRequestsForOwner(ownerId),
+		sessionRequestRepository.getPendingProposalsForOwner(ownerId),
+	]);
+
+	const items = [
+		...joinRequests.map(toJoinRequestToReviewDto),
+		...proposals.map(toProposalToReviewDto),
+	].sort(
+		(a, b) =>
+			Date.parse(a.startsAt) - Date.parse(b.startsAt) ||
+			a.requestId.localeCompare(b.requestId),
+	);
+
+	return { items, total: items.length };
 }

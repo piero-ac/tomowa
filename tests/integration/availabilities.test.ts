@@ -6,6 +6,7 @@ import { app } from "../helpers/app.js";
 import { db } from "../../src/db/index.js";
 import { availabilities } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 
 let ownerToken: string;
 let requesterToken: string;
@@ -25,7 +26,17 @@ const validBody = {
 	],
 };
 
+/** Replaces the caller's Availability with a new one. */
 async function createAvailability(
+	token: string,
+	body: Record<string, unknown> = validBody,
+) {
+	await deleteOwnAvailability(token);
+
+	return postAvailability(token, body);
+}
+
+async function postAvailability(
 	token: string,
 	body: Record<string, unknown> = validBody,
 ) {
@@ -104,6 +115,80 @@ describe("POST /api/availabilities", () => {
 			createdAt: expect.any(String),
 			updatedAt: expect.any(String),
 		});
+	});
+
+	it("refuses a second Availability while the Owner has one, and allows one after deleting it", async () => {
+		const first = await createAvailability(ownerToken);
+
+		const second = await postAvailability(ownerToken);
+
+		expect(second.status).toBe(409);
+		expect(second.body).toEqual({
+			message:
+				"You already have an Availability. Edit it or delete it instead.",
+		});
+
+		await request(app)
+			.delete(`/api/availabilities/${first.body.availabilityId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.expect(204);
+
+		const afterDelete = await postAvailability(ownerToken);
+
+		expect(afterDelete.status).toBe(201);
+	});
+
+	it("refuses one of two simultaneous first Availabilities with 409", async () => {
+		await deleteOwnAvailability(requesterToken);
+
+		const responses = await Promise.all([
+			postAvailability(requesterToken),
+			postAvailability(requesterToken),
+		]);
+
+		expect(responses.map((response) => response.status).sort()).toEqual([
+			201, 409,
+		]);
+		expect(responses.find((response) => response.status === 409)?.body).toEqual(
+			{
+				message:
+					"You already have an Availability. Edit it or delete it instead.",
+			},
+		);
+	});
+
+	it("is enforced by the database, which rejects a second live Availability", async () => {
+		const created = await createAvailability(ownerToken);
+
+		const insertSecond = db.insert(availabilities).values({
+			ownerId: ownerUserId,
+			targetLanguage: "Japanese",
+			helpLanguage: "English",
+			meetingLink: validBody.meetingLink,
+			description: validBody.description,
+		});
+
+		await expect(insertSecond).rejects.toMatchObject({
+			cause: { code: "23505" },
+		});
+
+		await request(app)
+			.delete(`/api/availabilities/${created.body.availabilityId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.expect(204);
+
+		const [allowed] = await db
+			.insert(availabilities)
+			.values({
+				ownerId: ownerUserId,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: validBody.meetingLink,
+				description: validBody.description,
+			})
+			.returning({ id: availabilities.id });
+
+		createdAvailabilityIds.push(allowed!.id);
 	});
 
 	it("refuses an Owner whose Profile has no time zone", async () => {
@@ -267,21 +352,22 @@ describe("GET /api/availabilities", () => {
 			targetLanguage: "Esperanto",
 			helpLanguage: "Basque",
 		};
+		const deleted = await createAvailability(otherToken, esperantoBasque);
+
+		await request(app)
+			.delete(`/api/availabilities/${deleted.body.availabilityId}`)
+			.set("Authorization", `Bearer ${otherToken}`)
+			.expect(204);
+
+		const otherPair = await createAvailability(otherToken, {
+			...esperantoBasque,
+			helpLanguage: "Welsh",
+		});
 		const kept = await createAvailability(ownerToken, esperantoBasque);
-		const deleted = await createAvailability(ownerToken, esperantoBasque);
 		const ownByRequester = await createAvailability(
 			requesterToken,
 			esperantoBasque,
 		);
-		const otherPair = await createAvailability(ownerToken, {
-			...esperantoBasque,
-			helpLanguage: "Welsh",
-		});
-
-		await request(app)
-			.delete(`/api/availabilities/${deleted.body.availabilityId}`)
-			.set("Authorization", `Bearer ${ownerToken}`)
-			.expect(204);
 
 		const response = await browse(requesterToken, {
 			targetLanguage: "esperanto",
@@ -321,12 +407,12 @@ describe("GET /api/availabilities", () => {
 			byTargetOnly.body.items.map(
 				(item: { availabilityId: string }) => item.availabilityId,
 			),
-		).toEqual([otherPair.body.availabilityId, kept.body.availabilityId]);
+		).toEqual([kept.body.availabilityId, otherPair.body.availabilityId]);
 	});
 
 	it("paginates by cursor without duplicates", async () => {
-		for (let index = 0; index < 3; index += 1) {
-			await createAvailability(ownerToken, {
+		for (const token of [otherToken, ownerToken]) {
+			await createAvailability(token, {
 				...validBody,
 				targetLanguage: "Icelandic",
 			});
@@ -334,16 +420,16 @@ describe("GET /api/availabilities", () => {
 
 		const firstPage = await browse(requesterToken, {
 			targetLanguage: "Icelandic",
-			limit: 2,
+			limit: 1,
 		});
 
 		expect(firstPage.status).toBe(200);
-		expect(firstPage.body.items).toHaveLength(2);
+		expect(firstPage.body.items).toHaveLength(1);
 		expect(firstPage.body.nextCursor).toEqual(expect.any(String));
 
 		const secondPage = await browse(requesterToken, {
 			targetLanguage: "Icelandic",
-			limit: 2,
+			limit: 1,
 			cursor: firstPage.body.nextCursor,
 		});
 
@@ -355,7 +441,7 @@ describe("GET /api/availabilities", () => {
 			(item: { availabilityId: string }) => item.availabilityId,
 		);
 
-		expect(new Set(ids).size).toBe(3);
+		expect(new Set(ids).size).toBe(2);
 	});
 
 	it("rejects unknown query parameters with 400", async () => {
@@ -394,17 +480,16 @@ describe("GET /api/availabilities/:availabilityId for others", () => {
 });
 
 describe("GET /api/me/availabilities", () => {
-	it("lists only the caller's live Availabilities, with Meeting Links", async () => {
-		const [live, deleted] = await Promise.all([
-			createAvailability(otherToken),
-			createAvailability(otherToken),
-			createAvailability(requesterToken),
-		]);
+	it("lists only the caller's live Availability, with its Meeting Link", async () => {
+		const deleted = await createAvailability(otherToken);
 
 		await request(app)
 			.delete(`/api/availabilities/${deleted.body.availabilityId}`)
 			.set("Authorization", `Bearer ${otherToken}`)
 			.expect(204);
+
+		const live = await createAvailability(otherToken);
+		await createAvailability(requesterToken);
 
 		const response = await request(app)
 			.get("/api/me/availabilities")

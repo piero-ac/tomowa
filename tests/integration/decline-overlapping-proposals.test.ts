@@ -10,6 +10,7 @@ import {
 	sessions,
 } from "../../src/db/schema.js";
 import { getAccessToken } from "../helpers/auth.js";
+import { deleteOwnAvailability } from "../helpers/availability.js";
 import { futureQuarterHour } from "../helpers/time.js";
 
 // Proposals must fall within the 4-week Openings horizon. This file uses
@@ -29,6 +30,8 @@ const allWeek = [1, 2, 3, 4, 5, 6, 7].map((weekday) => ({
 }));
 
 async function createAvailability(token: string) {
+	await deleteOwnAvailability(token);
+
 	const response = await request(app)
 		.post("/api/availabilities")
 		.set("Authorization", `Bearer ${token}`)

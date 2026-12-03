@@ -13,7 +13,28 @@ const optionalSecret = z.preprocess(
 	z.string().min(1).optional(),
 );
 
-export const envSchema = z
+/** The web app's origin under `npm run dev -w @tomowa/web`. */
+export const LOCAL_WEB_ORIGIN = "http://localhost:5173";
+
+/**
+ * In development, an unset `CORS_ALLOWED_ORIGINS` allows the local web app.
+ * Any explicit value (even an empty one) and every other `NODE_ENV` are left
+ * as given, so production allows no cross-origin access unless configured.
+ */
+function withDevelopmentCorsDefault(input: unknown) {
+	if (typeof input !== "object" || input === null) return input;
+	const environment = input as Record<string, unknown>;
+	const nodeEnv = environment.NODE_ENV ?? "development";
+	if (
+		nodeEnv !== "development" ||
+		environment.CORS_ALLOWED_ORIGINS !== undefined
+	) {
+		return input;
+	}
+	return { ...environment, CORS_ALLOWED_ORIGINS: LOCAL_WEB_ORIGIN };
+}
+
+const envObjectSchema = z
 	.object({
 		NODE_ENV: z
 			.enum(["development", "test", "production"])
@@ -65,3 +86,8 @@ export const envSchema = z
 			}
 		}
 	});
+
+export const envSchema = z.preprocess(
+	withDevelopmentCorsDefault,
+	envObjectSchema,
+);

@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tomowa · Sessions (empty) (dark)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+:root{--background:#ffffff;--foreground:#0c0a09;--card:#ffffff;--muted:#f5f5f4;--muted-foreground:#57534e;--accent:#f5f5f4;--accent-foreground:#1c1917;--primary:#c2410c;--primary-foreground:#fafaf9;--secondary:#f5f5f4;--secondary-foreground:#1c1917;--border:#e7e5e4;--input:#d6d3d1;--ring:#a8a29e;--destructive:#b91c1c;--radius:0.625rem}
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf9;color:var(--foreground);font-family:Inter,'Noto Sans JP',system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-0.025em}
+h2{font-size:18px;font-weight:600;letter-spacing:-0.015em}
+h3{font-size:16px;font-weight:600;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.muted{color:var(--muted-foreground)}
+.small{font-size:14px}
+.xs{font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.lg{width:20px;height:20px}
+/* shell */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.main{flex:1;min-width:0;width:100%;max-width:1040px;margin:0 auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;letter-spacing:-0.02em}
+.nav{position:sticky;bottom:0;display:flex;gap:2px;background:var(--background);border-top:1px solid var(--border);padding:6px 8px}
+.nav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted-foreground);text-decoration:none;border-radius:calc(var(--radius) - 2px);position:relative}
+.nav a[aria-current=page]{color:var(--foreground);background:var(--accent)}
+.nav a[aria-current=page] svg{color:var(--primary)}
+.nav a:hover{background:var(--accent)}
+.nav .count{position:absolute;top:4px;left:calc(50% + 6px)}
+.brand{display:none}
+@media (min-width:840px){
+ .app{flex-direction:row}
+ .nav{order:-1;position:static;flex-direction:column;width:236px;flex:none;border-top:0;border-right:1px solid var(--border);padding:20px 12px;gap:4px;align-items:stretch}
+ .nav a{flex:none;flex-direction:row;justify-content:flex-start;min-height:44px;padding:0 12px;gap:12px;font-size:14px}
+ .nav .count{position:static;margin-left:auto}
+ .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;letter-spacing:-0.02em;padding:4px 12px 20px}
+ .logo{display:none}
+ .main{padding:32px 40px 40px}
+ h1{font-size:30px}
+}
+/* ---- shadcn/ui components ---- */
+[data-slot=button]{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:44px;padding:0 16px;border-radius:calc(var(--radius) - 2px);border:1px solid transparent;background:var(--primary);color:var(--primary-foreground);font-size:14px;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0/.05);text-decoration:none;transition:background-color .15s}
+[data-slot=button]:hover{background:#9a3412}
+[data-slot=button][data-variant=outline]{background:var(--background);color:var(--foreground);border-color:var(--input)}
+[data-slot=button][data-variant=outline]:hover{background:var(--accent)}
+[data-slot=button][data-variant=secondary]{background:var(--secondary);color:var(--secondary-foreground);box-shadow:none}
+[data-slot=button][data-variant=secondary]:hover{background:#e7e5e4}
+[data-slot=button][data-variant=ghost]{background:transparent;color:var(--foreground);box-shadow:none}
+[data-slot=button][data-variant=ghost]:hover{background:var(--accent)}
+[data-slot=button][data-size=icon]{width:44px;padding:0}
+[data-slot=button]:focus-visible,[data-slot=toggle]:focus-visible,[data-slot=tabs-trigger]:focus-visible,[data-slot=input]:focus-visible,[data-slot=textarea]:focus-visible,[data-slot=select-trigger]:focus-visible,.nav a:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px rgb(168 162 158/.5)}
+[data-slot=badge]{display:inline-flex;align-items:center;gap:4px;border-radius:calc(var(--radius) - 2px);border:1px solid transparent;padding:2px 8px;font-size:12px;font-weight:500;line-height:16px;white-space:nowrap;background:var(--primary);color:var(--primary-foreground)}
+[data-slot=badge][data-variant=secondary]{background:var(--secondary);color:var(--secondary-foreground)}
+[data-slot=badge][data-variant=outline]{background:transparent;color:var(--foreground);border-color:var(--border)}
+[data-slot=card]{display:flex;flex-direction:column;gap:16px;padding:16px 0;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=card-header]{display:flex;flex-direction:column;gap:6px;padding:0 16px}
+[data-slot=card-title]{font-weight:600;line-height:1.1;font-size:16px}
+[data-slot=card-description]{color:var(--muted-foreground);font-size:14px}
+[data-slot=card-content]{padding:0 16px}
+[data-slot=card-footer]{display:flex;align-items:center;gap:8px;padding:0 16px}
+[data-slot=avatar]{display:flex;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden}
+[data-slot=avatar-fallback]{flex:1;display:grid;place-items:center;background:var(--muted);color:var(--accent-foreground);font-size:14px;font-weight:500}
+[data-slot=tabs-list]{display:flex;gap:2px;height:44px;padding:3px;border-radius:var(--radius);background:var(--muted)}
+[data-slot=tabs-trigger]{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:14px;font-weight:500;white-space:nowrap}
+[data-slot=tabs-trigger][data-state=active]{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+[data-slot=toggle]{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);color:var(--foreground);font-size:14px;font-weight:500;white-space:nowrap;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=toggle]:hover{background:var(--accent)}
+[data-slot=toggle][data-state=on]{background:var(--accent);border-color:var(--foreground)}
+[data-slot=toggle][data-size=sq]{min-width:44px;padding:0 10px}
+[data-slot=label]{display:block;font-size:14px;font-weight:500;line-height:1}
+[data-slot=input],[data-slot=select-trigger]{width:100%;height:44px;padding:0 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);font-size:14px;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=textarea]{width:100%;min-height:88px;padding:10px 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);font-size:14px;box-shadow:0 1px 2px rgb(0 0 0/.05);resize:vertical}
+[data-slot=field]{display:flex;flex-direction:column;gap:8px}
+[data-slot=separator]{height:1px;border:0;margin:0;background:var(--border)}
+[data-slot=alert]{display:grid;grid-template-columns:20px 1fr;gap:2px 12px;align-items:start;padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+[data-slot=alert] svg{margin-top:2px;grid-row:span 2}
+[data-slot=alert-title]{font-weight:500;font-size:14px;line-height:1.3}
+[data-slot=alert-description]{color:var(--muted-foreground);font-size:14px}
+[data-slot=skeleton]{background:var(--muted);border-radius:calc(var(--radius) - 2px)}
+[data-slot=button][data-variant=destructive]{background:var(--destructive);color:#fff}
+[data-slot=button][data-variant=destructive]:hover{background:#991b1b}
+[data-slot=button]:disabled{opacity:.5;pointer-events:none}
+[data-slot=alert][data-variant=warning]{border-color:#d6a15a;background:#fffaf0}
+[data-slot=empty]{display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;padding:32px 20px;border:1px dashed var(--input);border-radius:calc(var(--radius) + 4px);background:var(--background)}
+[data-slot=empty-icon]{width:48px;height:48px;display:grid;place-items:center;border-radius:var(--radius);background:var(--muted)}
+[data-slot=empty-icon] svg{width:24px;height:24px}
+[data-slot=empty-title]{font-size:18px;font-weight:600;letter-spacing:-0.015em}
+[data-slot=empty-description]{color:var(--muted-foreground);font-size:14px;max-width:36ch;text-wrap:pretty}
+[data-slot=empty-actions]{display:flex;flex-direction:column;gap:8px;width:100%;max-width:320px}
+[data-slot=overlay]{position:fixed;inset:0;z-index:10;display:grid;place-items:center;padding:16px;background:rgb(12 10 9/.5)}
+[data-slot=dialog]{width:100%;max-width:400px;display:flex;flex-direction:column;gap:16px;padding:20px;background:var(--background);border:1px solid var(--border);border-radius:calc(var(--radius) + 2px);box-shadow:0 12px 32px rgb(0 0 0/.22)}
+[data-slot=dialog-title]{font-size:18px;font-weight:600;line-height:1.2}
+[data-slot=dialog-description]{color:var(--muted-foreground);font-size:14px}
+[data-slot=dialog-footer]{display:flex;flex-direction:column-reverse;gap:8px}
+@media (min-width:640px){[data-slot=dialog-footer]{flex-direction:row;justify-content:flex-end}}
+[data-slot=toast]{position:fixed;z-index:5;left:50%;transform:translateX(-50%);bottom:88px;width:calc(100% - 32px);max-width:360px;display:grid;grid-template-columns:20px 1fr 36px;gap:2px 12px;align-items:start;padding:12px 8px 12px 16px;background:var(--background);border:1px solid var(--border);border-radius:var(--radius);box-shadow:0 10px 30px rgb(0 0 0/.15)}
+
+:root{color-scheme:dark;--background:#0c0a09;--foreground:#fafaf9;--card:#1c1917;--muted:#292524;--muted-foreground:#a8a29e;--accent:#292524;--accent-foreground:#fafaf9;--primary:#fb923c;--primary-foreground:#1c1917;--secondary:#292524;--secondary-foreground:#fafaf9;--border:#2e2926;--input:#44403c;--ring:#78716c;--destructive:#dc2626}
+body{background:#0c0a09}
+[data-slot=button]:hover{background:#fdba74}
+[data-slot=button][data-variant=outline]:hover,[data-slot=button][data-variant=ghost]:hover{background:var(--accent)}
+[data-slot=button][data-variant=secondary]:hover{background:#3a3532}
+[data-slot=button][data-variant=destructive]{background:#dc2626;color:#fff}
+[data-slot=button][data-variant=destructive]:hover{background:#b91c1c}
+[data-slot=alert][data-variant=warning]{border-color:#a16207;background:#231a0a}
+[data-slot=tabs-trigger][data-state=active]{background:#44403c;color:var(--foreground)}
+[data-slot=input],[data-slot=select-trigger],[data-slot=textarea],[data-slot=toggle]{background:#1c1917}
+[data-slot=toggle]:hover{background:#292524}
+[data-slot=toggle][data-state=on]{background:#3a3532;border-color:var(--foreground)}
+[data-slot=dialog],[data-slot=toast]{background:#1c1917}
+[data-slot=overlay]{background:rgb(0 0 0/.65)}
+.logo svg circle:last-child,.brand svg circle:last-child{fill:#fafaf9}
+</style>
+</helmet>
+<div class="app"><nav class="nav" aria-label="Main"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="14" r="8" fill="#c2410c"></circle><circle cx="18" cy="14" r="8" fill="#1c1917" fill-opacity=".85"></circle></svg><span>Tomowa</span></div><a href="Dark-Main.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Find</span></a><a href="Dark-Availability.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><span>Availability</span></a><a href="Dark-Sessions.dc.html" aria-current="page"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Sessions</span><span data-slot="badge" class="count">2</span></a><a href="Dark-Profile.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Profile</span></a></nav><main class="main"><header class="topbar"><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="14" r="8" fill="#c2410c"></circle><circle cx="18" cy="14" r="8" fill="#1c1917" fill-opacity=".85"></circle></svg><span>Tomowa</span></div><span data-slot="badge" data-variant="outline"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>Lima · UTC−5</span></header><div class="stack" style="gap:4px"><h1>Sessions</h1><p class="muted">Approve requests, keep track of what's booked, and open your meeting links.</p></div><div data-slot="tabs-list" role="tablist"><button data-slot="tabs-trigger" role="tab" type="button" data-state="{{ reqState }}" aria-selected="{{ showReq }}" onClick="{{ pickReq }}">Requests</button><button data-slot="tabs-trigger" role="tab" type="button" data-state="{{ upState }}" aria-selected="{{ showUp }}" onClick="{{ pickUp }}">Upcoming</button></div><sc-if value="{{ showReq }}" hint-placeholder-val="{{ true }}"><div data-slot="empty"><div data-slot="empty-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><polyline points="22 12 16 12 14 15 10 15 8 12 2 12"></polyline><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"></path></svg></div><div class="stack" style="gap:6px;align-items:center"><h2 data-slot="empty-title">No requests yet</h2><p data-slot="empty-description">When someone proposes a time in your availability, or asks to join a session you published, it shows up here.</p></div><div data-slot="empty-actions"><a data-slot="button" href="Dark-Availability.dc.html">Set your availability</a><a data-slot="button" data-variant="outline" href="Dark-Main.dc.html">Find a partner</a></div></div></sc-if><sc-if value="{{ showUp }}" hint-placeholder-val="{{ false }}"><div data-slot="empty"><div data-slot="empty-icon"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg></div><div class="stack" style="gap:6px;align-items:center"><h2 data-slot="empty-title">Nothing booked yet</h2><p data-slot="empty-description">Approved requests become bookings. Send your first request and it will appear here with its meeting link.</p></div><div data-slot="empty-actions"><a data-slot="button" href="Dark-Main.dc.html">Find a partner</a></div></div></sc-if></main></div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":800}}'>
+class Component extends DCLogic {
+constructor(props) { super(props); this.state = { tab: 'req' }; }
+renderVals() {
+const r = this.state.tab === 'req';
+return { showReq: r, showUp: !r, reqState: r ? 'active' : 'inactive', upState: r ? 'inactive' : 'active',
+pickReq: () => this.setState({ tab: 'req' }), pickUp: () => this.setState({ tab: 'up' }) };
+}
+}
+</script>
+</body>
+</html>

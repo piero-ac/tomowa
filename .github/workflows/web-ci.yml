@@ -1,0 +1,61 @@
+name: Web CI
+
+on:
+  pull_request:
+    branches:
+      - main
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Web quality, tests and build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v6
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Check API types match openapi.yaml
+        run: |
+          npm run api:types
+          git diff --exit-code -- web/src/api/schema.gen.ts || {
+            echo "web/src/api/schema.gen.ts is stale. Run 'npm run api:types' and commit the result."
+            exit 1
+          }
+
+      - name: Check formatting
+        run: npm run format:check -w @tomowa/web
+
+      - name: Lint
+        run: npm run lint -w @tomowa/web
+
+      - name: Type-check
+        run: npm run typecheck -w @tomowa/web
+
+      - name: Run tests
+        run: npm run test -w @tomowa/web
+
+      - name: Build
+        run: npm run build -w @tomowa/web
+        env:
+          VITE_API_BASE_URL: http://localhost:3000

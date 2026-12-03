@@ -1,0 +1,238 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Tomowa · Find a partner (dark)</title>
+<script src="./_runtime/react.js"></script>
+<script src="./_runtime/react-dom.js"></script>
+<script src="./_runtime/support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Noto+Sans+JP:wght@400;500;700&amp;display=swap">
+<style>
+:root{--background:#ffffff;--foreground:#0c0a09;--card:#ffffff;--muted:#f5f5f4;--muted-foreground:#57534e;--accent:#f5f5f4;--accent-foreground:#1c1917;--primary:#c2410c;--primary-foreground:#fafaf9;--secondary:#f5f5f4;--secondary-foreground:#1c1917;--border:#e7e5e4;--input:#d6d3d1;--ring:#a8a29e;--destructive:#b91c1c;--radius:0.625rem}
+*{box-sizing:border-box}
+body{margin:0;background:#fafaf9;color:var(--foreground);font-family:Inter,'Noto Sans JP',system-ui,sans-serif;font-size:14px;line-height:1.5;-webkit-font-smoothing:antialiased}
+h1,h2,h3,p{margin:0}
+h1{font-size:26px;line-height:1.15;font-weight:600;letter-spacing:-0.025em}
+h2{font-size:18px;font-weight:600;letter-spacing:-0.015em}
+h3{font-size:16px;font-weight:600;line-height:1.2}
+button,input,select,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+.muted{color:var(--muted-foreground)}
+.small{font-size:14px}
+.xs{font-size:12px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.stack{display:flex;flex-direction:column;gap:12px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(320px,100%),1fr));gap:12px;align-items:start}
+svg.i{width:16px;height:16px;flex:none;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+svg.i.lg{width:20px;height:20px}
+/* shell */
+.app{display:flex;flex-direction:column;min-height:100vh}
+.main{flex:1;min-width:0;width:100%;max-width:1040px;margin:0 auto;padding:16px 16px 28px;display:flex;flex-direction:column;gap:20px}
+.topbar{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.logo{display:flex;align-items:center;gap:8px;font-weight:700;font-size:18px;letter-spacing:-0.02em}
+.nav{position:sticky;bottom:0;display:flex;gap:2px;background:var(--background);border-top:1px solid var(--border);padding:6px 8px}
+.nav a{flex:1;min-height:56px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font-size:12px;font-weight:500;color:var(--muted-foreground);text-decoration:none;border-radius:calc(var(--radius) - 2px);position:relative}
+.nav a[aria-current=page]{color:var(--foreground);background:var(--accent)}
+.nav a[aria-current=page] svg{color:var(--primary)}
+.nav a:hover{background:var(--accent)}
+.nav .count{position:absolute;top:4px;left:calc(50% + 6px)}
+.brand{display:none}
+@media (min-width:840px){
+ .app{flex-direction:row}
+ .nav{order:-1;position:static;flex-direction:column;width:236px;flex:none;border-top:0;border-right:1px solid var(--border);padding:20px 12px;gap:4px;align-items:stretch}
+ .nav a{flex:none;flex-direction:row;justify-content:flex-start;min-height:44px;padding:0 12px;gap:12px;font-size:14px}
+ .nav .count{position:static;margin-left:auto}
+ .brand{display:flex;align-items:center;gap:8px;font-weight:700;font-size:20px;letter-spacing:-0.02em;padding:4px 12px 20px}
+ .logo{display:none}
+ .main{padding:32px 40px 40px}
+ h1{font-size:30px}
+}
+/* ---- shadcn/ui components ---- */
+[data-slot=button]{display:inline-flex;align-items:center;justify-content:center;gap:8px;white-space:nowrap;height:44px;padding:0 16px;border-radius:calc(var(--radius) - 2px);border:1px solid transparent;background:var(--primary);color:var(--primary-foreground);font-size:14px;font-weight:500;box-shadow:0 1px 2px rgb(0 0 0/.05);text-decoration:none;transition:background-color .15s}
+[data-slot=button]:hover{background:#9a3412}
+[data-slot=button][data-variant=outline]{background:var(--background);color:var(--foreground);border-color:var(--input)}
+[data-slot=button][data-variant=outline]:hover{background:var(--accent)}
+[data-slot=button][data-variant=secondary]{background:var(--secondary);color:var(--secondary-foreground);box-shadow:none}
+[data-slot=button][data-variant=secondary]:hover{background:#e7e5e4}
+[data-slot=button][data-variant=ghost]{background:transparent;color:var(--foreground);box-shadow:none}
+[data-slot=button][data-variant=ghost]:hover{background:var(--accent)}
+[data-slot=button][data-size=icon]{width:44px;padding:0}
+[data-slot=button]:focus-visible,[data-slot=toggle]:focus-visible,[data-slot=tabs-trigger]:focus-visible,[data-slot=input]:focus-visible,[data-slot=textarea]:focus-visible,[data-slot=select-trigger]:focus-visible,.nav a:focus-visible{outline:none;border-color:var(--ring);box-shadow:0 0 0 3px rgb(168 162 158/.5)}
+[data-slot=badge]{display:inline-flex;align-items:center;gap:4px;border-radius:calc(var(--radius) - 2px);border:1px solid transparent;padding:2px 8px;font-size:12px;font-weight:500;line-height:16px;white-space:nowrap;background:var(--primary);color:var(--primary-foreground)}
+[data-slot=badge][data-variant=secondary]{background:var(--secondary);color:var(--secondary-foreground)}
+[data-slot=badge][data-variant=outline]{background:transparent;color:var(--foreground);border-color:var(--border)}
+[data-slot=card]{display:flex;flex-direction:column;gap:16px;padding:16px 0;background:var(--card);color:var(--foreground);border:1px solid var(--border);border-radius:calc(var(--radius) + 4px);box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=card-header]{display:flex;flex-direction:column;gap:6px;padding:0 16px}
+[data-slot=card-title]{font-weight:600;line-height:1.1;font-size:16px}
+[data-slot=card-description]{color:var(--muted-foreground);font-size:14px}
+[data-slot=card-content]{padding:0 16px}
+[data-slot=card-footer]{display:flex;align-items:center;gap:8px;padding:0 16px}
+[data-slot=avatar]{display:flex;flex:none;width:40px;height:40px;border-radius:50%;overflow:hidden}
+[data-slot=avatar-fallback]{flex:1;display:grid;place-items:center;background:var(--muted);color:var(--accent-foreground);font-size:14px;font-weight:500}
+[data-slot=tabs-list]{display:flex;gap:2px;height:44px;padding:3px;border-radius:var(--radius);background:var(--muted)}
+[data-slot=tabs-trigger]{flex:1;display:inline-flex;align-items:center;justify-content:center;gap:6px;border:1px solid transparent;border-radius:calc(var(--radius) - 2px);background:transparent;color:var(--muted-foreground);font-size:14px;font-weight:500;white-space:nowrap}
+[data-slot=tabs-trigger][data-state=active]{background:var(--background);color:var(--foreground);box-shadow:0 1px 2px rgb(0 0 0/.08)}
+[data-slot=toggle]{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:44px;padding:0 14px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);color:var(--foreground);font-size:14px;font-weight:500;white-space:nowrap;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=toggle]:hover{background:var(--accent)}
+[data-slot=toggle][data-state=on]{background:var(--accent);border-color:var(--foreground)}
+[data-slot=toggle][data-size=sq]{min-width:44px;padding:0 10px}
+[data-slot=label]{display:block;font-size:14px;font-weight:500;line-height:1}
+[data-slot=input],[data-slot=select-trigger]{width:100%;height:44px;padding:0 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);font-size:14px;box-shadow:0 1px 2px rgb(0 0 0/.05)}
+[data-slot=textarea]{width:100%;min-height:88px;padding:10px 12px;border-radius:calc(var(--radius) - 2px);border:1px solid var(--input);background:var(--background);font-size:14px;box-shadow:0 1px 2px rgb(0 0 0/.05);resize:vertical}
+[data-slot=field]{display:flex;flex-direction:column;gap:8px}
+[data-slot=separator]{height:1px;border:0;margin:0;background:var(--border)}
+[data-slot=alert]{display:grid;grid-template-columns:20px 1fr;gap:2px 12px;align-items:start;padding:12px 16px;border:1px solid var(--border);border-radius:var(--radius);background:var(--card)}
+[data-slot=alert] svg{margin-top:2px;grid-row:span 2}
+[data-slot=alert-title]{font-weight:500;font-size:14px;line-height:1.3}
+[data-slot=alert-description]{color:var(--muted-foreground);font-size:14px}
+[data-slot=skeleton]{background:var(--muted);border-radius:calc(var(--radius) - 2px)}
+
+:root{color-scheme:dark;--background:#0c0a09;--foreground:#fafaf9;--card:#1c1917;--muted:#292524;--muted-foreground:#a8a29e;--accent:#292524;--accent-foreground:#fafaf9;--primary:#fb923c;--primary-foreground:#1c1917;--secondary:#292524;--secondary-foreground:#fafaf9;--border:#2e2926;--input:#44403c;--ring:#78716c;--destructive:#dc2626}
+body{background:#0c0a09}
+[data-slot=button]:hover{background:#fdba74}
+[data-slot=button][data-variant=outline]:hover,[data-slot=button][data-variant=ghost]:hover{background:var(--accent)}
+[data-slot=button][data-variant=secondary]:hover{background:#3a3532}
+[data-slot=button][data-variant=destructive]{background:#dc2626;color:#fff}
+[data-slot=button][data-variant=destructive]:hover{background:#b91c1c}
+[data-slot=alert][data-variant=warning]{border-color:#a16207;background:#231a0a}
+[data-slot=tabs-trigger][data-state=active]{background:#44403c;color:var(--foreground)}
+[data-slot=input],[data-slot=select-trigger],[data-slot=textarea],[data-slot=toggle]{background:#1c1917}
+[data-slot=toggle]:hover{background:#292524}
+[data-slot=toggle][data-state=on]{background:#3a3532;border-color:var(--foreground)}
+[data-slot=dialog],[data-slot=toast]{background:#1c1917}
+[data-slot=overlay]{background:rgb(0 0 0/.65)}
+.logo svg circle:last-child,.brand svg circle:last-child{fill:#fafaf9}
+</style>
+</helmet>
+<div class="app">
+<nav class="nav" aria-label="Main"><div class="brand"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="14" r="8" fill="#c2410c"></circle><circle cx="18" cy="14" r="8" fill="#1c1917" fill-opacity=".85"></circle></svg><span>Tomowa</span></div><a href="Dark-Main.dc.html" aria-current="page"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><path d="m21 21-4.3-4.3"></path></svg><span>Find</span></a><a href="Dark-Availability.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 2v4"></path><path d="M16 2v4"></path><rect width="18" height="18" x="3" y="4" rx="2"></rect><path d="M3 10h18"></path></svg><span>Availability</span></a><a href="Dark-Sessions.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path></svg><span>Sessions</span><span data-slot="badge" class="count">2</span></a><a href="Dark-Profile.dc.html"><svg class="i lg" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2"></path><circle cx="12" cy="7" r="4"></circle></svg><span>Profile</span></a></nav>
+<main class="main">
+<header class="topbar"><div class="logo"><svg width="28" height="28" viewBox="0 0 28 28" aria-hidden="true"><circle cx="10" cy="14" r="8" fill="#c2410c"></circle><circle cx="18" cy="14" r="8" fill="#1c1917" fill-opacity=".85"></circle></svg><span>Tomowa</span></div><span data-slot="badge" data-variant="outline"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20"></path><path d="M2 12h20"></path></svg>Lima · UTC−5</span></header>
+<div class="stack" style="gap:4px">
+<h1>Find a practice partner</h1>
+<p class="muted">One-to-one speaking practice, at times that work for both of you.</p>
+</div>
+
+<section data-slot="card" aria-label="Your language match">
+<div data-slot="card-content" class="stack" style="gap:12px">
+<p class="small">Showing people who speak <strong>日本語</strong> and are learning <strong>Español</strong>.</p>
+<div class="row" style="justify-content:space-between">
+<div class="row">
+<span data-slot="badge" data-variant="secondary">You speak · Español</span>
+<span data-slot="badge">You're learning · 日本語</span>
+</div>
+<a data-slot="button" data-variant="outline" href="Dark-Profile.dc.html">Edit languages</a>
+</div>
+</div>
+</section>
+
+<div data-slot="tabs-list" role="tablist" aria-label="Browse">
+<button data-slot="tabs-trigger" role="tab" type="button" data-state="{{ peopleState }}" aria-selected="{{ showPeople }}" onClick="{{ pickPeople }}">People</button>
+<button data-slot="tabs-trigger" role="tab" type="button" data-state="{{ sessionsState }}" aria-selected="{{ showSessions }}" onClick="{{ pickSessions }}">Open sessions</button>
+</div>
+
+<div class="row" role="group" aria-label="Filters">
+<sc-for list="{{ chips }}" as="c" hint-placeholder-count="4">
+<button data-slot="toggle" type="button" data-state="{{ c.state }}" aria-pressed="{{ c.pressed }}" onClick="{{ c.toggle }}">{{ c.label }}</button>
+</sc-for>
+</div>
+
+<sc-if value="{{ showPeople }}" hint-placeholder-val="{{ true }}">
+<div class="grid">
+<sc-for list="{{ people }}" as="p" hint-placeholder-count="4">
+<article data-slot="card">
+<div data-slot="card-header" style="flex-direction:row;align-items:center;gap:12px">
+<span data-slot="avatar" style="width:48px;height:48px"><span data-slot="avatar-fallback" style="font-size:16px">{{ p.initials }}</span></span>
+<div style="min-width:0;flex:1">
+<h3 data-slot="card-title">{{ p.name }}</h3>
+<p data-slot="card-description">{{ p.place }}</p>
+</div>
+</div>
+<div data-slot="card-content" class="stack">
+<p class="small">{{ p.bio }}</p>
+<div class="row">
+<span data-slot="badge" data-variant="secondary">Speaks · {{ p.speaks }}</span>
+<span data-slot="badge">Learning · {{ p.learns }}</span>
+</div>
+<p class="small muted row" style="gap:6px;flex-wrap:nowrap"><svg class="i" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"></circle><path d="M12 6v6l4 2"></path></svg><span>Next opening <strong style="color:var(--foreground);font-weight:500">{{ p.next }}</strong></span></p>
+</div>
+<div data-slot="card-footer">
+<a data-slot="button" href="Dark-Partner.dc.html" style="flex:1">See openings</a>
+</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+
+<sc-if value="{{ showSessions }}" hint-placeholder-val="{{ false }}">
+<div class="grid">
+<sc-for list="{{ sessions }}" as="s" hint-placeholder-count="3">
+<article data-slot="card">
+<div data-slot="card-header">
+<h3 data-slot="card-title">{{ s.title }}</h3>
+<p data-slot="card-description">{{ s.when }}</p>
+</div>
+<div data-slot="card-content" class="stack">
+<div class="row">
+<span data-slot="badge">{{ s.target }}</span>
+<span data-slot="badge" data-variant="secondary">Help in {{ s.help }}</span>
+<span data-slot="badge" data-variant="outline">{{ s.length }}</span>
+</div>
+<div class="row" style="flex-wrap:nowrap;gap:10px">
+<span data-slot="avatar"><span data-slot="avatar-fallback">{{ s.initials }}</span></span>
+<span class="small">Hosted by {{ s.owner }}</span>
+</div>
+</div>
+<div data-slot="card-footer">
+<button data-slot="button" type="button" style="flex:1">Request this session</button>
+</div>
+</article>
+</sc-for>
+</div>
+</sc-if>
+</main>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":1800}}'>
+class Component extends DCLogic {
+constructor(props) {
+super(props);
+this.state = { tab: 'people', on: { match: true, week: false, m30: false, m60: false } };
+}
+renderVals() {
+const s = this.state;
+const chips = [['match', 'Matches my languages'], ['week', 'Free this week'], ['m30', '30 min'], ['m60', '60 min']].map(([k, label]) => ({
+label,
+state: s.on[k] ? 'on' : 'off',
+pressed: s.on[k],
+toggle: () => this.setState((st) => ({ on: { ...st.on, [k]: !st.on[k] } }))
+}));
+const people = [
+{ initials: 'AT', name: 'Akari Tanaka', place: 'Tokyo · 14 h ahead of you', bio: 'Happy to go slowly. I like talking about food, trains and everyday life.', speaks: '日本語', learns: 'Español', next: 'Thu 7:00 am' },
+{ initials: 'HM', name: 'Haruto Mori', place: 'Osaka · 14 h ahead of you', bio: 'Preparing for a year abroad. Prefer short, regular sessions.', speaks: '日本語', learns: 'Español', next: 'Fri 6:30 am' },
+{ initials: 'MK', name: 'Mei Kobayashi', place: 'Lima · same time as you', bio: 'Living in Peru and keen to practise everyday Spanish out loud.', speaks: '日本語', learns: 'Español', next: 'Today 8:00 pm' },
+{ initials: 'KI', name: 'Kenji Ito', place: 'Sapporo · 14 h ahead of you', bio: 'Love shadowing exercises and correcting each other kindly.', speaks: '日本語', learns: 'Español', next: 'Sat 9:00 am' }
+];
+const sessions = [
+{ initials: 'HM', owner: 'Haruto Mori', title: 'Slow chat about daily routines', when: 'Fri, Dec 4 · 6:30 am (your time)', target: '日本語', help: 'Español', length: '30 min' },
+{ initials: 'MK', owner: 'Mei Kobayashi', title: 'Ordering food and asking for directions', when: 'Sat, Dec 5 · 9:30 am (your time)', target: '日本語', help: 'Español', length: '45 min' },
+{ initials: 'KI', owner: 'Kenji Ito', title: 'Shadowing practice with feedback', when: 'Sun, Dec 6 · 8:00 am (your time)', target: '日本語', help: 'Español', length: '60 min' }
+];
+const isP = s.tab === 'people';
+return {
+chips, people, sessions,
+showPeople: isP, showSessions: !isP,
+peopleState: isP ? 'active' : 'inactive', sessionsState: isP ? 'inactive' : 'active',
+pickPeople: () => this.setState({ tab: 'people' }),
+pickSessions: () => this.setState({ tab: 'sessions' })
+};
+}
+}
+</script>
+</body>
+</html>

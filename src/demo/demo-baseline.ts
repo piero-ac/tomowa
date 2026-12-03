@@ -45,6 +45,7 @@ const sessionIds = {
 
 const availabilityIds = {
 	ownerJapanese: "50000000-0000-4000-8000-000000000001",
+	requesterJapanese: "50000000-0000-4000-8000-000000000002",
 } as const;
 
 const requestIds = {
@@ -276,14 +277,45 @@ export function buildDemoBaseline(
 				updatedAt: now,
 				deletedAt: null,
 			},
+			// The requester's Availability matches the owner persona's
+			// languages, so Find shows the requester to the owner.
+			{
+				id: availabilityIds.requesterJapanese,
+				ownerId: userIds.requester,
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				meetingLink: "https://example.test/meet/demo-requester-availability",
+				description:
+					"Short Japanese conversations before work, or longer ones on weekend afternoons, with help in English.",
+				allowedDurations: [30, 45, 60],
+				minimumNoticeHours: 12,
+				createdAt,
+				updatedAt: now,
+				deletedAt: null,
+			},
 		],
-		// Evenings in the owner's time zone (America/New_York).
-		availabilityWindows: availabilityWeekdays.map((weekday) => ({
-			availabilityId: availabilityIds.ownerJapanese,
-			weekday,
-			startMinute: availabilityStartHour * 60,
-			endMinute: availabilityEndHour * 60,
-		})),
+		availabilityWindows: [
+			// Evenings in the owner's time zone (America/New_York).
+			...availabilityWeekdays.map((weekday) => ({
+				availabilityId: availabilityIds.ownerJapanese,
+				weekday,
+				startMinute: availabilityStartHour * 60,
+				endMinute: availabilityEndHour * 60,
+			})),
+			// Mornings and weekend afternoons in the requester's time zone (Asia/Tokyo).
+			...[1, 3, 5].map((weekday) => ({
+				availabilityId: availabilityIds.requesterJapanese,
+				weekday,
+				startMinute: 7 * 60,
+				endMinute: 8 * 60 + 30,
+			})),
+			...[6, 7].map((weekday) => ({
+				availabilityId: availabilityIds.requesterJapanese,
+				weekday,
+				startMinute: 14 * 60,
+				endMinute: 18 * 60,
+			})),
+		],
 		proposals: [
 			{
 				id: requestIds.proposalRequester,

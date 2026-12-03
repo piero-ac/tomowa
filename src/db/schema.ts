@@ -265,6 +265,10 @@ export const availabilities = pgTable(
 			table.createdAt,
 			table.id,
 		),
+		// An Owner has at most one live Availability (ADR-0008).
+		uniqueIndex("availabilities_one_live_per_owner_idx")
+			.on(table.ownerId)
+			.where(sql`${table.deletedAt} IS NULL`),
 	],
 );
 

@@ -11,8 +11,8 @@ One published one-to-one practice time, with a start, a duration, and the langua
 _Avoid_: Slot, practice time, availability, event
 
 **Owner**:
-The user who published a Session.
-_Avoid_: Host, creator, tutor
+The user who published a Session or an Availability.
+_Avoid_: Host, creator, tutor, practice partner
 
 **Session Request**:
 A user's ask for a Session with another user, together with its decision history: either to join a published Session, or to have one at a proposed time and length within their Availability. A proposal has no Session until it is approved. A Session Request within an Availability is called a "proposal" in code and in the API (ADR-0006); that is a name for this shape, not a separate term.
@@ -39,7 +39,7 @@ A time a person is held to: an Active Session they own, or a Booking in which th
 _Avoid_: Busy time, engagement, conflict
 
 **Availability**:
-The recurring weekly hours, in the Owner's own time zone and for one Target Language and Help Language, in which Requesters may propose a Session at a time and length of their choosing. Time already taken by the Owner's Commitments is not free within it.
+The recurring weekly hours, in the Owner's own time zone and for one Target Language and Help Language, in which Requesters may propose a Session at a time and length of their choosing. An Owner has at most one; they edit it or delete it rather than adding another (ADR-0008). Time already taken by the Owner's Commitments is not free within it.
 _Avoid_: Slot, open hours, schedule, calendar
 
 **Opening**:

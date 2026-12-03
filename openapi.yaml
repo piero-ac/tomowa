@@ -28,6 +28,8 @@ tags:
     description: Requests to join sessions, and proposals within Availabilities
   - name: Availabilities
     description: Weekly hours in which an Owner offers practice
+  - name: Owners
+    description: People offering Availabilities, one entry per person
   - name: Me
     description: Resources belonging to the authenticated user
 
@@ -510,9 +512,11 @@ paths:
         - Availabilities
       summary: Create an Availability
       description: >
-        Creates an Availability owned by the authenticated user. Its weekly
-        windows are in the Owner's Profile time zone, so the Profile must have
-        a time zone (`409` otherwise). Windows fall on quarter hours, start
+        Creates an Availability owned by the authenticated user. An Owner has
+        at most one Availability, so this returns `409` while they already
+        have one; edit or delete it instead. Its weekly windows are in the
+        Owner's Profile time zone, so the Profile must have a time zone
+        (`409` otherwise). Windows fall on quarter hours, start
         before they end, stay within one local day, and must not overlap each
         other on the same weekday (`400` otherwise).
       operationId: createAvailability
@@ -876,6 +880,88 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/owners:
+    get:
+      tags:
+        - Owners
+      summary: List Owners with matching Availabilities
+      description: >
+        Returns one entry per Owner whose live Availability matches the Target
+        Language and Help Language filters (case-insensitive exact match, as
+        when browsing Availabilities), with their public Profile and a summary
+        of that Availability. An Owner has at most one Availability, so the
+        `availabilities` list holds one item. Pages by Owner, newest Profile
+        first. The caller and deleted Availabilities are left out. Meeting
+        links are never included.
+      operationId: listOwners
+      parameters:
+        - $ref: "#/components/parameters/Limit"
+        - $ref: "#/components/parameters/Cursor"
+        - name: targetLanguage
+          in: query
+          required: false
+          description: Only Availabilities with this Target Language.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+        - name: helpLanguage
+          in: query
+          required: false
+          description: Only Availabilities with this Help Language.
+          schema:
+            type: string
+            minLength: 1
+            maxLength: 50
+      responses:
+        "200":
+          description: A page of Owners
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnersPage"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
+  /api/owners/{ownerId}/availabilities:
+    parameters:
+      - $ref: "#/components/parameters/OwnerId"
+
+    get:
+      tags:
+        - Owners
+      summary: List one Owner's Availabilities
+      description: >
+        Returns the Owner's public Profile and their live Availability, in the
+        Availability shape. An Owner has at most one Availability, so the
+        `availabilities` list holds at most one item. Meeting links are never
+        included, not even for the Owner. Deleted Availabilities are left out.
+        An unknown Owner returns `404`.
+      operationId: listOwnerAvailabilities
+      responses:
+        "200":
+          description: The Owner and their Availabilities
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/OwnerAvailabilities"
+        "400":
+          $ref: "#/components/responses/BadRequest"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "404":
+          $ref: "#/components/responses/NotFound"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/profile:
     get:
       tags:
@@ -1000,6 +1086,36 @@ paths:
         "500":
           $ref: "#/components/responses/InternalServerError"
 
+  /api/me/requests-to-review:
+    get:
+      tags:
+        - Me
+      summary: List Session Requests to review
+      description: >
+        Returns every pending Session Request awaiting the authenticated
+        user's decision as Owner whose time has not started: requests to join
+        their published Sessions (`kind: join`) and proposals within their
+        Availabilities, including deleted ones (`kind: proposal`). Items are
+        ordered by start time, soonest first, then by request ID. Approve or
+        Decline a `join` request through
+        `/api/sessions/{sessionId}/requests/{requestId}` and a `proposal`
+        through `/api/availabilities/{availabilityId}/requests/{requestId}`.
+        `total` is the number of items.
+      operationId: listMyRequestsToReview
+      responses:
+        "200":
+          description: The Session Requests awaiting the authenticated user's decision
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/RequestsToReview"
+        "401":
+          $ref: "#/components/responses/Unauthorized"
+        "429":
+          $ref: "#/components/responses/TooManyRequests"
+        "500":
+          $ref: "#/components/responses/InternalServerError"
+
   /api/me/sessions-booked:
     get:
       tags:
@@ -1035,8 +1151,9 @@ paths:
         - Me
       summary: List my Availabilities
       description: >
-        Returns the authenticated user's Availabilities that are not deleted,
-        newest first, including meeting links.
+        Returns the authenticated user's Availability if they have one that is
+        not deleted, including its meeting link. An Owner has at most one
+        Availability, so the list holds at most one item.
       operationId: listMyAvailabilities
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1130,6 +1247,15 @@ components:
         message:
           type: string
           example: Resource not found.
+        code:
+          type: string
+          description: >
+            A stable reason a client can react to without matching the
+            message. Present only on errors that need telling apart:
+            `not_an_opening` (409) means the proposed time is not, or is no
+            longer, an Opening.
+          enum:
+            - not_an_opening
 
     ValidationErrorResponse:
       type: object
@@ -1693,6 +1819,84 @@ components:
                 - $ref: "#/components/schemas/SessionWithOwner"
                 - type: "null"
 
+    RequestToReview:
+      type: object
+      additionalProperties: false
+      description: >
+        A pending Session Request awaiting the Owner's decision. A `join`
+        request has `sessionId` and `sessionTitle`; a `proposal` has
+        `availabilityId`. The start, duration and languages are the
+        Session's, or the proposal's and its Availability's.
+      required:
+        - requestId
+        - kind
+        - sessionId
+        - availabilityId
+        - sessionTitle
+        - startsAt
+        - durationMinutes
+        - targetLanguage
+        - helpLanguage
+        - message
+        - createdAt
+        - requester
+      properties:
+        requestId:
+          type: string
+          format: uuid
+        kind:
+          type: string
+          enum:
+            - join
+            - proposal
+        sessionId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        availabilityId:
+          type:
+            - string
+            - "null"
+          format: uuid
+        sessionTitle:
+          type:
+            - string
+            - "null"
+        startsAt:
+          type: string
+          format: date-time
+        durationMinutes:
+          type: integer
+        targetLanguage:
+          type: string
+        helpLanguage:
+          type: string
+        message:
+          type:
+            - string
+            - "null"
+        createdAt:
+          type: string
+          format: date-time
+        requester:
+          $ref: "#/components/schemas/PublicProfile"
+
+    RequestsToReview:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - total
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/RequestToReview"
+        total:
+          type: integer
+          minimum: 0
+
     SessionsPage:
       type: object
       additionalProperties: false
@@ -1891,6 +2095,10 @@ components:
         - type: object
           required:
             - meetingLink
+          properties:
+            meetingLink:
+              type: string
+              format: uri
 
     Openings:
       type: object
@@ -2035,6 +2243,136 @@ components:
             - "null"
           description: Opaque cursor for the next page, or null on the last page.
 
+    PublicProfile:
+      type: object
+      additionalProperties: false
+      description: What anyone signed in may see of another person's Profile.
+      required:
+        - userId
+        - displayName
+        - username
+        - bio
+        - avatarKey
+        - nativeLanguage
+        - learningLanguage
+        - timezone
+      properties:
+        userId:
+          type: string
+          format: uuid
+        displayName:
+          type:
+            - string
+            - "null"
+        username:
+          type:
+            - string
+            - "null"
+        bio:
+          type:
+            - string
+            - "null"
+        avatarKey:
+          type:
+            - string
+            - "null"
+        nativeLanguage:
+          type:
+            - string
+            - "null"
+        learningLanguage:
+          type:
+            - string
+            - "null"
+        timezone:
+          type:
+            - string
+            - "null"
+          description: IANA time zone.
+
+    AvailabilitySummary:
+      type: object
+      additionalProperties: false
+      description: What an Availability offers, without its times or Meeting Link.
+      required:
+        - availabilityId
+        - targetLanguage
+        - helpLanguage
+        - weekdays
+        - allowedDurations
+        - minimumNoticeHours
+      properties:
+        availabilityId:
+          type: string
+          format: uuid
+        targetLanguage:
+          type: string
+        helpLanguage:
+          type: string
+        weekdays:
+          type: array
+          description: >
+            ISO weekdays (1 is Monday, 7 is Sunday) on which it has windows, in
+            the Owner's time zone, ascending.
+          items:
+            type: integer
+            minimum: 1
+            maximum: 7
+        allowedDurations:
+          $ref: "#/components/schemas/AllowedDurations"
+        minimumNoticeHours:
+          $ref: "#/components/schemas/MinimumNoticeHours"
+
+    Owner:
+      type: object
+      additionalProperties: false
+      required:
+        - owner
+        - availabilities
+      properties:
+        owner:
+          $ref: "#/components/schemas/PublicProfile"
+        availabilities:
+          type: array
+          minItems: 1
+          description: The Owner's matching Availabilities, oldest first.
+          items:
+            $ref: "#/components/schemas/AvailabilitySummary"
+
+    OwnerAvailabilities:
+      type: object
+      additionalProperties: false
+      required:
+        - owner
+        - availabilities
+      properties:
+        owner:
+          $ref: "#/components/schemas/PublicProfile"
+        availabilities:
+          type: array
+          description: >
+            The Owner's live Availabilities, oldest first, never with a
+            meetingLink.
+          items:
+            $ref: "#/components/schemas/Availability"
+
+    OwnersPage:
+      type: object
+      additionalProperties: false
+      required:
+        - items
+        - nextCursor
+      properties:
+        items:
+          type: array
+          items:
+            $ref: "#/components/schemas/Owner"
+        nextCursor:
+          type:
+            - string
+            - "null"
+          description: Opaque cursor for the next page, or null on the last page.
+
   parameters:
     SessionId:
       name: sessionId
@@ -2050,6 +2388,15 @@ components:
       in: path
       required: true
       description: Session request identifier.
+      schema:
+        type: string
+        format: uuid
+
+    OwnerId:
+      name: ownerId
+      in: path
+      required: true
+      description: The Owner's user identifier.
       schema:
         type: string
         format: uuid
