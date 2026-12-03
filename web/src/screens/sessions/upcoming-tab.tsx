@@ -98,28 +98,24 @@ function UpcomingCard({
 	let actions: ReactNode;
 
 	if (item.kind === "booking") {
-		const counterpart = item.counterpart && nameOf(item.counterpart);
-		heading = counterpart
-			? `${session.title} with ${counterpart}`
-			: session.title;
-		initials = initialsOf(counterpart ?? ownerName);
+		const counterpart = nameOf(
+			item.role === "owner" ? item.session.partner : session.owner,
+		);
+		heading = `${session.title} with ${counterpart}`;
+		initials = initialsOf(counterpart);
 		badge = <Badge>Booked</Badge>;
-		if (item.approved?.fromAvailability) {
+		if (item.session.fromAvailability) {
 			origin =
 				item.role === "owner"
 					? "From your availability"
 					: `From ${firstNameOf(session.owner)}'s availability`;
 		}
-		// Cancel Booking needs the approved request; Cancel Session doesn't.
-		const canCancel = item.role === "owner" || item.approved !== null;
 		actions = (
 			<>
 				<MeetingLinkButton href={session.meetingLink} />
-				{canCancel && (
-					<Button variant="outline" onClick={onCancel}>
-						{item.role === "partner" ? "Cancel Booking" : "Cancel Session"}
-					</Button>
-				)}
+				<Button variant="outline" onClick={onCancel}>
+					{item.role === "partner" ? "Cancel Booking" : "Cancel Session"}
+				</Button>
 			</>
 		);
 	} else {
@@ -210,12 +206,10 @@ function CancelDialog({
 	const { session } = shown;
 	const ownerName = nameOf(session.owner);
 	const at = `${formatDate(session.startsAt, timeZone)} at ${formatTime(session.startsAt, timeZone)}`;
-	// The Partner's Cancel Booking (which needs the approved request), else the
-	// Owner's Cancel Session. Decided once; everything below follows it.
+	// The Partner's Cancel Booking, else the Owner's Cancel Session. Decided
+	// once; everything below follows it.
 	const booking =
-		shown.kind === "booking" && shown.role === "partner"
-			? shown.approved
-			: null;
+		shown.kind === "booking" && shown.role === "partner" ? shown.session : null;
 	const isBooking = booking !== null;
 
 	let description: string;
@@ -233,11 +227,9 @@ function CancelDialog({
 		};
 	} else {
 		const partner =
-			shown.kind === "booking" && shown.counterpart
-				? `, including ${nameOf(shown.counterpart)}'s booking`
-				: shown.kind === "booking"
-					? ", including its booking"
-					: "";
+			shown.kind === "booking"
+				? `, including ${nameOf(shown.session.partner)}'s booking`
+				: "";
 		description = `“${session.title}” on ${at} will be cancelled, and so will every active request on it${partner}. This can't be undone.`;
 		done = { title: "Session cancelled" };
 	}
@@ -255,7 +247,10 @@ function CancelDialog({
 
 		if (booking) {
 			cancelBooking.mutate(
-				{ sessionId: session.sessionId, requestId: booking.requestId },
+				{
+					sessionId: session.sessionId,
+					requestId: booking.approvedRequestId,
+				},
 				{ onSuccess, onError },
 			);
 		} else {

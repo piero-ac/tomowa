@@ -1,4 +1,4 @@
-import { useMutation, useQueries, useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery } from "@tanstack/react-query";
 
 import { useApi } from "../api-provider";
 import { unwrap, type ApiSchemas } from "../client";
@@ -6,46 +6,25 @@ import { fetchAllPages } from "../pagination";
 import { queryKeys } from "../query-keys";
 import { useMyProfile } from "./me";
 import { useRefreshAfterSchedulingWrite } from "./scheduling-writes";
-import { useMySessionRequests } from "./session-requests";
 
 type BookedSession = ApiSchemas["BookedSession"];
 type OwnedSession = ApiSchemas["OwnedSession"];
-type PublicProfile = ApiSchemas["PublicProfile"];
-
-type Person = Pick<PublicProfile, "displayName" | "username">;
-
-interface ApprovedRequest {
-	requestId: string;
-	/** Whether the Session came from an Availability rather than being published. */
-	fromAvailability: boolean;
-}
 
 /** One entry in Sessions → Upcoming. */
 export type UpcomingItem =
 	| {
 			kind: "booking";
+			/** Carries its Partner, approved request and origin. */
 			session: BookedSession;
 			/** The viewer hosts it (Owner) or joined it (Partner). */
 			role: "owner" | "partner";
-			/**
-			 * The approved Session Request that made the Booking, or null when it
-			 * can't be found: the Booking is still shown, without what needs it.
-			 */
-			approved: ApprovedRequest | null;
-			/**
-			 * The other person: the Owner when the viewer joined, else the Partner
-			 * (null without the approved request).
-			 */
-			counterpart: Person | null;
 	  }
 	| { kind: "open"; session: OwnedSession };
 
 /**
  * The viewer's Upcoming list: their Bookings as Owner or Partner, and their
- * open published Sessions, soonest first. A Booking's Partner, approved
- * request and origin come from its Session's request history (as Owner) or
- * from the viewer's own requests (as Partner): the Bookings list carries
- * neither.
+ * open published Sessions, soonest first. The viewer's role in a Booking
+ * comes from its Owner id.
  */
 export function useUpcoming() {
 	const api = useApi();
@@ -77,77 +56,22 @@ export function useUpcoming() {
 		},
 	});
 
-	const viewerId = me.data?.userId;
-	const bookings = viewerId ? (booked.data ?? []) : [];
-	const hosted = bookings.filter((session) => session.ownerId === viewerId);
-	const joinsAny = bookings.some((session) => session.ownerId !== viewerId);
-
-	const hostedRequests = useQueries({
-		queries: hosted.map((session) => ({
-			queryKey: queryKeys.sessionRequests(session.sessionId),
-			queryFn: () =>
-				fetchAllPages(async (query) =>
-					unwrap(
-						await api.GET("/api/sessions/{sessionId}/requests", {
-							params: { path: { sessionId: session.sessionId }, query },
-						}),
-					),
-				),
-		})),
-	});
-
-	// Newest first, every page; a joined Booking's approved request is among them.
-	const myRequests = useMySessionRequests();
-
-	const queries = [
-		me,
-		booked,
-		created,
-		...hostedRequests,
-		...(joinsAny ? [myRequests] : []),
-	];
-	const error = queries.find((query) => query.isError)?.error ?? null;
-	const isPending = queries.some((query) => query.isPending);
+	const error = [me, booked, created].find((query) => query.isError)?.error;
 
 	if (error) return { isPending: false, error, data: undefined } as const;
-	if (isPending || !viewerId || !booked.data || !created.data) {
+	if (!me.data || !booked.data || !created.data) {
 		return { isPending: true, error: null, data: undefined } as const;
 	}
 
-	const items: UpcomingItem[] = [];
-
-	hosted.forEach((session, index) => {
-		const approved = hostedRequests[index]?.data?.find(
-			(request) => request.status === "approved",
-		);
-		items.push({
+	const viewerId = me.data.userId;
+	const items: UpcomingItem[] = [
+		...booked.data.map((session): UpcomingItem => ({
 			kind: "booking",
 			session,
-			role: "owner",
-			approved: approved ? approvedRequest(approved) : null,
-			counterpart: approved?.requester ?? null,
-		});
-	});
-
-	for (const session of bookings) {
-		if (session.ownerId === viewerId) continue;
-		const approved = myRequests.data?.find(
-			(request) =>
-				request.status === "approved" &&
-				request.sessionId === session.sessionId,
-		);
-		items.push({
-			kind: "booking",
-			session,
-			role: "partner",
-			approved: approved ? approvedRequest(approved) : null,
-			counterpart: session.owner,
-		});
-	}
-
-	for (const session of created.data) {
-		items.push({ kind: "open", session });
-	}
+			role: session.ownerId === viewerId ? "owner" : "partner",
+		})),
+		...created.data.map((session): UpcomingItem => ({ kind: "open", session })),
+	];
 
 	items.sort(
 		(a, b) =>
@@ -156,16 +80,6 @@ export function useUpcoming() {
 	);
 
 	return { isPending: false, error: null, data: items } as const;
-}
-
-function approvedRequest(request: {
-	requestId: string;
-	availabilityId: string | null;
-}): ApprovedRequest {
-	return {
-		requestId: request.requestId,
-		fromAvailability: request.availabilityId !== null,
-	};
 }
 
 /** Cancel Booking: the Partner cancels their approved Session Request. */
