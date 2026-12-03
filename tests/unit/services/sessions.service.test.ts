@@ -42,6 +42,7 @@ const validCreateInput: CreateSessionInput = {
 const existingSession: SelectSession = {
 	id: sessionId,
 	...validCreateInput,
+	meetingLink: "https://example.test/meeting",
 	endsAt: new Date("2030-01-15T18:30:00.000Z"),
 	status: "open",
 	imageKey: null,

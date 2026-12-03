@@ -40,7 +40,9 @@ export const createSessionSchema = z
 	})
 	.strict();
 
+// The Owner clears a Booking's Meeting Link with `null` (ADR-0009).
 export const updateSessionSchema = createSessionSchema
+	.extend({ meetingLink: meetingLinkSchema.nullable() })
 	.partial()
 	.refine((data) => Object.keys(data).length > 0, {
 		message: "At least one field must be provided",

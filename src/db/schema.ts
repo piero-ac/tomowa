@@ -70,7 +70,8 @@ export const sessions = pgTable(
 			withTimezone: true,
 		}).notNull(),
 		status: sessionStatusEnum("status").default("open").notNull(),
-		meetingLink: text("meeting_link").notNull(),
+		// Added by the Owner once the Session is booked (ADR-0009).
+		meetingLink: text("meeting_link"),
 		imageKey: text("image_key"),
 		description: text("description").notNull(),
 		// Set when the Session was created by approving a proposal (ADR-0006).
