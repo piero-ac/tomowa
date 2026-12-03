@@ -235,6 +235,31 @@ npm run typecheck -w @tomowa/web
 npm run format:check -w @tomowa/web
 ```
 
+### Browser acceptance tests
+
+The Playwright suite in `e2e/` signs in to the web app as a demo Persona and
+drives it against the real API and local Postgres. It is how the Demo Baseline
+is checked from end to end.
+
+It needs the same setup as running the apps locally: the Supabase CLI and
+Docker, the local `.env` with the demo Persona passwords, migrations applied,
+and the demo Auth users created (`npm run db:seed` once). Install the browser
+once with `npx playwright install chromium`, then run:
+
+```bash
+npm run test:e2e
+```
+
+The command starts local Supabase if it isn't running, starts the API on
+`:3001` (with the web app's origin allowed by CORS) and the web app on `:5173`,
+and resets the Demo Baseline before the run. Outside CI it reuses an API or web
+app already running on those ports, so make sure they are this checkout's.
+`npm run test:e2e:ui` opens Playwright's UI mode.
+
+Tests share one database. A spec file whose tests change data resets the demo
+before each test with `test.beforeEach(resetDemo)` from `e2e/support/demo.ts`,
+which also has the `signInAs(page, persona)` helper.
+
 ## Database migrations
 
 Drizzle is the source of truth for application schema changes.
