@@ -21,7 +21,7 @@ async function theBooking(page: Page) {
 	return upcoming
 		.getByRole("list", { name: "Upcoming" })
 		.getByRole("listitem")
-		.filter({ hasText: "Booked" });
+		.filter({ hasText: "Booked Japanese Conversation" });
 }
 
 async function editMeetingLink(booking: Locator, page: Page) {

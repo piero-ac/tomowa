@@ -2,13 +2,11 @@ import type { ApiSchemas } from "@/api/client";
 
 import { profiles } from "./personas";
 
-type OwnAvailability = ApiSchemas["AvailabilityWithMeetingLink"];
-
 /**
  * The `owner` Persona's Availability as `GET /api/me/availabilities` returns
- * it (with its Meeting Link). Tests override fields with spreads.
+ * it. Tests override fields with spreads.
  */
-export const ownerAvailability: OwnAvailability = {
+export const ownerAvailability: ApiSchemas["Availability"] = {
 	availabilityId: "10000000-0000-4000-8000-000000000001",
 	ownerId: profiles.owner.userId,
 	owner: {
@@ -32,5 +30,4 @@ export const ownerAvailability: OwnAvailability = {
 	],
 	createdAt: "2026-01-02T00:00:00.000Z",
 	updatedAt: "2026-01-02T00:00:00.000Z",
-	meetingLink: "https://meet.example.test/akari",
 };

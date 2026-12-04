@@ -92,9 +92,10 @@ describe("Availability", () => {
 			within(details).getByLabelText("Practise"),
 			"English",
 		);
-		const link = within(details).getByLabelText("Meeting link");
-		await user.clear(link);
-		await user.type(link, "https://meet.example.test/new-room");
+		// Each Booking gets its own Meeting Link; an Availability has none (ADR-0009).
+		expect(
+			within(details).queryByLabelText("Meeting link"),
+		).not.toBeInTheDocument();
 		await user.click(
 			within(details).getByRole("button", { name: "Save availability" }),
 		);
@@ -111,7 +112,6 @@ describe("Availability", () => {
 			helpLanguage: "Español",
 			allowedDurations: [45, 60],
 			minimumNoticeHours: 48,
-			meetingLink: "https://meet.example.test/new-room",
 			description: "Relaxed conversation about daily life.",
 			windows: [
 				{ weekday: 1, startTime: "18:30", endTime: "21:00" },
@@ -130,7 +130,7 @@ describe("Availability", () => {
 					errors: {
 						formErrors: [],
 						fieldErrors: {
-							meetingLink: ["Meeting link must use HTTP or HTTPS"],
+							description: ["Description is required"],
 							windows: ["Windows on the same weekday must not overlap"],
 						},
 					},
@@ -144,9 +144,9 @@ describe("Availability", () => {
 		);
 
 		expect(
-			await screen.findByLabelText("Meeting link"),
+			await screen.findByLabelText("What to expect"),
 		).toHaveAccessibleDescription(
-			expect.stringContaining("Meeting link must use HTTP or HTTPS"),
+			expect.stringContaining("Description is required"),
 		);
 		expect(
 			within(screen.getByRole("region", { name: "Weekly hours" })).getByText(
@@ -226,10 +226,6 @@ describe("Availability", () => {
 			expect(within(details).getByLabelText("Practise")).toHaveValue("日本語");
 			expect(within(details).getByLabelText("Help in")).toHaveValue("Español");
 			await user.type(
-				within(details).getByLabelText("Meeting link"),
-				"https://meet.example.test/akari",
-			);
-			await user.type(
 				within(details).getByLabelText("What to expect"),
 				"Casual chat.",
 			);
@@ -248,7 +244,6 @@ describe("Availability", () => {
 				helpLanguage: "Español",
 				allowedDurations: [30, 60],
 				minimumNoticeHours: 12,
-				meetingLink: "https://meet.example.test/akari",
 				description: "Casual chat.",
 				windows: [1, 2, 3, 4, 5].map((weekday) => ({
 					weekday,

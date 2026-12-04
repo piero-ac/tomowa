@@ -96,7 +96,6 @@ function sending(initial: UserSessionRequest[]) {
 			response(200).json({
 				...ownerAvailability,
 				availabilityId: params.availabilityId,
-				meetingLink: undefined,
 			}),
 		),
 		http.post(
