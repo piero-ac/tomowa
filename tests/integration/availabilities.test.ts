@@ -18,7 +18,6 @@ const createdAvailabilityIds: string[] = [];
 const validBody = {
 	targetLanguage: "Japanese",
 	helpLanguage: "English",
-	meetingLink: "https://example.test/meet/availability",
 	description: "Relaxed Japanese practice in the evening.",
 	windows: [
 		{ weekday: 1, startTime: "18:00", endTime: "21:00" },
@@ -104,7 +103,6 @@ describe("POST /api/availabilities", () => {
 			timezone: "America/New_York",
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: "https://example.test/meet/availability",
 			description: "Relaxed Japanese practice in the evening.",
 			allowedDurations: [30, 60],
 			minimumNoticeHours: 12,
@@ -164,7 +162,6 @@ describe("POST /api/availabilities", () => {
 			ownerId: ownerUserId,
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: validBody.meetingLink,
 			description: validBody.description,
 		});
 
@@ -183,7 +180,6 @@ describe("POST /api/availabilities", () => {
 				ownerId: ownerUserId,
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: validBody.meetingLink,
 				description: validBody.description,
 			})
 			.returning({ id: availabilities.id });
@@ -233,7 +229,6 @@ describe("PATCH /api/availabilities/:availabilityId", () => {
 			description: "Now on weekends only.",
 			allowedDurations: [45],
 			minimumNoticeHours: 24,
-			meetingLink: validBody.meetingLink,
 			windows: [{ weekday: 6, startTime: "09:00", endTime: "11:30" }],
 		});
 
@@ -266,6 +261,8 @@ describe("PATCH /api/availabilities/:availabilityId", () => {
 			{ windows: [window("18:00", "20:00"), window("19:00", "21:00")] },
 			{ allowedDurations: [20] },
 			{ ownerId: ownerUserId },
+			// An Availability has no Meeting Link; each Booking gets its own (ADR-0009).
+			{ meetingLink: "https://example.test/meet/availability" },
 		]) {
 			const response = await request(app)
 				.patch(`/api/availabilities/${created.body.availabilityId}`)
@@ -346,7 +343,7 @@ async function browse(token: string, query: Record<string, string | number>) {
 }
 
 describe("GET /api/availabilities", () => {
-	it("filters by language pair, hides Meeting Links, and leaves out deleted and own Availabilities", async () => {
+	it("filters by language pair and leaves out deleted and own Availabilities", async () => {
 		const esperantoBasque = {
 			...validBody,
 			targetLanguage: "Esperanto",
@@ -381,7 +378,6 @@ describe("GET /api/availabilities", () => {
 				(item: { availabilityId: string }) => item.availabilityId,
 			),
 		).toEqual([kept.body.availabilityId]);
-		expect(response.body.items[0]).not.toHaveProperty("meetingLink");
 		expect(response.body.items[0]).toMatchObject({
 			ownerId: ownerUserId,
 			timezone: "America/New_York",
@@ -452,7 +448,7 @@ describe("GET /api/availabilities", () => {
 });
 
 describe("GET /api/availabilities/:availabilityId for others", () => {
-	it("hides the Meeting Link from anyone but the Owner", async () => {
+	it("shows the Availability to anyone signed in", async () => {
 		const created = await createAvailability(ownerToken);
 
 		const response = await request(app)
@@ -461,7 +457,6 @@ describe("GET /api/availabilities/:availabilityId for others", () => {
 
 		expect(response.status).toBe(200);
 		expect(response.body.availabilityId).toBe(created.body.availabilityId);
-		expect(response.body).not.toHaveProperty("meetingLink");
 	});
 
 	it("returns 404 for an unknown Availability and 400 for a malformed id", async () => {
@@ -480,7 +475,7 @@ describe("GET /api/availabilities/:availabilityId for others", () => {
 });
 
 describe("GET /api/me/availabilities", () => {
-	it("lists only the caller's live Availability, with its Meeting Link", async () => {
+	it("lists only the caller's live Availability", async () => {
 		const deleted = await createAvailability(otherToken);
 
 		await request(app)
@@ -500,7 +495,6 @@ describe("GET /api/me/availabilities", () => {
 		expect(response.body.items).toHaveLength(1);
 		expect(response.body.items[0]).toMatchObject({
 			availabilityId: live.body.availabilityId,
-			meetingLink: validBody.meetingLink,
 			timezone: "Europe/Madrid",
 		});
 	});
@@ -508,6 +502,10 @@ describe("GET /api/me/availabilities", () => {
 
 describe("POST /api/availabilities validation", () => {
 	it.each([
+		[
+			"a Meeting Link, which an Availability no longer has (ADR-0009)",
+			{ meetingLink: "https://example.test/meet/availability" },
+		],
 		["an off-grid window start", { windows: [window("18:10", "20:00")] }],
 		["an off-grid window end", { windows: [window("18:00", "20:05")] }],
 		[

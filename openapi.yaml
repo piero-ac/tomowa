@@ -560,8 +560,7 @@ paths:
         - Availabilities
       summary: Get an Availability
       description: >
-        Returns a live Availability. The meeting link is included only for its
-        Owner. Deleted Availabilities return `404`.
+        Returns a live Availability. Deleted Availabilities return `404`.
       operationId: getAvailability
       responses:
         "200":
@@ -598,11 +597,11 @@ paths:
               $ref: "#/components/schemas/UpdateAvailabilityBody"
       responses:
         "200":
-          description: The updated Availability, including its meeting link
+          description: The updated Availability
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/AvailabilityWithMeetingLink"
+                $ref: "#/components/schemas/Availability"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -780,7 +779,8 @@ paths:
         Availability's owner may approve it, and it works on a deleted
         Availability too. Approval atomically creates a booked Session at the
         proposed time, titled "<Target Language> practice" and copying the
-        Availability's languages, meeting link and description; links the
+        Availability's languages and description, with no meeting link yet
+        (the Owner adds one for this Booking, ADR-0009); links the
         proposal to it as the approved request, so the requester is the
         Partner; and declines every other pending proposal across the owner's
         Availabilities that overlaps the new Session. The new Session is
@@ -1159,7 +1159,7 @@ paths:
       summary: List my Availabilities
       description: >
         Returns the authenticated user's Availability if they have one that is
-        not deleted, including its meeting link. An Owner has at most one
+        not deleted. An Owner has at most one
         Availability, so the list holds at most one item.
       operationId: listMyAvailabilities
       parameters:
@@ -2120,21 +2120,6 @@ components:
         updatedAt:
           type: string
           format: date-time
-        meetingLink:
-          type: string
-          format: uri
-          description: Present only for the Owner.
-
-    AvailabilityWithMeetingLink:
-      allOf:
-        - $ref: "#/components/schemas/Availability"
-        - type: object
-          required:
-            - meetingLink
-          properties:
-            meetingLink:
-              type: string
-              format: uri
 
     Openings:
       type: object
@@ -2178,7 +2163,6 @@ components:
       required:
         - targetLanguage
         - helpLanguage
-        - meetingLink
         - description
         - windows
       properties:
@@ -2190,10 +2174,6 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-        meetingLink:
-          type: string
-          format: uri
-          description: Must use HTTP or HTTPS.
         description:
           type: string
           minLength: 1
@@ -2213,7 +2193,6 @@ components:
       examples:
         - targetLanguage: Japanese
           helpLanguage: English
-          meetingLink: https://example.test/meeting/japanese-weekly
           description: Weekly Japanese practice on weekday evenings.
           allowedDurations:
             - 30
@@ -2241,10 +2220,6 @@ components:
           type: string
           minLength: 1
           maxLength: 50
-        meetingLink:
-          type: string
-          format: uri
-          description: Must use HTTP or HTTPS.
         description:
           type: string
           minLength: 1
@@ -2329,7 +2304,7 @@ components:
     AvailabilitySummary:
       type: object
       additionalProperties: false
-      description: What an Availability offers, without its times or Meeting Link.
+      description: What an Availability offers, without its times.
       required:
         - availabilityId
         - targetLanguage
@@ -2387,8 +2362,7 @@ components:
         availabilities:
           type: array
           description: >
-            The Owner's live Availabilities, oldest first, never with a
-            meetingLink.
+            The Owner's live Availabilities, oldest first.
           items:
             $ref: "#/components/schemas/Availability"
 

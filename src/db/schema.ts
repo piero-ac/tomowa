@@ -227,7 +227,6 @@ export const availabilities = pgTable(
 			}),
 		targetLanguage: text("target_language").notNull(),
 		helpLanguage: text("help_language").notNull(),
-		meetingLink: text("meeting_link").notNull(),
 		description: text("description").notNull(),
 		allowedDurations: integer("allowed_durations")
 			.array()

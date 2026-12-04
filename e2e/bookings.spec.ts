@@ -46,7 +46,14 @@ test("each Booking shows who it's with and the right cancel action", async ({
 	await signInAs(page, "owner");
 	await approveTheRequesterProposal(page);
 
-	const hosted = bookingsIn(await openUpcoming(page));
+	const allHosted = bookingsIn(await openUpcoming(page));
+	await expect(allHosted).toHaveCount(3);
+	await expect(
+		allHosted.filter({
+			hasText: "Japanese Reading Practice with Demo Observer",
+		}),
+	).toHaveCount(1);
+	const hosted = allHosted.filter({ hasText: "with Demo Requester" });
 	await expect(hosted).toHaveCount(2);
 	for (const booking of await hosted.all()) {
 		await expect(booking).toContainText("with Demo Requester");

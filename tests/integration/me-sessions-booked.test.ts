@@ -112,7 +112,6 @@ async function bookFromAvailability(startsAt: Date) {
 		.send({
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: "https://example.test/meet/booked-from-availability",
 			description: "Booked sessions test.",
 			allowedDurations: [30],
 			minimumNoticeHours: 0,

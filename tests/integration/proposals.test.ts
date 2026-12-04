@@ -41,7 +41,6 @@ async function createAvailability(
 		.send({
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: "https://example.test/meet/proposals",
 			description: "Proposals test.",
 			allowedDurations: [30, 60],
 			minimumNoticeHours: 0,

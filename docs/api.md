@@ -375,7 +375,7 @@ request summary and private meeting link.
 ### `GET /me/availabilities`
 
 Return the authenticated user's own Availability, if they have one that is not
-deleted, as a list of at most one, including its meeting link. See
+deleted, as a list of at most one. See
 [Availability](#availability).
 
 ### `GET /me/session-requests`
@@ -411,7 +411,10 @@ and Help Language, written in the Owner's Profile time zone. It holds:
 - the session lengths a Requester may propose (some of 30, 45, 60 and 90
   minutes);
 - a minimum notice in hours;
-- a description, and a meeting link that only the Owner sees.
+- a description.
+
+An Availability has no Meeting Link: each Booking made from it gets its own,
+added by the Owner after approval (ADR-0009).
 
 An Owner has at most one Availability (ADR-0008): creating a second one returns
 `409` until they delete the first. An Owner needs a time zone on their Profile
@@ -439,7 +442,8 @@ start and duration and has no Session until it is approved.
   Pending proposals are not Commitments, so they may overlap each other.
 - **Approve:** the Owner approves a pending proposal before its time. This
   creates a booked Session at the proposed time with the Availability's
-  languages, meeting link and description, makes the Requester its Partner,
+  languages and description and no meeting link yet (the Owner adds one with
+  `PATCH /sessions/:sessionId`), makes the Requester its Partner,
   and declines the Owner's other pending proposals that overlap it. The
   Session is unlisted: it never appears in `GET /sessions`.
 - **Decline:** the Owner declines a pending proposal before its time.
@@ -480,7 +484,7 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
   takes the same language filters as `GET /availabilities` and pages by
   Owner.
 - `GET /owners/:ownerId/availabilities`: one Owner's public Profile and their
-  live Availability, in a list of at most one, without its Meeting Link.
+  live Availability, in a list of at most one.
   `404` for an unknown Owner.
 
 ## Error responses

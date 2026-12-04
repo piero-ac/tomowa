@@ -26,14 +26,11 @@ export function toAvailabilityWindowDto(
 	};
 }
 
-export function toAvailabilityDto(
-	source: {
-		availability: SelectAvailability;
-		owner: SelectProfile;
-		windows: SelectAvailabilityWindow[];
-	},
-	includeMeetingLink: boolean,
-): AvailabilityDto {
+export function toAvailabilityDto(source: {
+	availability: SelectAvailability;
+	owner: SelectProfile;
+	windows: SelectAvailabilityWindow[];
+}): AvailabilityDto {
 	const { availability, owner, windows } = source;
 
 	return {
@@ -49,6 +46,5 @@ export function toAvailabilityDto(
 		windows: windows.map(toAvailabilityWindowDto),
 		createdAt: availability.createdAt.toISOString(),
 		updatedAt: availability.updatedAt.toISOString(),
-		...(includeMeetingLink ? { meetingLink: availability.meetingLink } : {}),
 	};
 }

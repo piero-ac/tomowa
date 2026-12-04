@@ -78,4 +78,20 @@ describe("demo login rate limiter", () => {
 			message: "Too many demo login attempts. Please try again later.",
 		});
 	});
+
+	it("uses a configured number of login attempts", async () => {
+		const app = express();
+
+		app.post(
+			"/api/demo/login",
+			createDemoLoginRateLimiter({ limit: 2 }),
+			(req, res) => {
+				res.status(200).json({ status: "ok" });
+			},
+		);
+
+		await request(app).post("/api/demo/login").expect(200);
+		await request(app).post("/api/demo/login").expect(200);
+		await request(app).post("/api/demo/login").expect(429);
+	});
 });

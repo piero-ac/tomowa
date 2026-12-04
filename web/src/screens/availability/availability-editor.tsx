@@ -25,13 +25,7 @@ import {
 	EmptyMedia,
 	EmptyTitle,
 } from "@/components/ui/empty";
-import {
-	Field,
-	FieldDescription,
-	FieldError,
-	FieldLabel,
-} from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Field, FieldError, FieldLabel } from "@/components/ui/field";
 import {
 	NativeSelect,
 	NativeSelectOption,
@@ -80,7 +74,6 @@ interface Draft {
 	helpLanguage: string;
 	allowedDurations: Duration[];
 	minimumNoticeHours: number;
-	meetingLink: string;
 	description: string;
 }
 
@@ -98,7 +91,6 @@ function draftFrom(
 		helpLanguage: availability?.helpLanguage ?? profile.learningLanguage ?? "",
 		allowedDurations: availability?.allowedDurations ?? [30, 60],
 		minimumNoticeHours: availability?.minimumNoticeHours ?? 12,
-		meetingLink: availability?.meetingLink ?? "",
 		description: availability?.description ?? "",
 	};
 }
@@ -190,7 +182,6 @@ export function AvailabilityEditor({
 			helpLanguage: draft.helpLanguage,
 			allowedDurations: draft.allowedDurations.toSorted((a, b) => a - b),
 			minimumNoticeHours: draft.minimumNoticeHours,
-			meetingLink: draft.meetingLink.trim(),
 			description: draft.description,
 			windows: draft.windows
 				.toSorted(
@@ -326,32 +317,6 @@ export function AvailabilityEditor({
 						<FieldError
 							id={fieldId("notice-error")}
 							errors={messages(fieldErrors.minimumNoticeHours)}
-						/>
-					</Field>
-
-					<Field className="gap-2">
-						<FieldLabel htmlFor={fieldId("link")}>Meeting link</FieldLabel>
-						<Input
-							id={fieldId("link")}
-							type="url"
-							className="h-11"
-							placeholder="https://meet.example.com/your-room"
-							value={draft.meetingLink}
-							aria-invalid={!!fieldErrors.meetingLink}
-							aria-describedby={[
-								fieldId("link-hint"),
-								errorId(fieldId("link"), fieldErrors.meetingLink),
-							]
-								.filter(Boolean)
-								.join(" ")}
-							onChange={(e) => change({ meetingLink: e.target.value })}
-						/>
-						<FieldDescription id={fieldId("link-hint")} className="text-xs">
-							Only you and the person you approve can see it.
-						</FieldDescription>
-						<FieldError
-							id={fieldId("link-error")}
-							errors={messages(fieldErrors.meetingLink)}
 						/>
 					</Field>
 

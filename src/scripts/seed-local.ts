@@ -246,7 +246,6 @@ async function seed() {
 		ownerId,
 		targetLanguage: "Japanese",
 		helpLanguage: "English",
-		meetingLink: "https://example.test/meeting/japanese-weekly",
 		description: "Weekly Japanese practice on weekday evenings.",
 		allowedDurations: [30, 60],
 		minimumNoticeHours: 12,

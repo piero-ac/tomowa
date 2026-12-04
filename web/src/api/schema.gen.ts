@@ -237,7 +237,7 @@ export interface paths {
 		};
 		/**
 		 * Get an Availability
-		 * @description Returns a live Availability. The meeting link is included only for its Owner. Deleted Availabilities return `404`.
+		 * @description Returns a live Availability. Deleted Availabilities return `404`.
 		 */
 		get: operations["getAvailability"];
 		put?: never;
@@ -322,7 +322,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Approve a proposal
-		 * @description Approves a pending proposal before its proposed time starts. Only the Availability's owner may approve it, and it works on a deleted Availability too. Approval atomically creates a booked Session at the proposed time, titled "<Target Language> practice" and copying the Availability's languages, meeting link and description; links the proposal to it as the approved request, so the requester is the Partner; and declines every other pending proposal across the owner's Availabilities that overlaps the new Session. The new Session is unlisted: it never appears in GET /api/sessions and cannot be requested directly. Returns 409 if the proposed time has started or overlaps either person's Commitments. If two approvals of overlapping proposals race, exactly one succeeds and the other returns 409.
+		 * @description Approves a pending proposal before its proposed time starts. Only the Availability's owner may approve it, and it works on a deleted Availability too. Approval atomically creates a booked Session at the proposed time, titled "<Target Language> practice" and copying the Availability's languages and description, with no meeting link yet (the Owner adds one for this Booking, ADR-0009); links the proposal to it as the approved request, so the requester is the Partner; and declines every other pending proposal across the owner's Availabilities that overlaps the new Session. The new Session is unlisted: it never appears in GET /api/sessions and cannot be requested directly. Returns 409 if the proposed time has started or overlaps either person's Commitments. If two approvals of overlapping proposals race, exactly one succeeds and the other returns 409.
 		 */
 		post: operations["approveProposal"];
 		delete?: never;
@@ -537,7 +537,7 @@ export interface paths {
 		};
 		/**
 		 * List my Availabilities
-		 * @description Returns the authenticated user's Availability if they have one that is not deleted, including its meeting link. An Owner has at most one Availability, so the list holds at most one item.
+		 * @description Returns the authenticated user's Availability if they have one that is not deleted. An Owner has at most one Availability, so the list holds at most one item.
 		 */
 		get: operations["listMyAvailabilities"];
 		put?: never;
@@ -912,15 +912,6 @@ export interface components {
 			createdAt: string;
 			/** Format: date-time */
 			updatedAt: string;
-			/**
-			 * Format: uri
-			 * @description Present only for the Owner.
-			 */
-			meetingLink?: string;
-		};
-		AvailabilityWithMeetingLink: components["schemas"]["Availability"] & {
-			/** Format: uri */
-			meetingLink: string;
 		};
 		/**
 		 * @example {
@@ -945,7 +936,6 @@ export interface components {
 		 * @example {
 		 *       "targetLanguage": "Japanese",
 		 *       "helpLanguage": "English",
-		 *       "meetingLink": "https://example.test/meeting/japanese-weekly",
 		 *       "description": "Weekly Japanese practice on weekday evenings.",
 		 *       "allowedDurations": [
 		 *         30,
@@ -969,11 +959,6 @@ export interface components {
 		CreateAvailabilityBody: {
 			targetLanguage: string;
 			helpLanguage: string;
-			/**
-			 * Format: uri
-			 * @description Must use HTTP or HTTPS.
-			 */
-			meetingLink: string;
 			description: string;
 			/**
 			 * @default [
@@ -1002,11 +987,6 @@ export interface components {
 		UpdateAvailabilityBody: {
 			targetLanguage?: string;
 			helpLanguage?: string;
-			/**
-			 * Format: uri
-			 * @description Must use HTTP or HTTPS.
-			 */
-			meetingLink?: string;
 			description?: string;
 			allowedDurations?: components["schemas"]["AllowedDurations"];
 			minimumNoticeHours?: components["schemas"]["MinimumNoticeHours"];
@@ -1048,7 +1028,7 @@ export interface components {
 		};
 		OwnerAvailabilities: {
 			owner: components["schemas"]["PublicProfile"];
-			/** @description The Owner's live Availabilities, oldest first, never with a meetingLink. */
+			/** @description The Owner's live Availabilities, oldest first. */
 			availabilities: components["schemas"]["Availability"][];
 		};
 		OwnersPage: {
@@ -1686,13 +1666,13 @@ export interface operations {
 			};
 		};
 		responses: {
-			/** @description The updated Availability, including its meeting link */
+			/** @description The updated Availability */
 			200: {
 				headers: {
 					[name: string]: unknown;
 				};
 				content: {
-					"application/json": components["schemas"]["AvailabilityWithMeetingLink"];
+					"application/json": components["schemas"]["Availability"];
 				};
 			};
 			400: components["responses"]["BadRequest"];

@@ -16,11 +16,7 @@ interface AvailabilityRow {
 	owner: SelectProfile;
 }
 
-async function toPage(
-	rows: AvailabilityRow[],
-	limit: number,
-	viewerId: string,
-) {
+async function toPage(rows: AvailabilityRow[], limit: number) {
 	const windowsById = await availabilityRepository.getWindowsByAvailabilityId(
 		rows.slice(0, limit).map((row) => row.availability.id),
 	);
@@ -29,10 +25,10 @@ async function toPage(
 		rows,
 		limit,
 		(row) =>
-			toAvailabilityDto(
-				{ ...row, windows: windowsById.get(row.availability.id) ?? [] },
-				row.availability.ownerId === viewerId,
-			),
+			toAvailabilityDto({
+				...row,
+				windows: windowsById.get(row.availability.id) ?? [],
+			}),
 		(row) => ({
 			sortValue: row.availability.createdAt,
 			id: row.availability.id,
@@ -45,7 +41,7 @@ export async function browseAvailabilities(
 ) {
 	const rows = await availabilityRepository.browseAvailabilities(input);
 
-	return toPage(rows, input.limit, input.viewerId);
+	return toPage(rows, input.limit);
 }
 
 export async function getOwnedAvailabilities(
@@ -57,14 +53,11 @@ export async function getOwnedAvailabilities(
 		input,
 	);
 
-	return toPage(rows, input.limit, ownerId);
+	return toPage(rows, input.limit);
 }
 
-/** A live Availability; the Meeting Link is shown only to its Owner. */
-export async function getAvailabilityById(
-	availabilityId: string,
-	viewerId: string,
-) {
+/** A live Availability. */
+export async function getAvailabilityById(availabilityId: string) {
 	const row =
 		await availabilityRepository.getLiveAvailabilityWithOwner(availabilityId);
 
@@ -76,10 +69,10 @@ export async function getAvailabilityById(
 		availabilityId,
 	]);
 
-	return toAvailabilityDto(
-		{ ...row, windows: windowsById.get(availabilityId) ?? [] },
-		row.availability.ownerId === viewerId,
-	);
+	return toAvailabilityDto({
+		...row,
+		windows: windowsById.get(availabilityId) ?? [],
+	});
 }
 
 /**
