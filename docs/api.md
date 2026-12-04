@@ -275,6 +275,10 @@ Update a session. Owner only.
   the Partner) cannot overlap (`409`). Back-to-back sessions are fine, and a
   session never conflicts with itself.
 - Cancelled and completed sessions cannot be edited.
+- `meetingLink` can be set, changed or cleared (`null`) only while the session
+  is booked and hasn't started (`409` otherwise).
+- A meeting link is never reused: setting one that any other session has
+  used, even a cancelled or completed one, is a `409` (ADR-0009).
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
 ### `DELETE /sessions/:sessionId`
@@ -530,6 +534,8 @@ A valid request conflicts with current state. Examples include:
   `"You already have an active session during this time."`
 - Editing the start time or duration of a booked session
 - Editing or cancelling a cancelled or completed session
+- Setting a meeting link that another session has used:
+  `"This meeting link was already used for another session."`
 
 Every partial-unique-index or exclusion-constraint violation is returned as
 `409` with a domain message, never as a raw database error.

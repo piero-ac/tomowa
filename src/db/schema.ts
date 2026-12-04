@@ -124,6 +124,10 @@ export const sessions = pgTable(
 		index("sessions_booked_starts_at_id_idx")
 			.on(table.startsAt, table.id)
 			.where(sql`${table.status} = 'booked'`),
+
+		// A Meeting Link is never reused, even after its Session is cancelled
+		// or completed (ADR-0009). Sessions without a link don't conflict.
+		uniqueIndex("sessions_meeting_link_unique_idx").on(table.meetingLink),
 	],
 );
 
