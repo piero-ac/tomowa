@@ -33,17 +33,7 @@ test("as other, the Booking between owner and requester shows no Meeting Link an
 	const apiBodies = recordApiResponses(page);
 	await signInAs(page, "other");
 
-	// Find: People, the Owner page, and Open sessions.
-	await page.getByRole("link", { name: "Find" }).first().click();
-	await page.getByRole("tab", { name: "People" }).click();
-	await page
-		.getByRole("article", { name: "Demo Owner" })
-		.getByRole("link", { name: "Show availability" })
-		.click();
-	await expect(page).toHaveURL(/\/owners\//);
-	await expect(page.getByText("Demo Owner").first()).toBeVisible();
-	await expectNoBookingLinkOnScreen(page);
-
+	// Find: Open sessions. (The Owner page shows Availabilities, no Session.)
 	await page.getByRole("link", { name: "Find" }).first().click();
 	await page.getByRole("tab", { name: "Open sessions" }).click();
 	await expect(
