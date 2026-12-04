@@ -90,7 +90,7 @@ export function myOpenSession(
 		startsAt: "2030-01-13T10:00:00.000Z",
 		durationMinutes: 60,
 		status: "open",
-		meetingLink: "https://meet.example.com/travel",
+		meetingLink: null,
 		requestSummary: {
 			pending: 2,
 			approved: 0,

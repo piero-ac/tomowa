@@ -160,15 +160,11 @@ function UpcomingCard({
 				Open · {pending} {pending === 1 ? "request" : "requests"}
 			</Badge>
 		);
+		// An open Session has no Meeting Link; it gets one once booked (ADR-0009).
 		actions = (
-			<>
-				{item.session.meetingLink && (
-					<MeetingLinkButton href={item.session.meetingLink} />
-				)}
-				<Button variant="outline" onClick={onCancel}>
-					Cancel Session
-				</Button>
-			</>
+			<Button variant="outline" onClick={onCancel}>
+				Cancel Session
+			</Button>
 		);
 	}
 
