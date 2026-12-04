@@ -5,28 +5,42 @@ import { haruto, profileSummary } from "./session-requests";
 
 type BookedSession = ApiSchemas["BookedSession"];
 type OwnedSession = ApiSchemas["OwnedSession"];
-type SessionRequestWithRequester = ApiSchemas["SessionRequestWithRequester"];
-type UserSessionRequest = ApiSchemas["UserSessionRequest"];
+type SessionWithOwner = ApiSchemas["SessionWithOwner"];
+
+/** A Session the owner Persona published. */
+const ownersSession: SessionWithOwner = {
+	sessionId: "20000000-0000-4000-8000-000000000011",
+	ownerId: profiles.owner.userId,
+	owner: profileSummary(profiles.owner),
+	title: "Daily routines",
+	targetLanguage: "日本語",
+	helpLanguage: "Español",
+	startsAt: "2030-01-12T21:30:00.000Z",
+	durationMinutes: 30,
+	status: "booked",
+	imageKey: null,
+	description: "Talk about your day.",
+	createdAt: "2026-01-01T00:00:00.000Z",
+	updatedAt: "2026-01-01T00:00:00.000Z",
+};
 
 /** A Booking on the owner Persona's published Session, with Haruto as Partner. */
 export function hostedBooking(
 	overrides: Partial<BookedSession> = {},
 ): BookedSession {
 	return {
-		sessionId: "20000000-0000-4000-8000-000000000011",
-		ownerId: profiles.owner.userId,
-		owner: profileSummary(profiles.owner),
-		title: "Daily routines",
-		targetLanguage: "日本語",
-		helpLanguage: "Español",
-		startsAt: "2030-01-12T21:30:00.000Z",
-		durationMinutes: 30,
-		status: "booked",
+		...ownersSession,
 		meetingLink: "https://meet.example.com/daily-routines",
-		imageKey: null,
-		description: "Talk about your day.",
-		createdAt: "2026-01-01T00:00:00.000Z",
-		updatedAt: "2026-01-01T00:00:00.000Z",
+		partner: {
+			userId: haruto.userId,
+			displayName: haruto.displayName,
+			username: haruto.username,
+			avatarKey: haruto.avatarKey,
+			nativeLanguage: haruto.nativeLanguage,
+			learningLanguage: haruto.learningLanguage,
+		},
+		approvedRequestId: "31000000-0000-4000-8000-000000000011",
+		fromAvailability: false,
 		...overrides,
 	};
 }
@@ -41,6 +55,8 @@ export function joinedBooking(
 		startsAt: "2030-01-11T14:30:00.000Z",
 		durationMinutes: 45,
 		meetingLink: "https://meet.example.com/ordering-food",
+		partner: profileSummary(profiles.requester),
+		approvedRequestId: "31000000-0000-4000-8000-000000000012",
 		...overrides,
 	});
 }
@@ -55,6 +71,9 @@ export function availabilityBooking(
 		startsAt: "2030-01-10T12:00:00.000Z",
 		durationMinutes: 30,
 		meetingLink: "https://meet.example.com/akari",
+		partner: profileSummary(profiles.requester),
+		approvedRequestId: "31000000-0000-4000-8000-000000000013",
+		fromAvailability: true,
 		description: "",
 		...overrides,
 	});
@@ -65,15 +84,13 @@ export function myOpenSession(
 	overrides: Partial<OwnedSession> = {},
 ): OwnedSession {
 	return {
-		...hostedBooking({
-			sessionId: "20000000-0000-4000-8000-000000000014",
-			title: "Travel stories",
-			startsAt: "2030-01-13T10:00:00.000Z",
-			durationMinutes: 60,
-			status: "open",
-			meetingLink: "https://meet.example.com/travel",
-		}),
-		meetingLink: "https://meet.example.com/travel",
+		...ownersSession,
+		sessionId: "20000000-0000-4000-8000-000000000014",
+		title: "Travel stories",
+		startsAt: "2030-01-13T10:00:00.000Z",
+		durationMinutes: 60,
+		status: "open",
+		meetingLink: null,
 		requestSummary: {
 			pending: 2,
 			approved: 0,
@@ -81,50 +98,6 @@ export function myOpenSession(
 			cancelled: 0,
 			total: 2,
 		},
-		...overrides,
-	};
-}
-
-/** The approved Session Request behind a Booking, as its Owner sees it. */
-export function approvedRequestOn(
-	booking: BookedSession,
-	overrides: Partial<SessionRequestWithRequester> = {},
-): SessionRequestWithRequester {
-	return {
-		requestId: `31${booking.sessionId.slice(2)}`,
-		sessionId: booking.sessionId,
-		availabilityId: null,
-		proposedStartsAt: null,
-		proposedDurationMinutes: null,
-		requesterId: haruto.userId,
-		status: "approved",
-		message: null,
-		createdAt: "2026-01-01T00:00:00.000Z",
-		respondedAt: "2026-01-02T00:00:00.000Z",
-		updatedAt: "2026-01-02T00:00:00.000Z",
-		requester: haruto,
-		...overrides,
-	};
-}
-
-/** The requester Persona's approved Session Request behind a Booking. */
-export function myApprovedRequestFor(
-	booking: BookedSession,
-	overrides: Partial<UserSessionRequest> = {},
-): UserSessionRequest {
-	return {
-		requestId: `32${booking.sessionId.slice(2)}`,
-		sessionId: booking.sessionId,
-		availabilityId: null,
-		proposedStartsAt: null,
-		proposedDurationMinutes: null,
-		requesterId: profiles.requester.userId,
-		status: "approved",
-		message: null,
-		createdAt: "2026-01-01T00:00:00.000Z",
-		respondedAt: "2026-01-02T00:00:00.000Z",
-		updatedAt: "2026-01-02T00:00:00.000Z",
-		session: booking,
 		...overrides,
 	};
 }

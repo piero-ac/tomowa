@@ -29,7 +29,6 @@ beforeAll(async () => {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(14).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/request-lifecycle",
 			description: "Temporary request-lifecycle test.",
 		});
 
@@ -233,6 +232,12 @@ describe("session request lifecycle", () => {
 		expect(bookedUpdateResponse.body).toEqual({
 			message: "A booked session's start time cannot be changed.",
 		});
+
+		await request(app)
+			.patch(`/api/sessions/${sessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({ meetingLink: "https://example.test/request-lifecycle" })
+			.expect(200);
 
 		const approvedViewerResponse = await request(app)
 			.get(`/api/sessions/${sessionId}`)

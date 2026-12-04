@@ -52,7 +52,7 @@ export async function assertNoOverlappingCommitment(
 	}
 }
 
-/** Cancel Request, Cancel Booking, Cancel Session. */
+/** Cancel Request, Cancel Booking, Cancel Session, setting the Meeting Link. */
 export function assertSessionNotStarted(session: SelectSession) {
 	if (hasStarted(session)) {
 		throw new ConflictError(schedulingMessages.sessionStarted);

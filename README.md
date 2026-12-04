@@ -150,7 +150,9 @@ access.
 
 API rate limiting defaults to 300 requests per IP address every 60 seconds.
 Configure the window with `RATE_LIMIT_WINDOW_MS` and the request count with
-`RATE_LIMIT_MAX_REQUESTS`. `TRUST_PROXY_HOPS` defaults to `0` for direct local
+`RATE_LIMIT_MAX_REQUESTS`. Demo logins are also limited to 10 per IP address
+every 15 minutes; `DEMO_LOGIN_RATE_LIMIT_MAX` changes the count (the browser
+suite raises it). `TRUST_PROXY_HOPS` defaults to `0` for direct local
 connections and must match the hosting platform's reverse-proxy path in
 production so the limiter identifies client IP addresses correctly.
 
@@ -234,6 +236,36 @@ npm run lint -w @tomowa/web
 npm run typecheck -w @tomowa/web
 npm run format:check -w @tomowa/web
 ```
+
+### Browser acceptance tests
+
+The Playwright suite in `e2e/` signs in to the web app as a demo Persona and
+drives it against the real API and local Postgres. It is how the Demo Baseline
+is checked from end to end.
+
+It needs the same setup as running the apps locally: the Supabase CLI and
+Docker, the local `.env` with the demo Persona passwords, migrations applied,
+and the demo Auth users created (`npm run db:seed` once). Install the browser
+once with `npx playwright install chromium`, then run:
+
+```bash
+npm run test:e2e
+```
+
+The command starts local Supabase if it isn't running, starts the API on
+`:3001` (with the web app's origin allowed by CORS) and the web app on `:5173`,
+and resets the Demo Baseline before the run. Outside CI it reuses an API or web
+app already running on those ports, so make sure they are this checkout's.
+The API it starts raises `DEMO_LOGIN_RATE_LIMIT_MAX` because every test signs
+in; an API you started by hand keeps the default of 10 demo logins per 15
+minutes, so the suite can hit `429 Too Many Requests` partway through. Stop
+your own servers first, run with `CI=1 npm run test:e2e` so Playwright starts
+fresh ones, or start your API with `DEMO_LOGIN_RATE_LIMIT_MAX=1000`.
+`npm run test:e2e:ui` opens Playwright's UI mode.
+
+Tests share one database. A spec file whose tests change data resets the demo
+before each test with `test.beforeEach(resetDemo)` from `e2e/support/demo.ts`,
+which also has the `signInAs(page, persona)` helper.
 
 ## Database migrations
 

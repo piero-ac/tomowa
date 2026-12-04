@@ -12,6 +12,7 @@ const uniqueIndexMessages: Record<string, string> = {
 	session_requests_one_approved_idx: schedulingMessages.sessionAlreadyApproved,
 	session_requests_one_active_per_user_idx:
 		schedulingMessages.activeRequestExists,
+	sessions_meeting_link_unique_idx: schedulingMessages.meetingLinkUsed,
 };
 
 const exclusionConstraintMessages: Record<string, string> = {

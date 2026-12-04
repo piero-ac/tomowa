@@ -97,3 +97,17 @@ describe("CORS environment configuration", () => {
 		).toEqual(["https://tomowa.example"]);
 	});
 });
+
+describe("demo login rate limit configuration", () => {
+	it("allows ten demo logins per window unless configured", () => {
+		expect(envSchema.parse(requiredEnvironment).DEMO_LOGIN_RATE_LIMIT_MAX).toBe(
+			10,
+		);
+		expect(
+			envSchema.parse({
+				...requiredEnvironment,
+				DEMO_LOGIN_RATE_LIMIT_MAX: "100",
+			}).DEMO_LOGIN_RATE_LIMIT_MAX,
+		).toBe(100);
+	});
+});

@@ -105,14 +105,17 @@ interface Session {
 	status: SessionStatus;
 	imageKey: string | null;
 	description: string;
-	meetingLink?: string;
+	meetingLink?: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
 ```
 
-`meetingLink` is omitted unless the viewer is the owner or the approved
-requester.
+One rule decides who sees `meetingLink`, on every endpoint that returns a
+session, including sessions nested in session requests: the session's owner and
+its current Partner (ADR-0009). For them it is the link, or `null` until the
+owner adds one. For anyone else, including a former Partner and a requester
+whose request is pending, the field is left out entirely.
 
 ### Session request
 
@@ -152,7 +155,8 @@ completed (reserved; no automatic transition yet)
 - An owner may Cancel Session before it starts.
 - If the Partner cancels the Booking (Cancel Booking) before the session
   starts, the approved request becomes `cancelled`. A published session is
-  Reopened (returns to `open`); a session that came from an Availability is
+  Reopened (returns to `open`) without its meeting link; a session that came
+  from an Availability is
   cancelled and its time is free again.
 - The `completed` status is reserved in the schema, but the API does not
   currently transition sessions to it automatically.
@@ -215,7 +219,9 @@ See the [hosted demo guide](demo-guide.md) for what each Persona starts with.
 ### `POST /sessions`
 
 Create an open session. `ownerId` comes from `req.user.id` and must never be
-accepted from the client as trusted input.
+accepted from the client as trusted input. A new session has no meeting link;
+supplying one is a `400`. The owner adds it with `PATCH /sessions/:sessionId`
+once the session is booked (ADR-0009).
 
 Request:
 
@@ -226,7 +232,6 @@ Request:
 	"helpLanguage": "English",
 	"startsAt": "2030-08-15T18:00:00Z",
 	"durationMinutes": 30,
-	"meetingLink": "https://meet.google.com/example",
 	"description": "Practice speaking Japanese."
 }
 ```
@@ -241,7 +246,8 @@ Response: `201 Created`
 
 ### `GET /sessions`
 
-List upcoming sessions. Meeting links are never included.
+List upcoming sessions. Open sessions have no meeting link, so the owner sees
+`meetingLink: null` on their own and everyone else gets no field.
 
 Query parameters:
 
@@ -257,8 +263,7 @@ requested.
 
 ### `GET /sessions/:sessionId`
 
-View one session. Include `meetingLink` only when the authenticated viewer is
-the owner or the Partner.
+View one session. `meetingLink` follows the [session](#session) rule.
 
 ### `PATCH /sessions/:sessionId`
 
@@ -273,6 +278,10 @@ Update a session. Owner only.
   the Partner) cannot overlap (`409`). Back-to-back sessions are fine, and a
   session never conflicts with itself.
 - Cancelled and completed sessions cannot be edited.
+- `meetingLink` can be set, changed or cleared (`null`) only while the session
+  is booked and hasn't started (`409` otherwise).
+- A meeting link is never reused: setting one that any other session has
+  used, even a cancelled or completed one, is a `409` (ADR-0009).
 - Status changes use their dedicated workflows rather than arbitrary patches.
 
 ### `DELETE /sessions/:sessionId`
@@ -347,7 +356,8 @@ the request's current status, so clients don't need to check it first:
 - A pending request runs Cancel Request: only that request is cancelled and
   the session is unaffected.
 - An approved request runs Cancel Booking: the request is cancelled. A
-  published session is Reopened; a session that came from an Availability is
+  published session is Reopened without its meeting link; a session that came
+  from an Availability is
   cancelled and its time is free again. Requests declined when the Booking
   was made stay declined.
 - Either action is refused once the session has started (`409`).
@@ -367,12 +377,12 @@ ownership fields cannot be changed.
 ### `GET /me/sessions-created`
 
 List sessions owned by the authenticated user, soonest start first, including their
-request summary and private meeting link.
+request summary and private meeting link (`null` until added).
 
 ### `GET /me/availabilities`
 
 Return the authenticated user's own Availability, if they have one that is not
-deleted, as a list of at most one, including its meeting link. See
+deleted, as a list of at most one. See
 [Availability](#availability).
 
 ### `GET /me/session-requests`
@@ -394,7 +404,9 @@ paginated.
 
 List upcoming booked sessions in start-time order where the authenticated user
 is either the owner or the Partner. These results include the
-meeting link.
+meeting link (`null` until added). Each Booking also carries `partner` (the holder of its approved
+Session Request, same shape as `owner`), `approvedRequestId` and
+`fromAvailability`.
 
 ## Availability
 
@@ -406,7 +418,10 @@ and Help Language, written in the Owner's Profile time zone. It holds:
 - the session lengths a Requester may propose (some of 30, 45, 60 and 90
   minutes);
 - a minimum notice in hours;
-- a description, and a meeting link that only the Owner sees.
+- a description.
+
+An Availability has no Meeting Link: each Booking made from it gets its own,
+added by the Owner after approval (ADR-0009).
 
 An Owner has at most one Availability (ADR-0008): creating a second one returns
 `409` until they delete the first. An Owner needs a time zone on their Profile
@@ -434,7 +449,8 @@ start and duration and has no Session until it is approved.
   Pending proposals are not Commitments, so they may overlap each other.
 - **Approve:** the Owner approves a pending proposal before its time. This
   creates a booked Session at the proposed time with the Availability's
-  languages, meeting link and description, makes the Requester its Partner,
+  languages and description and no meeting link yet (the Owner adds one with
+  `PATCH /sessions/:sessionId`), makes the Requester its Partner,
   and declines the Owner's other pending proposals that overlap it. The
   Session is unlisted: it never appears in `GET /sessions`.
 - **Decline:** the Owner declines a pending proposal before its time.
@@ -475,7 +491,7 @@ Request and response fields are in Swagger UI (`/docs/`) and `openapi.yaml`.
   takes the same language filters as `GET /availabilities` and pages by
   Owner.
 - `GET /owners/:ownerId/availabilities`: one Owner's public Profile and their
-  live Availability, in a list of at most one, without its Meeting Link.
+  live Availability, in a list of at most one.
   `404` for an unknown Owner.
 
 ## Error responses
@@ -521,6 +537,8 @@ A valid request conflicts with current state. Examples include:
   `"You already have an active session during this time."`
 - Editing the start time or duration of a booked session
 - Editing or cancelling a cancelled or completed session
+- Setting a meeting link that another session has used:
+  `"This meeting link was already used for another session."`
 
 Every partial-unique-index or exclusion-constraint violation is returned as
 `409` with a domain message, never as a raw database error.

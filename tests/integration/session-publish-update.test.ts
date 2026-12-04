@@ -22,7 +22,6 @@ async function publishSession(startsAt: string) {
 			helpLanguage: "English",
 			startsAt,
 			durationMinutes: 30,
-			meetingLink: "https://example.test/publish-update",
 			description: "Temporary publish and update test.",
 		});
 
@@ -59,7 +58,6 @@ describe("publish", () => {
 				helpLanguage: "English",
 				startsAt: pastQuarterHour().toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/past",
 				description: "This start time has passed.",
 			});
 
@@ -67,6 +65,35 @@ describe("publish", () => {
 		expect(response.body).toEqual({
 			message: "Session must start in the future.",
 		});
+	});
+
+	it("rejects a Meeting Link, which the Owner adds once the Session is booked", async () => {
+		const response = await request(app)
+			.post("/api/sessions")
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({
+				title: "Publish With Link",
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				startsAt: futureQuarterHour(49).toISOString(),
+				durationMinutes: 30,
+				meetingLink: "https://example.test/publish-with-link",
+				description: "Publishing no longer takes a Meeting Link.",
+			});
+
+		expect(response.status).toBe(400);
+		expect(response.body.message).toBe("Validation failed.");
+	});
+
+	it("publishes a Session with no Meeting Link", async () => {
+		const sessionId = await publishSession(futureQuarterHour(48).toISOString());
+
+		const ownerView = await request(app)
+			.get(`/api/sessions/${sessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+
+		expect(ownerView.status).toBe(200);
+		expect(ownerView.body.meetingLink).toBeNull();
 	});
 
 	it("returns the new Session's id and stores it as open", async () => {
@@ -151,7 +178,7 @@ describe("update", () => {
 	});
 });
 
-describe("meeting link validation", () => {
+describe("meeting link validation on update", () => {
 	const invalidMeetingLinks = [
 		["nope", "Meeting link must be a valid URL"],
 		["http://", "Meeting link must be a valid URL"],
@@ -159,48 +186,6 @@ describe("meeting link validation", () => {
 	] as const;
 	// Each update case keeps its Session, so give each its own hour.
 	let updateCaseHour = 9;
-
-	it.each(invalidMeetingLinks)(
-		"rejects %j when publishing a Session",
-		async (meetingLink, expectedError) => {
-			const response = await request(app)
-				.post("/api/sessions")
-				.set("Authorization", `Bearer ${ownerToken}`)
-				.send({
-					title: "Meeting Link Test",
-					targetLanguage: "Japanese",
-					helpLanguage: "English",
-					startsAt: futureQuarterHour(60).toISOString(),
-					durationMinutes: 30,
-					meetingLink,
-					description: "Invalid meeting link test.",
-				});
-
-			expect(response.status).toBe(400);
-			expect(response.body.message).toBe("Validation failed.");
-			expect(response.body.errors.fieldErrors.meetingLink).toEqual([
-				expectedError,
-			]);
-		},
-	);
-
-	it("accepts an HTTPS meeting link when publishing a Session", async () => {
-		const response = await request(app)
-			.post("/api/sessions")
-			.set("Authorization", `Bearer ${ownerToken}`)
-			.send({
-				title: "Meeting Link Test",
-				targetLanguage: "Japanese",
-				helpLanguage: "English",
-				startsAt: futureQuarterHour(61).toISOString(),
-				durationMinutes: 30,
-				meetingLink: "https://meet.example.test/valid",
-				description: "Valid meeting link test.",
-			});
-
-		expect(response.status).toBe(201);
-		createdSessionIds.push(response.body.sessionId);
-	});
 
 	it.each(invalidMeetingLinks)(
 		"rejects %j when updating a Session",
@@ -221,16 +206,4 @@ describe("meeting link validation", () => {
 			]);
 		},
 	);
-
-	it("accepts an HTTPS meeting link when updating a Session", async () => {
-		const sessionId = await publishSession(futureQuarterHour(63).toISOString());
-
-		const response = await request(app)
-			.patch(`/api/sessions/${sessionId}`)
-			.set("Authorization", `Bearer ${ownerToken}`)
-			.send({ meetingLink: "https://meet.example.test/updated" });
-
-		expect(response.status).toBe(200);
-		expect(response.body.meetingLink).toBe("https://meet.example.test/updated");
-	});
 });

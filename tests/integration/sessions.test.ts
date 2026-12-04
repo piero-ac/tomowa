@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 describe("GET /api/sessions", () => {
-	it("returns open sessions without exposing meeting links", async () => {
+	it("leaves the meeting link field out of other owners' open sessions", async () => {
 		const response = await request(app)
 			.get("/api/sessions")
 			.set("Authorization", `Bearer ${requesterToken}`);
@@ -75,15 +75,13 @@ describe("GET /api/sessions", () => {
 });
 
 describe("GET /api/sessions/:sessionId", () => {
-	it("shows the meeting link to the session owner", async () => {
+	it("shows the session owner that the open session has no meeting link", async () => {
 		const response = await request(app)
 			.get(`/api/sessions/${sessionId}`)
 			.set("Authorization", `Bearer ${ownerToken}`);
 
 		expect(response.status).toBe(200);
-		expect(response.body.meetingLink).toBe(
-			"https://example.test/meeting/japanese",
-		);
+		expect(response.body.meetingLink).toBeNull();
 
 		expect(response.body.owner).toEqual({
 			userId: response.body.ownerId,
@@ -128,7 +126,6 @@ describe("POST /api/sessions", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(7).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/private",
 				description: "The API must derive ownership from the JWT.",
 			});
 

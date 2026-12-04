@@ -65,7 +65,6 @@ describe("browsing and proposing agree on Openings", () => {
 			.send({
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/browse-and-propose",
 				description: "Browse and propose test.",
 				allowedDurations: [30, 60],
 				minimumNoticeHours: 0,
@@ -90,7 +89,6 @@ describe("browsing and proposing agree on Openings", () => {
 					firstDay.add({ minutes: 30 }).epochMilliseconds,
 				).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/browse-and-propose",
 				description: "Temporary browse and propose test.",
 			});
 		expect(published.status).toBe(201);

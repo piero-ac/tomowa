@@ -1,14 +1,20 @@
 import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
+import { alias } from "drizzle-orm/pg-core";
 import { db } from "../db/index.js";
 import {
 	profiles,
 	sessionRequests,
 	sessions,
-	type SelectProfile,
 	type SelectSession,
 } from "../db/schema.js";
 import { nextPage, type PageOrder } from "../lib/pagination.js";
+import {
+	approvedRequestOfSession,
+	partnerIdOfSession,
+} from "../lib/partner-relation.js";
 import type { PaginationInput } from "../types/pagination.js";
+
+const partnerProfiles = alias(profiles, "partner");
 
 const soonestFirst: PageOrder = {
 	sortColumn: sessions.startsAt,
@@ -21,21 +27,9 @@ export async function getSessions(input: PaginationInput) {
 
 	return db
 		.select({
-			session: {
-				id: sessions.id,
-				ownerId: sessions.ownerId,
-				title: sessions.title,
-				targetLanguage: sessions.targetLanguage,
-				helpLanguage: sessions.helpLanguage,
-				startsAt: sessions.startsAt,
-				durationMinutes: sessions.durationMinutes,
-				status: sessions.status,
-				imageKey: sessions.imageKey,
-				description: sessions.description,
-				createdAt: sessions.createdAt,
-				updatedAt: sessions.updatedAt,
-			},
+			session: sessions,
 			owner: profiles,
+			partnerId: partnerIdOfSession(),
 		})
 		.from(sessions)
 		.innerJoin(profiles, eq(profiles.id, sessions.ownerId))
@@ -62,6 +56,7 @@ export async function getOwnedSessions(
 		.select({
 			session: sessions,
 			owner: profiles,
+			partnerId: partnerIdOfSession(),
 			pendingRequestCount:
 				sql<number>`count(${sessionRequests.id}) filter (where ${sessionRequests.status} = 'pending')`.mapWith(
 					Number,
@@ -97,19 +92,21 @@ export async function getBookedSessionsForUser(
 ) {
 	const page = nextPage(soonestFirst, input);
 
+	// A booked Session always has its approved request, so the joins are inner.
 	return db
 		.select({
 			session: sessions,
 			owner: profiles,
+			partnerId: sessionRequests.requesterId,
+			partner: partnerProfiles,
+			approvedRequestId: sessionRequests.id,
 		})
 		.from(sessions)
 		.innerJoin(profiles, eq(profiles.id, sessions.ownerId))
-		.leftJoin(
-			sessionRequests,
-			and(
-				eq(sessionRequests.sessionId, sessions.id),
-				eq(sessionRequests.status, "approved"),
-			),
+		.innerJoin(sessionRequests, approvedRequestOfSession())
+		.innerJoin(
+			partnerProfiles,
+			eq(partnerProfiles.id, sessionRequests.requesterId),
 		)
 		.where(
 			and(
@@ -138,13 +135,12 @@ export async function getSessionById(
 	return session ?? null;
 }
 
-export async function getSessionWithOwnerById(
-	sessionId: string,
-): Promise<{ session: SelectSession; owner: SelectProfile } | null> {
+export async function getSessionWithOwnerById(sessionId: string) {
 	const [result] = await db
 		.select({
 			session: sessions,
 			owner: profiles,
+			partnerId: partnerIdOfSession(),
 		})
 		.from(sessions)
 		.innerJoin(profiles, eq(profiles.id, sessions.ownerId))
@@ -154,23 +150,15 @@ export async function getSessionWithOwnerById(
 	return result ?? null;
 }
 
-export async function isApprovedRequester(
+/** The Partner of a Session, or null when nobody holds an approved request. */
+export async function getPartnerIdOfSession(
 	sessionId: string,
-	requesterId: string,
-) {
-	const [request] = await db
-		.select({
-			id: sessionRequests.id,
-		})
-		.from(sessionRequests)
-		.where(
-			and(
-				eq(sessionRequests.sessionId, sessionId),
-				eq(sessionRequests.requesterId, requesterId),
-				eq(sessionRequests.status, "approved"),
-			),
-		)
+): Promise<string | null> {
+	const [result] = await db
+		.select({ partnerId: partnerIdOfSession() })
+		.from(sessions)
+		.where(eq(sessions.id, sessionId))
 		.limit(1);
 
-	return request !== undefined;
+	return result?.partnerId ?? null;
 }

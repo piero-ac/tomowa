@@ -74,10 +74,7 @@ export async function getAvailabilityById(req: Request, res: Response) {
 	}
 
 	const availabilityId = parseAvailabilityId(req);
-	const dto = await availabilityService.getAvailabilityById(
-		availabilityId,
-		req.user.id,
-	);
+	const dto = await availabilityService.getAvailabilityById(availabilityId);
 
 	res.status(200).json(dto);
 }
@@ -100,10 +97,7 @@ export async function updateAvailability(req: Request, res: Response) {
 		changes,
 	});
 
-	const dto = await availabilityService.getAvailabilityById(
-		availabilityId,
-		req.user.id,
-	);
+	const dto = await availabilityService.getAvailabilityById(availabilityId);
 
 	res.status(200).json(dto);
 }

@@ -49,10 +49,7 @@ export async function listOwners(input: ownerRepository.ListOwnersInput) {
 	);
 }
 
-/**
- * One Owner's public Profile and every live Availability, oldest first.
- * Meeting Links are left out for everyone, the Owner included.
- */
+/** One Owner's public Profile and every live Availability, oldest first. */
 export async function getOwnerAvailabilities(
 	ownerId: string,
 ): Promise<OwnerAvailabilitiesDto> {
@@ -70,10 +67,10 @@ export async function getOwnerAvailabilities(
 	return {
 		owner: toPublicProfileDto(owner),
 		availabilities: rows.map((row) =>
-			toAvailabilityDto(
-				{ ...row, windows: windowsById.get(row.availability.id) ?? [] },
-				false,
-			),
+			toAvailabilityDto({
+				...row,
+				windows: windowsById.get(row.availability.id) ?? [],
+			}),
 		),
 	};
 }

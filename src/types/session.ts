@@ -20,7 +20,11 @@ export interface SessionDto {
 	description: string;
 	createdAt: string;
 	updatedAt: string;
-	meetingLink?: string;
+	/**
+	 * Only for the Session's Owner and current Partner (ADR-0009): the URL, or
+	 * `null` before the Owner adds one. Anyone else gets no field at all.
+	 */
+	meetingLink?: string | null;
 }
 
 export interface SessionWithOwnerDto extends SessionDto {
@@ -35,7 +39,6 @@ export type CreateSessionInput = Pick<
 	| "helpLanguage"
 	| "startsAt"
 	| "durationMinutes"
-	| "meetingLink"
 	| "imageKey"
 	| "description"
 >;
@@ -63,10 +66,15 @@ export interface SessionRequestSummaryDto {
 }
 
 export interface OwnedSessionDto extends SessionWithOwnerDto {
-	meetingLink: string;
 	requestSummary: SessionRequestSummaryDto;
 }
 
+/**
+ * A Booking as the Owner or the Partner sees it. `fromAvailability` is the
+ * only origin exposed; the Session's `availabilityId` stays hidden.
+ */
 export interface BookedSessionDto extends SessionWithOwnerDto {
-	meetingLink: string;
+	partner: PublicProfileSummaryDto;
+	approvedRequestId: string;
+	fromAvailability: boolean;
 }

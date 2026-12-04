@@ -6,7 +6,6 @@ import {
 } from "../validation/session.schema.js";
 import * as sessionService from "../services/sessions.service.js";
 import * as scheduling from "../scheduling/index.js";
-import { toSessionDto } from "../mappers/session.mapper.js";
 import { UnauthorizedError } from "../errors/index.js";
 import { parseInput } from "../validation/parse-input.js";
 import { parsePaginationQuery } from "./pagination-query.js";
@@ -19,7 +18,7 @@ export async function getSessions(req: Request, res: Response) {
 
 	const pagination = parsePaginationQuery(req);
 
-	const page = await sessionService.getSessions(pagination);
+	const page = await sessionService.getSessions(req.user.id, pagination);
 
 	res.status(200).json(page);
 }
@@ -80,7 +79,7 @@ export async function updateSession(req: Request, res: Response) {
 
 	res
 		.status(200)
-		.json(toSessionDto(updatedSession, { includeMeetingLink: true }));
+		.json(await sessionService.getWrittenSession(updatedSession, req.user.id));
 }
 
 export async function deleteSession(req: Request, res: Response) {

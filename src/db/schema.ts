@@ -70,7 +70,8 @@ export const sessions = pgTable(
 			withTimezone: true,
 		}).notNull(),
 		status: sessionStatusEnum("status").default("open").notNull(),
-		meetingLink: text("meeting_link").notNull(),
+		// Added by the Owner once the Session is booked (ADR-0009).
+		meetingLink: text("meeting_link"),
 		imageKey: text("image_key"),
 		description: text("description").notNull(),
 		// Set when the Session was created by approving a proposal (ADR-0006).
@@ -123,6 +124,10 @@ export const sessions = pgTable(
 		index("sessions_booked_starts_at_id_idx")
 			.on(table.startsAt, table.id)
 			.where(sql`${table.status} = 'booked'`),
+
+		// A Meeting Link is never reused, even after its Session is cancelled
+		// or completed (ADR-0009). Sessions without a link don't conflict.
+		uniqueIndex("sessions_meeting_link_unique_idx").on(table.meetingLink),
 	],
 );
 
@@ -226,7 +231,6 @@ export const availabilities = pgTable(
 			}),
 		targetLanguage: text("target_language").notNull(),
 		helpLanguage: text("help_language").notNull(),
-		meetingLink: text("meeting_link").notNull(),
 		description: text("description").notNull(),
 		allowedDurations: integer("allowed_durations")
 			.array()

@@ -21,6 +21,8 @@ interface UserSessionRequestDtoSource {
 	/** Null on a proposal that has not been approved. */
 	session: SelectSession | null;
 	owner: SelectProfile | null;
+	/** The Partner of `session` (the shared Partner relation). */
+	partnerId: string | null;
 }
 
 interface SessionRequestWithRequesterDtoSource {
@@ -48,6 +50,7 @@ export function toSessionRequestDto(
 
 export function toUserSessionRequestDto(
 	source: UserSessionRequestDtoSource,
+	viewerId: string,
 ): UserSessionRequestDto {
 	return {
 		...toSessionRequestDto(source.request),
@@ -57,8 +60,9 @@ export function toUserSessionRequestDto(
 						{
 							session: source.session,
 							owner: source.owner,
+							partnerId: source.partnerId,
 						},
-						{ includeMeetingLink: source.request.status === "approved" },
+						viewerId,
 					)
 				: null,
 	};

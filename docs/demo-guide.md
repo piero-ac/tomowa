@@ -28,11 +28,11 @@ short-lived access token.
 
 ## Personas
 
-| Role        | Starting point                                                                                                                   |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`     | Owns open and booked sessions, including one with pending requests.                                                              |
-| `requester` | Has pending and approved requests, owns one open session, and offers one Japanese Availability that matches `owner`'s languages. |
-| `other`     | Has pending and declined requests for privacy and conflict scenarios.                                                            |
+| Role        | Starting point                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`     | Owns open and booked sessions, including one with pending requests.                                                                    |
+| `requester` | Has pending and approved requests, owns one open session, and offers one Japanese Availability that matches `owner`'s languages.       |
+| `other`     | Has pending and declined requests for privacy and conflict scenarios, and is the Partner of a booked session with no meeting link yet. |
 
 These labels select demo accounts; they are not application roles. Every
 persona can create sessions, request another user's session, and manage the
@@ -72,7 +72,8 @@ Sign in as the persona whose request was approved. Use
 `POST /api/sessions/{sessionId}/requests/{requestId}/cancel`.
 
 The approved request is cancelled and the booked session reopens in the same
-transaction. The private meeting link is no longer exposed to that requester.
+transaction. Reopening removes the meeting link, so whoever is booked next
+waits for the owner to add a new one.
 
 ### 4. Create a new workflow
 
@@ -85,7 +86,8 @@ transaction. The private meeting link is no longer exposed to that requester.
 
 As `other`, try to update a session owned by `owner`. The API should return
 `403 Forbidden`. Try reading a booked session as an unrelated user and confirm
-that its `meetingLink` is `null`.
+that the response has no `meetingLink` field at all. Its owner and Partner see
+the link, or `null` until the owner adds one.
 
 ## Shared-demo notes
 

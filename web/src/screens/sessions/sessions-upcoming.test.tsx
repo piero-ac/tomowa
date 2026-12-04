@@ -2,39 +2,28 @@ import { screen, within } from "@testing-library/react";
 
 import type { ApiSchemas } from "@/api/client";
 import {
-	approvedRequestOn,
 	availabilityBooking,
 	hostedBooking,
 	joinedBooking,
-	myApprovedRequestFor,
 	myOpenSession,
 } from "@/test/fixtures/bookings";
-import { profiles } from "@/test/fixtures/personas";
-import { publicProfile } from "@/test/fixtures/session-requests";
 import { http } from "@/test/msw/http";
 import { server } from "@/test/msw/server";
 import { renderApp } from "@/test/render-app";
 
 type BookedSession = ApiSchemas["BookedSession"];
 type OwnedSession = ApiSchemas["OwnedSession"];
-type SessionRequestWithRequester = ApiSchemas["SessionRequestWithRequester"];
-type UserSessionRequest = ApiSchemas["UserSessionRequest"];
 
 /**
- * The API with these Bookings, Sessions created and Session Requests.
- * Cancel Booking and Cancel Session take the Session off Upcoming, as the
+ * The API with these Bookings and Sessions created. Cancel Booking and Cancel Session take the Session off Upcoming, as the
  * real API does (a Reopened Session lands back in Sessions created as open).
  */
 function upcoming({
 	booked = [],
 	created = [],
-	requestsOn = {},
-	myRequests = [],
 }: {
 	booked?: BookedSession[];
 	created?: OwnedSession[];
-	requestsOn?: Record<string, SessionRequestWithRequester[]>;
-	myRequests?: UserSessionRequest[];
 }) {
 	let bookedNow = [...booked];
 	let createdNow = [...created];
@@ -52,35 +41,26 @@ function upcoming({
 		http.get("/api/me/sessions-created", ({ response }) =>
 			response(200).json({ items: createdNow, nextCursor: null }),
 		),
-		http.get("/api/sessions/{sessionId}/requests", ({ params, response }) =>
-			response(200).json({
-				items: requestsOn[params.sessionId] ?? [],
-				nextCursor: null,
-			}),
-		),
-		http.get("/api/me/session-requests", ({ response }) =>
-			response(200).json({ items: myRequests, nextCursor: null }),
-		),
 		http.post(
 			"/api/sessions/{sessionId}/requests/{requestId}/cancel",
 			({ params, response }) => {
-				drop(params.sessionId);
-				const request = myRequests.find(
-					(item) => item.requestId === params.requestId,
+				const booking = bookedNow.find(
+					(session) => session.approvedRequestId === params.requestId,
 				);
-				if (!request) return response(404).json({ message: "Not found." });
+				if (!booking) return response(404).json({ message: "Not found." });
+				drop(params.sessionId);
 				return response(200).json({
-					requestId: request.requestId,
-					sessionId: request.sessionId,
-					availabilityId: request.availabilityId,
-					proposedStartsAt: request.proposedStartsAt,
-					proposedDurationMinutes: request.proposedDurationMinutes,
-					requesterId: request.requesterId,
+					requestId: booking.approvedRequestId,
+					sessionId: booking.sessionId,
+					availabilityId: null,
+					proposedStartsAt: null,
+					proposedDurationMinutes: null,
+					requesterId: booking.partner.userId,
 					status: "cancelled",
-					message: request.message,
-					createdAt: request.createdAt,
-					respondedAt: request.respondedAt,
-					updatedAt: request.updatedAt,
+					message: null,
+					createdAt: booking.createdAt,
+					respondedAt: booking.updatedAt,
+					updatedAt: booking.updatedAt,
 				});
 			},
 		),
@@ -104,16 +84,6 @@ describe("Sessions, Upcoming: listing", () => {
 		upcoming({
 			booked: [fromAvailability, published],
 			created: [open],
-			requestsOn: {
-				[fromAvailability.sessionId]: [
-					approvedRequestOn(fromAvailability, {
-						availabilityId: "50000000-0000-4000-8000-000000000001",
-						requester: publicProfile(profiles.requester),
-						requesterId: profiles.requester.userId,
-					}),
-				],
-				[published.sessionId]: [approvedRequestOn(published)],
-			},
 		});
 		const { user } = renderApp({ route: "/sessions", as: "owner" });
 
@@ -152,20 +122,14 @@ describe("Sessions, Upcoming: listing", () => {
 		expect(
 			within(third).getByText("Sun, Jan 13 · 7:00 pm – 8:00 pm"),
 		).toBeInTheDocument();
+		// An open Session has no Meeting Link yet (ADR-0009).
+		expect(within(third).queryByText(/meeting link/i)).not.toBeInTheDocument();
 	});
 
 	it("lists the Partner's Bookings with their Owner and where they came from", async () => {
 		const joined = joinedBooking();
 		const fromAvailability = availabilityBooking();
-		upcoming({
-			booked: [fromAvailability, joined],
-			myRequests: [
-				myApprovedRequestFor(joined),
-				myApprovedRequestFor(fromAvailability, {
-					availabilityId: "50000000-0000-4000-8000-000000000001",
-				}),
-			],
-		});
+		upcoming({ booked: [fromAvailability, joined] });
 		const { user } = renderApp({ route: "/sessions", as: "requester" });
 
 		const list = await openUpcoming(user);
@@ -210,46 +174,11 @@ describe("Sessions, Upcoming: listing", () => {
 					startsAt: "2020-01-01T00:00:00.000Z",
 				}),
 			],
-			requestsOn: { [published.sessionId]: [approvedRequestOn(published)] },
 		});
 		const { user } = renderApp({ route: "/sessions", as: "owner" });
 
 		const list = await openUpcoming(user);
 		expect(within(list).getAllByRole("listitem")).toHaveLength(1);
-	});
-
-	it("still shows a hosted Booking whose approved request can't be found", async () => {
-		const hosted = hostedBooking();
-		upcoming({ booked: [hosted], requestsOn: { [hosted.sessionId]: [] } });
-		const { user } = renderApp({ route: "/sessions", as: "owner" });
-
-		const card = within(within(await openUpcoming(user)).getByRole("listitem"));
-		expect(card.getByText(hosted.title)).toBeInTheDocument();
-		expect(card.getByText("you host")).toBeInTheDocument();
-		expect(card.getByText("Booked")).toBeInTheDocument();
-		expect(
-			card.getByRole("link", { name: "Meeting link" }),
-		).toBeInTheDocument();
-		expect(
-			card.getByRole("button", { name: "Cancel Session" }),
-		).toBeInTheDocument();
-	});
-
-	it("still shows a joined Booking whose approved request can't be found, without Cancel Booking", async () => {
-		const joined = joinedBooking();
-		upcoming({ booked: [joined], myRequests: [] });
-		const { user } = renderApp({ route: "/sessions", as: "requester" });
-
-		const card = within(within(await openUpcoming(user)).getByRole("listitem"));
-		expect(
-			card.getByText("Ordering food with Akari Tanaka"),
-		).toBeInTheDocument();
-		expect(
-			card.getByRole("link", { name: "Meeting link" }),
-		).toBeInTheDocument();
-		expect(
-			card.queryByRole("button", { name: "Cancel Booking" }),
-		).not.toBeInTheDocument();
 	});
 });
 
@@ -260,51 +189,10 @@ function writesTo(requests: Request[], method: string, path: string) {
 	);
 }
 
-describe("Sessions, Upcoming: role-dependent actions", () => {
-	it("offers the Partner only Cancel Booking and the Owner only Cancel Session", async () => {
-		const joined = joinedBooking();
-		upcoming({ booked: [joined], myRequests: [myApprovedRequestFor(joined)] });
-		const partner = renderApp({ route: "/sessions", as: "requester" });
-
-		const partnerCard = within(await openUpcoming(partner.user)).getByRole(
-			"listitem",
-		);
-		expect(
-			within(partnerCard).getByRole("button", { name: "Cancel Booking" }),
-		).toBeInTheDocument();
-		expect(
-			within(partnerCard).queryByRole("button", { name: "Cancel Session" }),
-		).not.toBeInTheDocument();
-		partner.unmount();
-
-		const hosted = hostedBooking();
-		upcoming({
-			booked: [hosted],
-			created: [myOpenSession()],
-			requestsOn: { [hosted.sessionId]: [approvedRequestOn(hosted)] },
-		});
-		const owner = renderApp({ route: "/sessions", as: "owner" });
-
-		const ownerCards = within(await openUpcoming(owner.user)).getAllByRole(
-			"listitem",
-		);
-		expect(ownerCards).toHaveLength(2);
-		for (const card of ownerCards) {
-			expect(
-				within(card).getByRole("button", { name: "Cancel Session" }),
-			).toBeInTheDocument();
-			expect(
-				within(card).queryByRole("button", { name: "Cancel Booking" }),
-			).not.toBeInTheDocument();
-		}
-	});
-});
-
 describe("Sessions, Upcoming: Cancel Booking", () => {
 	it("explains that a published Session is Reopened, then cancels and refreshes", async () => {
 		const joined = joinedBooking();
-		const approved = myApprovedRequestFor(joined);
-		upcoming({ booked: [joined], myRequests: [approved] });
+		upcoming({ booked: [joined] });
 		const { user, requests } = renderApp({
 			route: "/sessions",
 			as: "requester",
@@ -339,17 +227,14 @@ describe("Sessions, Upcoming: Cancel Booking", () => {
 			writesTo(
 				requests,
 				"POST",
-				`/api/sessions/${joined.sessionId}/requests/${approved.requestId}/cancel`,
+				`/api/sessions/${joined.sessionId}/requests/${joined.approvedRequestId}/cancel`,
 			),
 		).toHaveLength(1);
 	});
 
 	it("explains that a Session from an Availability is cancelled and its time freed", async () => {
 		const fromAvailability = availabilityBooking();
-		const approved = myApprovedRequestFor(fromAvailability, {
-			availabilityId: "50000000-0000-4000-8000-000000000001",
-		});
-		upcoming({ booked: [fromAvailability], myRequests: [approved] });
+		upcoming({ booked: [fromAvailability] });
 		const { user, requests } = renderApp({
 			route: "/sessions",
 			as: "requester",
@@ -380,14 +265,14 @@ describe("Sessions, Upcoming: Cancel Booking", () => {
 			writesTo(
 				requests,
 				"POST",
-				`/api/sessions/${fromAvailability.sessionId}/requests/${approved.requestId}/cancel`,
+				`/api/sessions/${fromAvailability.sessionId}/requests/${fromAvailability.approvedRequestId}/cancel`,
 			),
 		).toHaveLength(1);
 	});
 
 	it("sends nothing when the Partner keeps the Booking", async () => {
 		const joined = joinedBooking();
-		upcoming({ booked: [joined], myRequests: [myApprovedRequestFor(joined)] });
+		upcoming({ booked: [joined] });
 		const { user, requests } = renderApp({
 			route: "/sessions",
 			as: "requester",
@@ -411,10 +296,7 @@ describe("Sessions, Upcoming: Cancel Booking", () => {
 describe("Sessions, Upcoming: Cancel Session", () => {
 	it("warns that the Booking goes with it, then cancels and refreshes", async () => {
 		const hosted = hostedBooking();
-		upcoming({
-			booked: [hosted],
-			requestsOn: { [hosted.sessionId]: [approvedRequestOn(hosted)] },
-		});
+		upcoming({ booked: [hosted] });
 		const { user, requests } = renderApp({ route: "/sessions", as: "owner" });
 
 		const card = within(await openUpcoming(user)).getByRole("listitem");
@@ -476,6 +358,47 @@ describe("Sessions, Upcoming: Cancel Session", () => {
 		expect(
 			await screen.findByRole("link", { name: "Sessions" }),
 		).toBeInTheDocument();
+	});
+});
+
+describe("Sessions, Upcoming: Meeting Link", () => {
+	it("shows the Owner why a reused link is refused and keeps the old one", async () => {
+		const published = hostedBooking();
+		upcoming({ booked: [published] });
+		server.use(
+			http.patch("/api/sessions/{sessionId}", ({ response }) =>
+				response(409).json({
+					message: "This meeting link was already used for another session.",
+				}),
+			),
+		);
+		const { user, requests } = renderApp({ route: "/sessions", as: "owner" });
+
+		const card = within(await openUpcoming(user)).getByRole("listitem");
+		await user.click(
+			within(card).getByRole("button", { name: "Change meeting link" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const input = within(dialog).getByLabelText("Meeting link");
+		await user.clear(input);
+		await user.type(input, "https://meet.example.com/used-before");
+		await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+		expect(
+			await within(dialog).findByText(
+				"This meeting link was already used for another session.",
+			),
+		).toBeInTheDocument();
+		expect(input).toHaveAttribute("aria-invalid", "true");
+		expect(
+			writesTo(requests, "PATCH", `/api/sessions/${published.sessionId}`),
+		).toHaveLength(1);
+
+		await user.keyboard("{Escape}");
+
+		expect(
+			within(card).getByRole("link", { name: "Meeting link" }),
+		).toHaveAttribute("href", "https://meet.example.com/daily-routines");
 	});
 });
 

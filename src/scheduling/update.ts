@@ -9,6 +9,7 @@ import { schedulingMessages } from "./messages.js";
 import {
 	assertNoOverlappingCommitment,
 	assertSessionActive,
+	assertSessionNotStarted,
 	assertStartsInFuture,
 } from "./rules.js";
 import {
@@ -29,7 +30,8 @@ export interface UpdateInput {
  * write and leave a booked Session at a new start time or duration. A new
  * start or duration is a new Commitment for the Owner, so their Profile is
  * locked before the Session, and their overlapping pending proposals are
- * Declined.
+ * Declined. The Meeting Link belongs to a Booking (ADR-0009): it is set,
+ * changed or cleared only while the Session is booked and hasn't started.
  */
 export function update(input: UpdateInput): Promise<SelectSession> {
 	return inSchedulingTransaction(async (tx) => {
@@ -48,6 +50,14 @@ export function update(input: UpdateInput): Promise<SelectSession> {
 		}
 
 		assertSessionActive(session, "updated");
+
+		if (input.changes.meetingLink !== undefined) {
+			if (session.status !== "booked") {
+				throw new ConflictError(schedulingMessages.sessionNotBooked);
+			}
+
+			assertSessionNotStarted(session);
+		}
 
 		if (input.changes.startsAt !== undefined) {
 			if (session.status === "booked") {

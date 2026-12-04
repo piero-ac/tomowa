@@ -1,7 +1,6 @@
 import { z } from "zod";
 
 import { paginationQuerySchema } from "./pagination.schema.js";
-import { meetingLinkSchema } from "./session.schema.js";
 
 export const ALLOWED_DURATIONS = [30, 45, 60, 90] as const;
 export const DEFAULT_ALLOWED_DURATIONS = [30, 60];
@@ -106,7 +105,6 @@ const availabilityFields = {
 		.min(1, "Target language is required")
 		.max(50),
 	helpLanguage: z.string().trim().min(1, "Help language is required").max(50),
-	meetingLink: meetingLinkSchema,
 	description: z.string().trim().min(1, "Description is required").max(1000),
 	allowedDurations: allowedDurationsSchema,
 	minimumNoticeHours: minimumNoticeHoursSchema,

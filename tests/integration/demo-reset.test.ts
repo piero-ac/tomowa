@@ -129,7 +129,6 @@ beforeAll(async () => {
 		...sessionTimes(new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000)),
 		durationMinutes: 30,
 		status: "open",
-		meetingLink: "https://example.test/meet/unrelated",
 		imageKey: null,
 		description: "This session must survive the demo reset.",
 	});
@@ -168,7 +167,6 @@ describe("resetDemoData", () => {
 			...sessionTimes(new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000)),
 			durationMinutes: 30,
 			status: "open",
-			meetingLink: "https://example.test/meet/tester-created",
 			imageKey: null,
 			description: "This demo-owned session should be replaced.",
 		});
@@ -179,7 +177,6 @@ describe("resetDemoData", () => {
 				ownerId: userIds.other,
 				targetLanguage: "Spanish",
 				helpLanguage: "Japanese",
-				meetingLink: "https://example.test/meet/tester-availability",
 				description: "This demo-owned Availability should be replaced.",
 			})
 			.returning({ id: availabilities.id });
@@ -224,8 +221,8 @@ describe("resetDemoData", () => {
 			profilesUpdated: 3,
 			sessionsDeleted: sessionsBeforeReset.length,
 			requestsDeleted: requestsBeforeReset.length,
-			sessionsCreated: 4,
-			requestsCreated: 5,
+			sessionsCreated: 5,
+			requestsCreated: 6,
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
 			availabilitiesDeleted: availabilitiesBeforeReset.length,
@@ -270,8 +267,8 @@ describe("resetDemoData", () => {
 				),
 			),
 		);
-		expect(resetSessions).toHaveLength(4);
-		expect(resetRequests).toHaveLength(5);
+		expect(resetSessions).toHaveLength(5);
+		expect(resetRequests).toHaveLength(6);
 		expect(resetAvailabilities).toHaveLength(
 			expectedBaseline.availabilities.length,
 		);
@@ -315,10 +312,10 @@ describe("resetDemoData", () => {
 
 		expect(secondResult).toEqual({
 			profilesUpdated: 3,
-			sessionsDeleted: 4,
-			requestsDeleted: 5,
-			sessionsCreated: 4,
-			requestsCreated: 5,
+			sessionsDeleted: 5,
+			requestsDeleted: 6,
+			sessionsCreated: 5,
+			requestsCreated: 6,
 			proposalsDeleted: 1,
 			proposalsCreated: 1,
 			availabilitiesDeleted: 2,
@@ -354,7 +351,7 @@ describe("resetDemoData", () => {
 			.where(inArray(sessions.ownerId, Object.values(userIds)));
 
 		expect(crossRequest?.id).toBe(crossRequestId);
-		expect(demoSessions).toHaveLength(4);
+		expect(demoSessions).toHaveLength(5);
 
 		await db
 			.delete(sessionRequests)

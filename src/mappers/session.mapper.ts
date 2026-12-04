@@ -5,28 +5,28 @@ import type {
 	SessionDto,
 	SessionWithOwnerDto,
 } from "../types/session.js";
+import { meetingLinkFor } from "../visibility/meeting-link.js";
 import { toPublicProfileSummaryDto } from "./profile.mapper.js";
 
 // `endsAt` is storage for the overlap constraint; the API exposes the start
 // and duration only. `availabilityId` only makes the Session unlisted.
-interface SessionDtoSource extends Omit<
-	SelectSession,
-	"meetingLink" | "endsAt" | "availabilityId"
-> {
-	meetingLink?: string;
-}
+type SessionDtoSource = Omit<SelectSession, "endsAt" | "availabilityId">;
 
-interface SessionWithOwnerDtoSource {
+/**
+ * A Session row with its Partner (the shared Partner relation), which
+ * decides with the viewer whether the Meeting Link is shown.
+ */
+interface SessionWithPartnerDtoSource {
 	session: SessionDtoSource;
+	partnerId: string | null;
+}
+
+interface SessionWithOwnerDtoSource extends SessionWithPartnerDtoSource {
 	owner: SelectProfile;
 }
 
-interface FullSessionWithOwnerDtoSource {
+interface OwnedSessionDtoSource extends SessionWithOwnerDtoSource {
 	session: SelectSession;
-	owner: SelectProfile;
-}
-
-interface OwnedSessionDtoSource extends FullSessionWithOwnerDtoSource {
 	pendingRequestCount: number;
 	approvedRequestCount: number;
 	declinedRequestCount: number;
@@ -34,14 +34,18 @@ interface OwnedSessionDtoSource extends FullSessionWithOwnerDtoSource {
 	totalRequestCount: number;
 }
 
-/** Whether the response shows the Session's Meeting Link. */
-export interface SessionDtoOptions {
-	includeMeetingLink?: boolean;
+/** `partnerId` is `partner.id`; a booked Session always has its Partner. */
+interface BookedSessionDtoSource extends SessionWithOwnerDtoSource {
+	session: SelectSession;
+	partnerId: string;
+	partner: SelectProfile;
+	approvedRequestId: string;
 }
 
+/** A Session as `viewerId` sees it; see visibility/meeting-link.ts. */
 export function toSessionDto(
-	session: SessionDtoSource,
-	{ includeMeetingLink = false }: SessionDtoOptions = {},
+	{ session, partnerId }: SessionWithPartnerDtoSource,
+	viewerId: string,
 ): SessionDto {
 	return {
 		sessionId: session.id,
@@ -56,28 +60,26 @@ export function toSessionDto(
 		description: session.description,
 		createdAt: session.createdAt.toISOString(),
 		updatedAt: session.updatedAt.toISOString(),
-		...(includeMeetingLink && session.meetingLink
-			? { meetingLink: session.meetingLink }
-			: {}),
+		...meetingLinkFor(viewerId, { ...session, partnerId }),
 	};
 }
 
 export function toSessionWithOwnerDto(
 	source: SessionWithOwnerDtoSource,
-	options: SessionDtoOptions = {},
+	viewerId: string,
 ): SessionWithOwnerDto {
 	return {
-		...toSessionDto(source.session, options),
+		...toSessionDto(source, viewerId),
 		owner: toPublicProfileSummaryDto(source.owner),
 	};
 }
 
 export function toOwnedSessionDto(
 	source: OwnedSessionDtoSource,
+	viewerId: string,
 ): OwnedSessionDto {
 	return {
-		...toSessionWithOwnerDto(source, { includeMeetingLink: true }),
-		meetingLink: source.session.meetingLink,
+		...toSessionWithOwnerDto(source, viewerId),
 		requestSummary: {
 			pending: source.pendingRequestCount,
 			approved: source.approvedRequestCount,
@@ -89,10 +91,13 @@ export function toOwnedSessionDto(
 }
 
 export function toBookedSessionDto(
-	source: FullSessionWithOwnerDtoSource,
+	source: BookedSessionDtoSource,
+	viewerId: string,
 ): BookedSessionDto {
 	return {
-		...toSessionWithOwnerDto(source, { includeMeetingLink: true }),
-		meetingLink: source.session.meetingLink,
+		...toSessionWithOwnerDto(source, viewerId),
+		partner: toPublicProfileSummaryDto(source.partner),
+		approvedRequestId: source.approvedRequestId,
+		fromAvailability: source.session.availabilityId !== null,
 	};
 }

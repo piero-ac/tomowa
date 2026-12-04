@@ -31,9 +31,6 @@ export const queryKeys = {
 	/** Upcoming Bookings and the viewer's Sessions, which approving changes. */
 	mySessionsBooked: ["me", "sessions-booked"],
 	mySessionsCreated: ["me", "sessions-created"],
-	/** `GET /api/sessions/{sessionId}/requests`: a Session's request history (Owner only). */
-	sessionRequests: (sessionId: string) =>
-		["sessions", sessionId, "requests"] as const,
 	availability: (availabilityId: string) =>
 		["availabilities", availabilityId] as const,
 } as const;

@@ -38,7 +38,6 @@ async function createAvailability(token: string) {
 		.send({
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: "https://example.test/meet/decline-overlapping",
 			description: "Decline overlapping proposals test.",
 			allowedDurations: [30, 60],
 			minimumNoticeHours: 0,
@@ -75,7 +74,6 @@ async function publishOk(token: string, startsAt: Date, durationMinutes = 30) {
 			helpLanguage: "English",
 			startsAt: startsAt.toISOString(),
 			durationMinutes,
-			meetingLink: "https://example.test/decline-overlapping",
 			description: "Temporary decline overlapping proposals test.",
 		});
 
