@@ -19,10 +19,10 @@ let requesterToken: string;
 let otherToken: string;
 const createdSessionIds: string[] = [];
 
-async function publishSession(startsAt: Date) {
+async function publishSession(startsAt: Date, token = ownerToken) {
 	const response = await request(app)
 		.post("/api/sessions")
-		.set("Authorization", `Bearer ${ownerToken}`)
+		.set("Authorization", `Bearer ${token}`)
 		.send({
 			title: "Meeting Link Test",
 			targetLanguage: "Japanese",
@@ -41,12 +41,15 @@ async function publishSession(startsAt: Date) {
 	return response.body.sessionId as string;
 }
 
-async function bookSession(startsAt: Date) {
-	const sessionId = await publishSession(startsAt);
+async function bookSession(
+	startsAt: Date,
+	{ owner = ownerToken, partner = requesterToken } = {},
+) {
+	const sessionId = await publishSession(startsAt, owner);
 
 	const requestResponse = await request(app)
 		.post(`/api/sessions/${sessionId}/requests`)
-		.set("Authorization", `Bearer ${requesterToken}`)
+		.set("Authorization", `Bearer ${partner}`)
 		.send({ message: "Book me for the meeting link test." });
 
 	if (requestResponse.status !== 201) {
@@ -57,7 +60,7 @@ async function bookSession(startsAt: Date) {
 		.post(
 			`/api/sessions/${sessionId}/requests/${requestResponse.body.requestId}/approve`,
 		)
-		.set("Authorization", `Bearer ${ownerToken}`);
+		.set("Authorization", `Bearer ${owner}`);
 
 	if (approvalResponse.status !== 200) {
 		throw new Error(`Test approval failed: ${approvalResponse.status}`);
@@ -229,5 +232,63 @@ describe("on a Session that isn't booked or has started", () => {
 				message: "Session has already started.",
 			});
 		}
+	});
+});
+
+describe("a Meeting Link another Session has used", () => {
+	const reuseError = {
+		message: "This meeting link was already used for another session.",
+	};
+
+	it("can't be set while that Session is still booked", async () => {
+		const link = "https://example.test/meeting-link/reused-active";
+		const firstSessionId = await bookSession(futureQuarterHour(125, 10));
+		const secondSessionId = await bookSession(futureQuarterHour(125, 12));
+		expect((await setMeetingLink(firstSessionId, link)).status).toBe(200);
+
+		const response = await setMeetingLink(secondSessionId, link);
+
+		expect(response.status).toBe(409);
+		expect(response.body).toEqual(reuseError);
+		expect(
+			(await bookedSessionAs(ownerToken, secondSessionId)).meetingLink,
+		).toBeNull();
+	});
+
+	it("can't be set after that Session is cancelled", async () => {
+		const link = "https://example.test/meeting-link/reused-cancelled";
+		const cancelledSessionId = await bookSession(futureQuarterHour(126, 10));
+		const sessionId = await bookSession(futureQuarterHour(126, 12));
+		expect((await setMeetingLink(cancelledSessionId, link)).status).toBe(200);
+		const cancelResponse = await request(app)
+			.delete(`/api/sessions/${cancelledSessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+		expect(cancelResponse.status).toBe(204);
+
+		const response = await setMeetingLink(sessionId, link);
+
+		expect(response.status).toBe(409);
+		expect(response.body).toEqual(reuseError);
+	});
+
+	it("goes to exactly one of two Owners setting it at the same time", async () => {
+		const link = "https://example.test/meeting-link/reused-concurrently";
+		const ownersSessionId = await bookSession(futureQuarterHour(127, 10));
+		const requestersSessionId = await bookSession(futureQuarterHour(127, 14), {
+			owner: requesterToken,
+			partner: otherToken,
+		});
+
+		const responses = await Promise.all([
+			setMeetingLink(ownersSessionId, link),
+			setMeetingLink(requestersSessionId, link, requesterToken),
+		]);
+
+		expect(responses.map((response) => response.status).sort()).toEqual([
+			200, 409,
+		]);
+		expect(responses.find((response) => response.status === 409)?.body).toEqual(
+			reuseError,
+		);
 	});
 });

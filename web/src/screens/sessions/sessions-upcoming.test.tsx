@@ -359,6 +359,47 @@ describe("Sessions, Upcoming: Cancel Session", () => {
 	});
 });
 
+describe("Sessions, Upcoming: Meeting Link", () => {
+	it("shows the Owner why a reused link is refused and keeps the old one", async () => {
+		const published = hostedBooking();
+		upcoming({ booked: [published] });
+		server.use(
+			http.patch("/api/sessions/{sessionId}", ({ response }) =>
+				response(409).json({
+					message: "This meeting link was already used for another session.",
+				}),
+			),
+		);
+		const { user, requests } = renderApp({ route: "/sessions", as: "owner" });
+
+		const card = within(await openUpcoming(user)).getByRole("listitem");
+		await user.click(
+			within(card).getByRole("button", { name: "Change meeting link" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		const input = within(dialog).getByLabelText("Meeting link");
+		await user.clear(input);
+		await user.type(input, "https://meet.example.com/used-before");
+		await user.click(within(dialog).getByRole("button", { name: "Save" }));
+
+		expect(
+			await within(dialog).findByText(
+				"This meeting link was already used for another session.",
+			),
+		).toBeInTheDocument();
+		expect(input).toHaveAttribute("aria-invalid", "true");
+		expect(
+			writesTo(requests, "PATCH", `/api/sessions/${published.sessionId}`),
+		).toHaveLength(1);
+
+		await user.keyboard("{Escape}");
+
+		expect(
+			within(card).getByRole("link", { name: "Meeting link" }),
+		).toHaveAttribute("href", "https://meet.example.com/daily-routines");
+	});
+});
+
 describe("Sessions, Upcoming: empty state", () => {
 	it("points to Find when nothing is booked or open", async () => {
 		const { user, currentPath } = renderApp({

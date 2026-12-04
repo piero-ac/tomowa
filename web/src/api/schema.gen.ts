@@ -94,7 +94,7 @@ export interface paths {
 		head?: never;
 		/**
 		 * Update a session
-		 * @description Updates one or more session fields. Only the owner may update a session. Cancelled and completed sessions cannot be updated, and the start time and duration of a booked session cannot be changed (`409`), even when an approval lands at the same moment. A supplied start time must be in the future and on a quarter hour, a supplied duration must be a multiple of 15 minutes (`400` otherwise), and an owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`). The meeting link belongs to a Booking: it can be set, changed or cleared (`null`) only while the session is booked and hasn't started (`409` otherwise).
+		 * @description Updates one or more session fields. Only the owner may update a session. Cancelled and completed sessions cannot be updated, and the start time and duration of a booked session cannot be changed (`409`), even when an approval lands at the same moment. A supplied start time must be in the future and on a quarter hour, a supplied duration must be a multiple of 15 minutes (`400` otherwise), and an owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`). The meeting link belongs to a Booking: it can be set, changed or cleared (`null`) only while the session is booked and hasn't started (`409` otherwise). A meeting link is never reused: one that any other session has used, even a cancelled or completed one, is a `409`.
 		 */
 		patch: operations["updateSession"];
 		trace?: never;
@@ -1010,7 +1010,7 @@ export interface components {
 			/** @description IANA time zone. */
 			timezone: string | null;
 		};
-		/** @description What an Availability offers, without its times or Meeting Link. */
+		/** @description What an Availability offers, without its times. */
 		AvailabilitySummary: {
 			/** Format: uuid */
 			availabilityId: string;
