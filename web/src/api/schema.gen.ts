@@ -53,7 +53,7 @@ export interface paths {
 		};
 		/**
 		 * List upcoming sessions
-		 * @description Returns future open sessions ordered by start time and session ID. Sessions created by approving a proposal are unlisted and never appear here. Meeting links are never included in this listing.
+		 * @description Returns future open sessions ordered by start time and session ID. Sessions created by approving a proposal are unlisted and never appear here. Open sessions have no meeting link: the owner sees `meetingLink: null` on their own, and everyone else gets no field.
 		 */
 		get: operations["listSessions"];
 		put?: never;
@@ -80,7 +80,7 @@ export interface paths {
 		};
 		/**
 		 * Get a session
-		 * @description Returns a session and its owner's public profile. The meeting link is included only when the authenticated user owns the session or has the approved request for it.
+		 * @description Returns a session and its owner's public profile. The meeting link is included only when the authenticated user is the session's owner or its Partner.
 		 */
 		get: operations["getSession"];
 		put?: never;
@@ -210,7 +210,7 @@ export interface paths {
 		};
 		/**
 		 * Browse Availabilities
-		 * @description Returns other Owners' Availabilities, newest first, optionally filtered by Target Language and Help Language (case-insensitive exact match). Deleted Availabilities and the caller's own are left out. Meeting links are never included in this listing.
+		 * @description Returns other Owners' Availabilities, newest first, optionally filtered by Target Language and Help Language (case-insensitive exact match). Deleted Availabilities and the caller's own are left out.
 		 */
 		get: operations["listAvailabilities"];
 		put?: never;
@@ -390,7 +390,7 @@ export interface paths {
 		};
 		/**
 		 * List Owners with matching Availabilities
-		 * @description Returns one entry per Owner whose live Availability matches the Target Language and Help Language filters (case-insensitive exact match, as when browsing Availabilities), with their public Profile and a summary of that Availability. An Owner has at most one Availability, so the `availabilities` list holds one item. Pages by Owner, newest Profile first. The caller and deleted Availabilities are left out. Meeting links are never included.
+		 * @description Returns one entry per Owner whose live Availability matches the Target Language and Help Language filters (case-insensitive exact match, as when browsing Availabilities), with their public Profile and a summary of that Availability. An Owner has at most one Availability, so the `availabilities` list holds one item. Pages by Owner, newest Profile first. The caller and deleted Availabilities are left out.
 		 */
 		get: operations["listOwners"];
 		put?: never;
@@ -413,7 +413,7 @@ export interface paths {
 		};
 		/**
 		 * List one Owner's Availabilities
-		 * @description Returns the Owner's public Profile and their live Availability, in the Availability shape. An Owner has at most one Availability, so the `availabilities` list holds at most one item. Meeting links are never included, not even for the Owner. Deleted Availabilities are left out. An unknown Owner returns `404`.
+		 * @description Returns the Owner's public Profile and their live Availability, in the Availability shape. An Owner has at most one Availability, so the `availabilities` list holds at most one item. Deleted Availabilities are left out. An unknown Owner returns `404`.
 		 */
 		get: operations["listOwnerAvailabilities"];
 		put?: never;
@@ -457,7 +457,7 @@ export interface paths {
 		};
 		/**
 		 * List my created sessions
-		 * @description Returns every session owned by the authenticated user, ordered by start time and session ID from earliest to latest. Each item includes its meeting link and request-status counts.
+		 * @description Returns every session owned by the authenticated user, ordered by start time and session ID from earliest to latest. Each item includes its meeting link (`null` until the owner adds one) and request-status counts.
 		 */
 		get: operations["listMyCreatedSessions"];
 		put?: never;
@@ -477,7 +477,7 @@ export interface paths {
 		};
 		/**
 		 * List my session requests
-		 * @description Returns the authenticated user's complete request history, ordered by request creation time and request ID from newest to oldest, including proposals within Availabilities. Each item includes the session and its owner's public profile; a proposal that has not been approved has no session (`null`) and carries `availabilityId`, `proposedStartsAt` and `proposedDurationMinutes` instead. A meeting link is included only while the request is approved.
+		 * @description Returns the authenticated user's complete request history, ordered by request creation time and request ID from newest to oldest, including proposals within Availabilities. Each item includes the session and its owner's public profile; a proposal that has not been approved has no session (`null`) and carries `availabilityId`, `proposedStartsAt` and `proposedDurationMinutes` instead. The session's meeting link is included only while the authenticated user is its Partner.
 		 */
 		get: operations["listMySessionRequests"];
 		put?: never;
@@ -517,7 +517,7 @@ export interface paths {
 		};
 		/**
 		 * List my upcoming bookings
-		 * @description Returns future booked sessions where the authenticated user is either the owner or the Partner. Sessions are ordered by start time and session ID from earliest to latest, and meeting links are included. Each Booking carries its Partner, its approved Session Request and whether it came from an Availability.
+		 * @description Returns future booked sessions where the authenticated user is either the owner or the Partner. Sessions are ordered by start time and session ID from earliest to latest, and meeting links are included (`null` until the owner adds one). Each Booking carries its Partner, its approved Session Request and whether it came from an Availability.
 		 */
 		get: operations["listMyBookedSessions"];
 		put?: never;
@@ -674,7 +674,7 @@ export interface components {
 			status: components["schemas"]["SessionStatus"];
 			/**
 			 * Format: uri
-			 * @description Included only when the authenticated user is the owner or approved requester. `null` until the owner adds it.
+			 * @description Only the session's owner and its current Partner see it, on every endpoint (ADR-0009). For them it is the link, or `null` until the owner adds one. For anyone else the field is left out entirely.
 			 */
 			meetingLink?: string | null;
 			imageKey: string | null;
@@ -687,10 +687,6 @@ export interface components {
 		SessionWithOwner: components["schemas"]["Session"] & {
 			owner: components["schemas"]["PublicProfileSummary"];
 		};
-		SessionWithMeetingLink: components["schemas"]["Session"] & {
-			/** Format: uri */
-			meetingLink: string | null;
-		};
 		SessionRequestSummary: {
 			pending: number;
 			approved: number;
@@ -699,16 +695,9 @@ export interface components {
 			total: number;
 		};
 		OwnedSession: components["schemas"]["SessionWithOwner"] & {
-			/** Format: uri */
-			meetingLink: string | null;
 			requestSummary: components["schemas"]["SessionRequestSummary"];
 		};
 		BookedSession: components["schemas"]["SessionWithOwner"] & {
-			/**
-			 * Format: uri
-			 * @description `null` until the owner adds it.
-			 */
-			meetingLink: string | null;
 			/** @description The Partner: the holder of the Booking's approved Session Request. Same shape as `owner`. */
 			partner: components["schemas"]["PublicProfileSummary"];
 			/**
@@ -1010,7 +999,7 @@ export interface components {
 			/** @description IANA time zone. */
 			timezone: string | null;
 		};
-		/** @description What an Availability offers, without its times or Meeting Link. */
+		/** @description What an Availability offers, without its times. */
 		AvailabilitySummary: {
 			/** Format: uuid */
 			availabilityId: string;
@@ -1354,7 +1343,7 @@ export interface operations {
 					[name: string]: unknown;
 				};
 				content: {
-					"application/json": components["schemas"]["SessionWithMeetingLink"];
+					"application/json": components["schemas"]["Session"];
 				};
 			};
 			400: components["responses"]["BadRequest"];

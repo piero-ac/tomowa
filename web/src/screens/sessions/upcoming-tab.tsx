@@ -143,7 +143,7 @@ function UpcomingCard({
 				{item.role === "owner" && (
 					<MeetingLinkDialog
 						sessionId={session.sessionId}
-						meetingLink={session.meetingLink}
+						meetingLink={session.meetingLink ?? null}
 					/>
 				)}
 				<Button variant="outline" onClick={onCancel}>

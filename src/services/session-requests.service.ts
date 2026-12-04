@@ -95,7 +95,7 @@ export async function getUserSessionRequests(
 	return buildPaginatedResponse(
 		rows,
 		input.limit,
-		(row) => toUserSessionRequestDto(row),
+		(row) => toUserSessionRequestDto(row, requesterId),
 		(row) => ({
 			sortValue: row.request.createdAt,
 			id: row.request.id,

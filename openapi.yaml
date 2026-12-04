@@ -100,7 +100,8 @@ paths:
       description: >
         Returns future open sessions ordered by start time and session ID.
         Sessions created by approving a proposal are unlisted and never
-        appear here. Meeting links are never included in this listing.
+        appear here. Open sessions have no meeting link: the owner sees
+        `meetingLink: null` on their own, and everyone else gets no field.
       operationId: listSessions
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -171,8 +172,8 @@ paths:
       summary: Get a session
       description: >
         Returns a session and its owner's public profile. The meeting link is
-        included only when the authenticated user owns the session or has the
-        approved request for it.
+        included only when the authenticated user is the session's owner or
+        its Partner.
       operationId: getSession
       responses:
         "200":
@@ -220,7 +221,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: "#/components/schemas/SessionWithMeetingLink"
+                $ref: "#/components/schemas/Session"
         "400":
           $ref: "#/components/responses/BadRequest"
         "401":
@@ -474,8 +475,7 @@ paths:
       description: >
         Returns other Owners' Availabilities, newest first, optionally filtered
         by Target Language and Help Language (case-insensitive exact match).
-        Deleted Availabilities and the caller's own are left out. Meeting links
-        are never included in this listing.
+        Deleted Availabilities and the caller's own are left out.
       operationId: listAvailabilities
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -896,8 +896,7 @@ paths:
         when browsing Availabilities), with their public Profile and a summary
         of that Availability. An Owner has at most one Availability, so the
         `availabilities` list holds one item. Pages by Owner, newest Profile
-        first. The caller and deleted Availabilities are left out. Meeting
-        links are never included.
+        first. The caller and deleted Availabilities are left out.
       operationId: listOwners
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -945,8 +944,8 @@ paths:
       description: >
         Returns the Owner's public Profile and their live Availability, in the
         Availability shape. An Owner has at most one Availability, so the
-        `availabilities` list holds at most one item. Meeting links are never
-        included, not even for the Owner. Deleted Availabilities are left out.
+        `availabilities` list holds at most one item. Deleted Availabilities
+        are left out.
         An unknown Owner returns `404`.
       operationId: listOwnerAvailabilities
       responses:
@@ -1037,7 +1036,8 @@ paths:
       description: >
         Returns every session owned by the authenticated user, ordered by start
         time and session ID from earliest to latest. Each item includes its
-        meeting link and request-status counts.
+        meeting link (`null` until the owner adds one) and request-status
+        counts.
       operationId: listMyCreatedSessions
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1069,8 +1069,8 @@ paths:
         proposals within Availabilities. Each item includes the session and its
         owner's public profile; a proposal that has not been approved has no
         session (`null`) and carries `availabilityId`, `proposedStartsAt` and
-        `proposedDurationMinutes` instead. A meeting link is included only
-        while the request is approved.
+        `proposedDurationMinutes` instead. The session's meeting link is
+        included only while the authenticated user is its Partner.
       operationId: listMySessionRequests
       parameters:
         - $ref: "#/components/parameters/Limit"
@@ -1129,7 +1129,8 @@ paths:
       description: >
         Returns future booked sessions where the authenticated user is either
         the owner or the Partner. Sessions are ordered by start time and
-        session ID from earliest to latest, and meeting links are included.
+        session ID from earliest to latest, and meeting links are included
+        (`null` until the owner adds one).
         Each Booking carries its Partner, its approved Session Request and
         whether it came from an Availability.
       operationId: listMyBookedSessions
@@ -1489,8 +1490,9 @@ components:
             - "null"
           format: uri
           description: >
-            Included only when the authenticated user is the owner or approved
-            requester. `null` until the owner adds it.
+            Only the session's owner and its current Partner see it, on every
+            endpoint (ADR-0009). For them it is the link, or `null` until the
+            owner adds one. For anyone else the field is left out entirely.
         imageKey:
           type:
             - string
@@ -1513,19 +1515,6 @@ components:
           properties:
             owner:
               $ref: "#/components/schemas/PublicProfileSummary"
-
-    SessionWithMeetingLink:
-      allOf:
-        - $ref: "#/components/schemas/Session"
-        - type: object
-          required:
-            - meetingLink
-          properties:
-            meetingLink:
-              type:
-                - string
-                - "null"
-              format: uri
 
     SessionRequestSummary:
       type: object
@@ -1558,14 +1547,8 @@ components:
         - $ref: "#/components/schemas/SessionWithOwner"
         - type: object
           required:
-            - meetingLink
             - requestSummary
           properties:
-            meetingLink:
-              type:
-                - string
-                - "null"
-              format: uri
             requestSummary:
               $ref: "#/components/schemas/SessionRequestSummary"
 
@@ -1574,17 +1557,10 @@ components:
         - $ref: "#/components/schemas/SessionWithOwner"
         - type: object
           required:
-            - meetingLink
             - partner
             - approvedRequestId
             - fromAvailability
           properties:
-            meetingLink:
-              description: "`null` until the owner adds it."
-              type:
-                - string
-                - "null"
-              format: uri
             partner:
               description: >
                 The Partner: the holder of the Booking's approved Session
