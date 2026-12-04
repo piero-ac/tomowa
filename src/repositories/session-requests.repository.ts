@@ -7,6 +7,7 @@ import {
 } from "../db/schema.js";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { nextPage, type PageOrder } from "../lib/pagination.js";
+import { partnerIdOfSession } from "./partner.js";
 import type { PaginationInput } from "../types/pagination.js";
 
 const newestFirst: PageOrder = {
@@ -64,6 +65,7 @@ export async function getUserSessionRequests(
 				request: sessionRequests,
 				session: sessions,
 				owner: profiles,
+				partnerId: partnerIdOfSession(),
 			})
 			.from(sessionRequests)
 			// A proposal has no Session until it is approved (ADR-0006).

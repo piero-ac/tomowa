@@ -15,7 +15,7 @@ export interface AvailabilitySummaryDto {
 /** One Owner's public Profile and all of their live Availabilities. */
 export interface OwnerAvailabilitiesDto {
 	owner: PublicProfileDto;
-	/** Oldest first, never with a Meeting Link. */
+	/** Oldest first. */
 	availabilities: AvailabilityDto[];
 }
 

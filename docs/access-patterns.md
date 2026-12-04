@@ -113,7 +113,8 @@ Ordering:
 starts_at ASC, id ASC
 ```
 
-Meeting links are never selected or returned by this query.
+Open sessions have no meeting link: the owner sees `null` on their own and
+everyone else gets no field (see section 4).
 
 ## 4. View one session
 
@@ -122,18 +123,19 @@ Reads:
 ```text
 one session
 owner profile summary
-approved request for viewer, if one exists
+the session's Partner: requester_id of its approved request, if one exists
 ```
 
-Meeting-link rule:
+Meeting-link rule, the same for every query that returns a session
+(src/visibility/meeting-link.ts):
 
 ```text
 include when viewer.id = session.owner_id
-OR when an approved request exists for
-   session_id = session.id AND requester_id = viewer.id
+OR viewer.id = the session's Partner
 ```
 
-Otherwise the meeting link is omitted.
+Otherwise the meeting link is omitted. An included link is `null` until the
+owner adds one.
 
 ## 5. Update session
 
@@ -325,7 +327,7 @@ starts_at ASC, id ASC
 ```
 
 Each item includes counts for pending, approved, declined, cancelled, and total
-requests. The owner view includes the private meeting link.
+requests. The owner sees each session's private meeting link.
 
 ## 15. List requests I made
 
@@ -344,8 +346,9 @@ session_requests.requester_id = authenticated user ID
 ```
 
 Results include session and owner profile details and are ordered by
-`created_at DESC, id DESC` using cursor pagination. Meeting-link privacy still
-applies to the nested session data.
+`created_at DESC, id DESC` using cursor pagination. The meeting-link rule
+(section 4) applies to the nested session data, so it shows only while the
+viewer is the session's Partner.
 
 ## 16. List booked sessions
 

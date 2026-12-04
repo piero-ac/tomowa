@@ -105,14 +105,17 @@ interface Session {
 	status: SessionStatus;
 	imageKey: string | null;
 	description: string;
-	meetingLink?: string;
+	meetingLink?: string | null;
 	createdAt: string;
 	updatedAt: string;
 }
 ```
 
-`meetingLink` is omitted unless the viewer is the owner or the approved
-requester.
+One rule decides who sees `meetingLink`, on every endpoint that returns a
+session, including sessions nested in session requests: the session's owner and
+its current Partner (ADR-0009). For them it is the link, or `null` until the
+owner adds one. For anyone else, including a former Partner and a requester
+whose request is pending, the field is left out entirely.
 
 ### Session request
 
@@ -243,7 +246,8 @@ Response: `201 Created`
 
 ### `GET /sessions`
 
-List upcoming sessions. Meeting links are never included.
+List upcoming sessions. Open sessions have no meeting link, so the owner sees
+`meetingLink: null` on their own and everyone else gets no field.
 
 Query parameters:
 
@@ -259,8 +263,7 @@ requested.
 
 ### `GET /sessions/:sessionId`
 
-View one session. Include `meetingLink` only when the authenticated viewer is
-the owner or the Partner.
+View one session. `meetingLink` follows the [session](#session) rule.
 
 ### `PATCH /sessions/:sessionId`
 
@@ -374,7 +377,7 @@ ownership fields cannot be changed.
 ### `GET /me/sessions-created`
 
 List sessions owned by the authenticated user, soonest start first, including their
-request summary and private meeting link.
+request summary and private meeting link (`null` until added).
 
 ### `GET /me/availabilities`
 
@@ -401,7 +404,7 @@ paginated.
 
 List upcoming booked sessions in start-time order where the authenticated user
 is either the owner or the Partner. These results include the
-meeting link. Each Booking also carries `partner` (the holder of its approved
+meeting link (`null` until added). Each Booking also carries `partner` (the holder of its approved
 Session Request, same shape as `owner`), `approvedRequestId` and
 `fromAvailability`.
 

@@ -86,7 +86,8 @@ waits for the owner to add a new one.
 
 As `other`, try to update a session owned by `owner`. The API should return
 `403 Forbidden`. Try reading a booked session as an unrelated user and confirm
-that its `meetingLink` is `null`.
+that the response has no `meetingLink` field at all. Its owner and Partner see
+the link, or `null` until the owner adds one.
 
 ## Shared-demo notes
 

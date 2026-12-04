@@ -20,7 +20,7 @@ beforeAll(async () => {
 });
 
 describe("GET /api/sessions", () => {
-	it("returns open sessions without exposing meeting links", async () => {
+	it("leaves the meeting link field out of other owners' open sessions", async () => {
 		const response = await request(app)
 			.get("/api/sessions")
 			.set("Authorization", `Bearer ${requesterToken}`);
