@@ -7,7 +7,7 @@ import {
 } from "../db/schema.js";
 import { and, eq, gt, isNull } from "drizzle-orm";
 import { nextPage, type PageOrder } from "../lib/pagination.js";
-import { partnerIdOfSession } from "./partner.js";
+import { partnerIdOfSession } from "../lib/partner-relation.js";
 import type { PaginationInput } from "../types/pagination.js";
 
 const newestFirst: PageOrder = {

@@ -4,7 +4,7 @@ import { db } from "../db/index.js";
 import { sessionRequests, sessions } from "../db/schema.js";
 import { activeSessionCondition } from "../lib/active-status.js";
 import type { CommitmentRange } from "../lib/commitment-range.js";
-import { partnerIs } from "./partner.js";
+import { partnerIs } from "../lib/partner-relation.js";
 
 /** `db`, or a transaction (for example a Scheduling transaction). */
 export type CommitmentsExecutor = Pick<typeof db, "select">;

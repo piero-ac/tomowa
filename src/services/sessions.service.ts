@@ -72,7 +72,7 @@ export async function getSessionById(sessionId: string, viewerId: string) {
 }
 
 /** A Session the Scheduling module just wrote, as `viewerId` sees it. */
-export async function toWrittenSessionDto(
+export async function getWrittenSession(
 	session: SelectSession,
 	viewerId: string,
 ) {

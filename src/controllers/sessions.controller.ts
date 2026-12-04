@@ -79,9 +79,7 @@ export async function updateSession(req: Request, res: Response) {
 
 	res
 		.status(200)
-		.json(
-			await sessionService.toWrittenSessionDto(updatedSession, req.user.id),
-		);
+		.json(await sessionService.getWrittenSession(updatedSession, req.user.id));
 }
 
 export async function deleteSession(req: Request, res: Response) {

@@ -2,7 +2,7 @@
  * Who sees a Session's Meeting Link (ADR-0009). This is the one place that
  * decides it: the Session's Owner and its current Partner see it, on every
  * endpoint, and nobody else does. The Partner comes from the shared Partner
- * relation (`partnerIdOfSession()` in repositories/partner.ts).
+ * relation (`partnerIdOfSession()` in lib/partner-relation.ts).
  */
 export interface MeetingLinkSource {
 	ownerId: string;
