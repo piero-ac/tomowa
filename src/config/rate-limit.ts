@@ -18,8 +18,11 @@ export function createApiRateLimiter(options: ApiRateLimiterOptions) {
 	});
 }
 
-/** Demo logins per client every 15 minutes; 10 unless configured. */
-export function createDemoLoginRateLimiter({ limit = 10 } = {}) {
+/**
+ * At most `limit` demo logins per client every 15 minutes. The configured
+ * limit and its default live in `DEMO_LOGIN_RATE_LIMIT_MAX` (env.schema.ts).
+ */
+export function createDemoLoginRateLimiter({ limit }: { limit: number }) {
 	return rateLimit({
 		windowMs: 15 * 60_000,
 		limit,
