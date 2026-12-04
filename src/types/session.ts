@@ -35,7 +35,6 @@ export type CreateSessionInput = Pick<
 	| "helpLanguage"
 	| "startsAt"
 	| "durationMinutes"
-	| "meetingLink"
 	| "imageKey"
 	| "description"
 >;

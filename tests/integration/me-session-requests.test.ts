@@ -28,11 +28,7 @@ afterAll(async () => {
 	}
 });
 
-async function createTestSession(
-	title: string,
-	startsInDays: number,
-	meetingLink: string,
-) {
+async function createTestSession(title: string, startsInDays: number) {
 	const response = await request(app)
 		.post("/api/sessions")
 		.set("Authorization", `Bearer ${ownerToken}`)
@@ -42,7 +38,6 @@ async function createTestSession(
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(startsInDays).toISOString(),
 			durationMinutes: 30,
-			meetingLink,
 			description: "Temporary requester-dashboard test.",
 		});
 
@@ -72,19 +67,16 @@ describe("GET /api/me/session-requests", () => {
 		const firstSessionId = await createTestSession(
 			"Request History Session",
 			70,
-			"https://example.test/history",
 		);
 
 		const approvedSessionId = await createTestSession(
 			"Approved Request Session",
 			71,
-			"https://example.test/approved",
 		);
 
 		const pendingSessionId = await createTestSession(
 			"Pending Request Session",
 			72,
-			"https://example.test/pending",
 		);
 
 		const cancelledResponse = await request(app)
@@ -127,6 +119,12 @@ describe("GET /api/me/session-requests", () => {
 				`/api/sessions/${approvedSessionId}/requests/${approvedResponse.body.requestId}/approve`,
 			)
 			.set("Authorization", `Bearer ${ownerToken}`)
+			.expect(200);
+
+		await request(app)
+			.patch(`/api/sessions/${approvedSessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({ meetingLink: "https://example.test/approved" })
 			.expect(200);
 
 		const pendingResponse = await request(app)

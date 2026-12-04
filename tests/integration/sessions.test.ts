@@ -128,7 +128,6 @@ describe("POST /api/sessions", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(7).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/private",
 				description: "The API must derive ownership from the JWT.",
 			});
 

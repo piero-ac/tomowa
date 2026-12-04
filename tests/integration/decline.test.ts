@@ -42,7 +42,6 @@ async function sessionWithPendingRequest() {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(dayOffset).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/decline",
 			description: "Temporary decline test.",
 		});
 

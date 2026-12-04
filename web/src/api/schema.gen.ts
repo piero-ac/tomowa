@@ -59,7 +59,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Create a session
-		 * @description Creates a future open session owned by the authenticated user. The owner ID is derived from the access token and cannot be supplied by the client. Sessions start on a quarter hour (:00, :15, :30 or :45, with zero seconds) and last a multiple of 15 minutes between 15 and 120; anything else is refused with `400`. An owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`); back-to-back sessions are fine.
+		 * @description Creates a future open session owned by the authenticated user. The owner ID is derived from the access token and cannot be supplied by the client. A new session has no meeting link (supplying one is a `400`); the owner adds it once the session is booked. Sessions start on a quarter hour (:00, :15, :30 or :45, with zero seconds) and last a multiple of 15 minutes between 15 and 120; anything else is refused with `400`. An owner's Commitments (their open or booked sessions, plus Bookings where they are the Partner) cannot overlap (`409`); back-to-back sessions are fine.
 		 */
 		post: operations["createSession"];
 		delete?: never;
@@ -192,7 +192,7 @@ export interface paths {
 		put?: never;
 		/**
 		 * Cancel a session request
-		 * @description Cancels the authenticated requester's own pending or approved request, choosing the action from the request's current status. A pending request runs Cancel Request, which changes only that request. An approved request runs Cancel Booking: a published session is Reopened, while a session that came from an Availability is cancelled and its time is free again. Either way the Partner loses access to its meeting link, and requests declined when the booking was made stay declined. Both are refused once the session has started, and declined or cancelled requests cannot be cancelled.
+		 * @description Cancels the authenticated requester's own pending or approved request, choosing the action from the request's current status. A pending request runs Cancel Request, which changes only that request. An approved request runs Cancel Booking: a published session is Reopened without its meeting link, so whoever is booked next waits for the Owner to add a new one, while a session that came from an Availability is cancelled and its time is free again. Either way the Partner loses access to the meeting link, and requests declined when the booking was made stay declined. Both are refused once the session has started, and declined or cancelled requests cannot be cancelled.
 		 */
 		post: operations["cancelSessionRequest"];
 		delete?: never;
@@ -724,13 +724,13 @@ export interface components {
 			sessionId: string;
 		};
 		/**
+		 * @description A published Session has no Meeting Link. The Owner adds one with PATCH /api/sessions/{sessionId} once the Session is booked (ADR-0009).
 		 * @example {
 		 *       "title": "Japanese Conversation Practice",
 		 *       "targetLanguage": "Japanese",
 		 *       "helpLanguage": "English",
 		 *       "startsAt": "2027-08-15T18:00:00Z",
 		 *       "durationMinutes": 30,
-		 *       "meetingLink": "https://example.test/meeting/japanese",
 		 *       "imageKey": null,
 		 *       "description": "Practice conversational Japanese together."
 		 *     }
@@ -745,11 +745,6 @@ export interface components {
 			 */
 			startsAt: string;
 			durationMinutes: number;
-			/**
-			 * Format: uri
-			 * @description Must use HTTP or HTTPS.
-			 */
-			meetingLink: string;
 			imageKey?: string | null;
 			description: string;
 		};

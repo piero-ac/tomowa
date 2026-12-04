@@ -29,7 +29,6 @@ function publish(
 			helpLanguage: "English",
 			startsAt: startsAt.toISOString(),
 			durationMinutes,
-			meetingLink: "https://example.test/overlap",
 			description: "Temporary overlap test.",
 		})
 		.then((response) => {
