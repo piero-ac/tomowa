@@ -54,6 +54,12 @@ const envObjectSchema = z
 			.min(1)
 			.max(10_000)
 			.default(300),
+		DEMO_LOGIN_RATE_LIMIT_MAX: z.coerce
+			.number()
+			.int()
+			.min(1)
+			.max(10_000)
+			.default(10),
 		DEMO_ACCESS_ENABLED: booleanString,
 		DEMO_OWNER_PASSWORD: optionalSecret,
 		DEMO_REQUESTER_PASSWORD: optionalSecret,

@@ -32,6 +32,9 @@ export default defineConfig({
 				PORT: "3001",
 				// The local .env leaves the web app's origin out.
 				CORS_ALLOWED_ORIGINS: webUrl,
+				// The suite signs in as a Persona more often than the
+				// 10-per-15-minutes default allows.
+				DEMO_LOGIN_RATE_LIMIT_MAX: "1000",
 			},
 		},
 		{

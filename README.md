@@ -150,7 +150,9 @@ access.
 
 API rate limiting defaults to 300 requests per IP address every 60 seconds.
 Configure the window with `RATE_LIMIT_WINDOW_MS` and the request count with
-`RATE_LIMIT_MAX_REQUESTS`. `TRUST_PROXY_HOPS` defaults to `0` for direct local
+`RATE_LIMIT_MAX_REQUESTS`. Demo logins are also limited to 10 per IP address
+every 15 minutes; `DEMO_LOGIN_RATE_LIMIT_MAX` changes the count (the browser
+suite raises it). `TRUST_PROXY_HOPS` defaults to `0` for direct local
 connections and must match the hosting platform's reverse-proxy path in
 production so the limiter identifies client IP addresses correctly.
 

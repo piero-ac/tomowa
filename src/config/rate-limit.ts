@@ -18,10 +18,11 @@ export function createApiRateLimiter(options: ApiRateLimiterOptions) {
 	});
 }
 
-export function createDemoLoginRateLimiter() {
+/** Demo logins per client every 15 minutes; 10 unless configured. */
+export function createDemoLoginRateLimiter({ limit = 10 } = {}) {
 	return rateLimit({
 		windowMs: 15 * 60_000,
-		limit: 10,
+		limit,
 		identifier: "demo-login",
 		standardHeaders: "draft-8",
 		legacyHeaders: false,
