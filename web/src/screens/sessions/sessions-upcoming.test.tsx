@@ -122,6 +122,8 @@ describe("Sessions, Upcoming: listing", () => {
 		expect(
 			within(third).getByText("Sun, Jan 13 · 7:00 pm – 8:00 pm"),
 		).toBeInTheDocument();
+		// An open Session has no Meeting Link yet (ADR-0009).
+		expect(within(third).queryByText(/meeting link/i)).not.toBeInTheDocument();
 	});
 
 	it("lists the Partner's Bookings with their Owner and where they came from", async () => {

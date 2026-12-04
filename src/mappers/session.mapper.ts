@@ -34,9 +34,10 @@ interface OwnedSessionDtoSource extends SessionWithOwnerDtoSource {
 	totalRequestCount: number;
 }
 
-interface BookedSessionDtoSource {
+/** `partnerId` is `partner.id`; a booked Session always has its Partner. */
+interface BookedSessionDtoSource extends SessionWithOwnerDtoSource {
 	session: SelectSession;
-	owner: SelectProfile;
+	partnerId: string;
 	partner: SelectProfile;
 	approvedRequestId: string;
 }
@@ -94,10 +95,7 @@ export function toBookedSessionDto(
 	viewerId: string,
 ): BookedSessionDto {
 	return {
-		...toSessionWithOwnerDto(
-			{ ...source, partnerId: source.partner.id },
-			viewerId,
-		),
+		...toSessionWithOwnerDto(source, viewerId),
 		partner: toPublicProfileSummaryDto(source.partner),
 		approvedRequestId: source.approvedRequestId,
 		fromAvailability: source.session.availabilityId !== null,

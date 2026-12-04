@@ -256,6 +256,11 @@ The command starts local Supabase if it isn't running, starts the API on
 `:3001` (with the web app's origin allowed by CORS) and the web app on `:5173`,
 and resets the Demo Baseline before the run. Outside CI it reuses an API or web
 app already running on those ports, so make sure they are this checkout's.
+The API it starts raises `DEMO_LOGIN_RATE_LIMIT_MAX` because every test signs
+in; an API you started by hand keeps the default of 10 demo logins per 15
+minutes, so the suite can hit `429 Too Many Requests` partway through. Stop
+your own servers first, run with `CI=1 npm run test:e2e` so Playwright starts
+fresh ones, or start your API with `DEMO_LOGIN_RATE_LIMIT_MAX=1000`.
 `npm run test:e2e:ui` opens Playwright's UI mode.
 
 Tests share one database. A spec file whose tests change data resets the demo

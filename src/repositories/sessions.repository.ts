@@ -8,7 +8,10 @@ import {
 	type SelectSession,
 } from "../db/schema.js";
 import { nextPage, type PageOrder } from "../lib/pagination.js";
-import { approvedRequestOfSession, partnerIdOfSession } from "./partner.js";
+import {
+	approvedRequestOfSession,
+	partnerIdOfSession,
+} from "../lib/partner-relation.js";
 import type { PaginationInput } from "../types/pagination.js";
 
 const partnerProfiles = alias(profiles, "partner");
@@ -94,6 +97,7 @@ export async function getBookedSessionsForUser(
 		.select({
 			session: sessions,
 			owner: profiles,
+			partnerId: sessionRequests.requesterId,
 			partner: partnerProfiles,
 			approvedRequestId: sessionRequests.id,
 		})

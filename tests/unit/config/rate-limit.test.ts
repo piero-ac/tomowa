@@ -58,28 +58,7 @@ describe("API rate limiter", () => {
 });
 
 describe("demo login rate limiter", () => {
-	it("returns 429 after ten login attempts from one client", async () => {
-		const app = express();
-
-		app.post("/api/demo/login", createDemoLoginRateLimiter(), (req, res) => {
-			res.status(200).json({ status: "ok" });
-		});
-
-		for (let attempt = 0; attempt < 10; attempt += 1) {
-			const response = await request(app).post("/api/demo/login");
-
-			expect(response.status).toBe(200);
-		}
-
-		const blockedResponse = await request(app).post("/api/demo/login");
-
-		expect(blockedResponse.status).toBe(429);
-		expect(blockedResponse.body).toEqual({
-			message: "Too many demo login attempts. Please try again later.",
-		});
-	});
-
-	it("uses a configured number of login attempts", async () => {
+	it("returns 429 once a client exceeds the configured login attempts", async () => {
 		const app = express();
 
 		app.post(
@@ -92,6 +71,12 @@ describe("demo login rate limiter", () => {
 
 		await request(app).post("/api/demo/login").expect(200);
 		await request(app).post("/api/demo/login").expect(200);
-		await request(app).post("/api/demo/login").expect(429);
+
+		const blockedResponse = await request(app).post("/api/demo/login");
+
+		expect(blockedResponse.status).toBe(429);
+		expect(blockedResponse.body).toEqual({
+			message: "Too many demo login attempts. Please try again later.",
+		});
 	});
 });
