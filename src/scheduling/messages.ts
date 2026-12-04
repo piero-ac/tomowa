@@ -21,6 +21,7 @@ export const schedulingMessages = {
 	notAnOpening: "That time is not an Opening.",
 	tooManyPendingProposals: `You already have ${MAX_PENDING_PROPOSALS_PER_OWNER} pending requests with this owner.`,
 	proposedTimeStarted: "The proposed time has already started.",
+	meetingLinkUsed: "This meeting link was already used for another session.",
 	sessionFromAvailability:
 		"Sessions created from an Availability cannot be requested.",
 } as const;

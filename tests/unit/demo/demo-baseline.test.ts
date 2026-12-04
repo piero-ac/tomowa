@@ -30,6 +30,20 @@ describe("buildDemoBaseline", () => {
 		).toBe(6);
 	});
 
+	it("never repeats a Meeting Link and gives one only to booked Sessions", () => {
+		const baseline = buildDemoBaseline(userIds, now);
+		const sessionsWithLinks = baseline.sessions.filter(
+			(session) => session.meetingLink != null,
+		);
+		const links = sessionsWithLinks.map((session) => session.meetingLink);
+
+		expect(links.length).toBeGreaterThan(0);
+		expect(new Set(links).size).toBe(links.length);
+		for (const session of sessionsWithLinks) {
+			expect(session.status).toBe("booked");
+		}
+	});
+
 	it("places every session safely in the future", () => {
 		const baseline = buildDemoBaseline(userIds, now);
 

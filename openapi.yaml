@@ -207,7 +207,9 @@ paths:
         Commitments (their open or booked sessions, plus Bookings where they
         are the Partner) cannot overlap (`409`). The meeting link belongs to
         a Booking: it can be set, changed or cleared (`null`) only while the
-        session is booked and hasn't started (`409` otherwise).
+        session is booked and hasn't started (`409` otherwise). A meeting
+        link is never reused: one that any other session has used, even a
+        cancelled or completed one, is a `409`.
       operationId: updateSession
       requestBody:
         required: true

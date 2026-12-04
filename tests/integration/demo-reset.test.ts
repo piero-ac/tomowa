@@ -129,7 +129,6 @@ beforeAll(async () => {
 		...sessionTimes(new Date(fixedNow.getTime() + 7 * 24 * 60 * 60 * 1000)),
 		durationMinutes: 30,
 		status: "open",
-		meetingLink: "https://example.test/meet/unrelated",
 		imageKey: null,
 		description: "This session must survive the demo reset.",
 	});
@@ -168,7 +167,6 @@ describe("resetDemoData", () => {
 			...sessionTimes(new Date(fixedNow.getTime() + 8 * 24 * 60 * 60 * 1000)),
 			durationMinutes: 30,
 			status: "open",
-			meetingLink: "https://example.test/meet/tester-created",
 			imageKey: null,
 			description: "This demo-owned session should be replaced.",
 		});

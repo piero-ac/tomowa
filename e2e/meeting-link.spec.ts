@@ -76,3 +76,34 @@ test("the Owner adds and removes a Booking's Meeting Link, and the Partner sees 
 		0,
 	);
 });
+
+test("the Owner can't reuse a Meeting Link from another Session", async ({
+	page,
+}) => {
+	await signInAs(page, "owner");
+	const readingPractice = async () =>
+		(await openUpcoming(page))
+			.getByRole("list", { name: "Upcoming" })
+			.getByRole("listitem")
+			.filter({ hasText: "Japanese Reading Practice" });
+
+	const dialog = await editMeetingLink(await readingPractice(), page);
+	// The baseline's other Booking already uses this link.
+	await dialog
+		.getByLabel("Meeting link")
+		.fill("https://example.test/meet/demo-booked");
+	await dialog.getByRole("button", { name: "Save" }).click();
+
+	await expect(dialog).toContainText(
+		"This meeting link was already used for another session.",
+	);
+	await page.keyboard.press("Escape");
+	await expect(dialog).toHaveCount(0);
+
+	await page.reload();
+	const booking = await readingPractice();
+	await expect(booking).toContainText("No meeting link yet");
+	await expect(booking.getByRole("link", { name: "Meeting link" })).toHaveCount(
+		0,
+	);
+});
