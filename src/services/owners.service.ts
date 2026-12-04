@@ -70,10 +70,10 @@ export async function getOwnerAvailabilities(
 	return {
 		owner: toPublicProfileDto(owner),
 		availabilities: rows.map((row) =>
-			toAvailabilityDto(
-				{ ...row, windows: windowsById.get(row.availability.id) ?? [] },
-				false,
-			),
+			toAvailabilityDto({
+				...row,
+				windows: windowsById.get(row.availability.id) ?? [],
+			}),
 		),
 	};
 }

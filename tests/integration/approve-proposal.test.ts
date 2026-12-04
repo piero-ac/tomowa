@@ -41,7 +41,6 @@ async function createAvailability(
 		.send({
 			targetLanguage: "Japanese",
 			helpLanguage: "English",
-			meetingLink: "https://example.test/meet/approve-proposal",
 			description: "Approve proposal test.",
 			allowedDurations: [30, 60],
 			minimumNoticeHours: 0,
@@ -210,7 +209,7 @@ describe("POST /api/availabilities/:availabilityId/requests/:requestId/approve",
 			startsAt: startsAt.toISOString(),
 			durationMinutes: 60,
 			status: "booked",
-			meetingLink: "https://example.test/meet/approve-proposal",
+			meetingLink: null,
 		});
 
 		// The link back to the Availability isn't in the API response; it is
@@ -432,7 +431,7 @@ describe("Sessions created from an Availability", () => {
 		});
 	});
 
-	it("show the Meeting Link only to the Owner and the Partner", async () => {
+	it("start without a Meeting Link, which only the Owner and the Partner are told about", async () => {
 		const availabilityId = await createAvailability(ownerToken);
 		const requestId = await proposeOk(
 			requesterToken,
@@ -447,12 +446,8 @@ describe("Sessions created from an Availability", () => {
 			getSession(otherToken, sessionId),
 		]);
 
-		expect(ownerView.body.meetingLink).toBe(
-			"https://example.test/meet/approve-proposal",
-		);
-		expect(partnerView.body.meetingLink).toBe(
-			"https://example.test/meet/approve-proposal",
-		);
+		expect(ownerView.body.meetingLink).toBeNull();
+		expect(partnerView.body.meetingLink).toBeNull();
 		expect(otherView.status).toBe(200);
 		expect(otherView.body).not.toHaveProperty("meetingLink");
 	});
@@ -522,7 +517,6 @@ describe("PATCH /api/availabilities/:availabilityId after proposals", () => {
 			.set("Authorization", `Bearer ${ownerToken}`)
 			.send({
 				targetLanguage: "Korean",
-				meetingLink: "https://example.test/meet/changed",
 				allowedDurations: [45],
 				windows: [{ weekday: 1, startTime: "09:00", endTime: "09:45" }],
 			});
@@ -534,7 +528,7 @@ describe("PATCH /api/availabilities/:availabilityId after proposals", () => {
 			targetLanguage: "Japanese",
 			startsAt: bookedAt.toISOString(),
 			durationMinutes: 60,
-			meetingLink: "https://example.test/meet/approve-proposal",
+			meetingLink: null,
 		});
 
 		const proposals = await request(app)

@@ -28,11 +28,11 @@ short-lived access token.
 
 ## Personas
 
-| Role        | Starting point                                                                                                                   |
-| ----------- | -------------------------------------------------------------------------------------------------------------------------------- |
-| `owner`     | Owns open and booked sessions, including one with pending requests.                                                              |
-| `requester` | Has pending and approved requests, owns one open session, and offers one Japanese Availability that matches `owner`'s languages. |
-| `other`     | Has pending and declined requests for privacy and conflict scenarios.                                                            |
+| Role        | Starting point                                                                                                                         |
+| ----------- | -------------------------------------------------------------------------------------------------------------------------------------- |
+| `owner`     | Owns open and booked sessions, including one with pending requests.                                                                    |
+| `requester` | Has pending and approved requests, owns one open session, and offers one Japanese Availability that matches `owner`'s languages.       |
+| `other`     | Has pending and declined requests for privacy and conflict scenarios, and is the Partner of a booked session with no meeting link yet. |
 
 These labels select demo accounts; they are not application roles. Every
 persona can create sessions, request another user's session, and manage the

@@ -27,7 +27,6 @@ export interface AvailabilityDto {
 	windows: AvailabilityWindowDto[];
 	createdAt: string;
 	updatedAt: string;
-	meetingLink?: string;
 }
 
 export interface OpeningsDto {

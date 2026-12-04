@@ -20,14 +20,14 @@ describe("buildDemoBaseline", () => {
 
 		expect(firstBaseline).toEqual(secondBaseline);
 		expect(firstBaseline.profiles).toHaveLength(3);
-		expect(firstBaseline.sessions).toHaveLength(4);
-		expect(firstBaseline.requests).toHaveLength(5);
+		expect(firstBaseline.sessions).toHaveLength(5);
+		expect(firstBaseline.requests).toHaveLength(6);
 		expect(
 			new Set(firstBaseline.sessions.map((session) => session.id)).size,
-		).toBe(4);
+		).toBe(5);
 		expect(
 			new Set(firstBaseline.requests.map((request) => request.id)).size,
-		).toBe(5);
+		).toBe(6);
 	});
 
 	it("places every session safely in the future", () => {
@@ -38,19 +38,28 @@ describe("buildDemoBaseline", () => {
 		}
 	});
 
-	it("creates a booked session with exactly one approved request", () => {
+	it("books the owner's Sessions with the requester and the other persona, one approved request each", () => {
 		const baseline = buildDemoBaseline(userIds, now);
-		const bookedSession = baseline.sessions.find(
+		const bookedSessions = baseline.sessions.filter(
 			(session) => session.status === "booked",
 		);
 		const approvedRequests = baseline.requests.filter(
 			(request) => request.status === "approved",
 		);
 
-		expect(bookedSession).toBeDefined();
-		expect(approvedRequests).toHaveLength(1);
-		expect(approvedRequests[0]?.sessionId).toBe(bookedSession?.id);
-		expect(approvedRequests[0]?.requesterId).toBe(userIds.requester);
+		expect(bookedSessions.map((session) => session.ownerId)).toEqual([
+			userIds.owner,
+			userIds.owner,
+		]);
+		expect(
+			approvedRequests.map((request) => [
+				request.sessionId,
+				request.requesterId,
+			]),
+		).toEqual([
+			[bookedSessions[0]?.id, userIds.requester],
+			[bookedSessions[1]?.id, userIds.other],
+		]);
 	});
 
 	it("creates an open session with two pending choices", () => {

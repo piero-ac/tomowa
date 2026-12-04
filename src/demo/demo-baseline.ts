@@ -41,6 +41,7 @@ const sessionIds = {
 	pendingRequests: "20000000-0000-4000-8000-000000000002",
 	booked: "20000000-0000-4000-8000-000000000003",
 	requesterOwned: "20000000-0000-4000-8000-000000000004",
+	bookedWithoutLink: "20000000-0000-4000-8000-000000000005",
 } as const;
 
 const availabilityIds = {
@@ -55,6 +56,7 @@ const requestIds = {
 	declinedOther: "30000000-0000-4000-8000-000000000004",
 	requesterOwnedPending: "30000000-0000-4000-8000-000000000005",
 	proposalRequester: "30000000-0000-4000-8000-000000000006",
+	approvedOther: "30000000-0000-4000-8000-000000000007",
 } as const;
 
 const ownerTimezone = "America/New_York";
@@ -151,7 +153,7 @@ export function buildDemoBaseline(
 				durationMinutes: 30,
 				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 2, 18), 30),
 				status: "open",
-				meetingLink: "https://example.test/meet/demo-open",
+				meetingLink: null,
 				imageKey: null,
 				description:
 					"An open session with no requests yet. Try requesting it as another user.",
@@ -168,7 +170,7 @@ export function buildDemoBaseline(
 				durationMinutes: 45,
 				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 3, 19), 45),
 				status: "open",
-				meetingLink: "https://example.test/meet/demo-approval",
+				meetingLink: null,
 				imageKey: null,
 				description:
 					"Two users have pending requests. Approving one declines the other.",
@@ -192,6 +194,24 @@ export function buildDemoBaseline(
 				createdAt,
 				updatedAt: now,
 			},
+			// Booked, but the Owner hasn't added its Meeting Link yet (ADR-0009).
+			{
+				id: sessionIds.bookedWithoutLink,
+				ownerId: userIds.owner,
+				title: "Japanese Reading Practice",
+				targetLanguage: "Japanese",
+				helpLanguage: "English",
+				startsAt: dateAtUtcHourAfterDays(now, 5, 17),
+				durationMinutes: 30,
+				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 5, 17), 30),
+				status: "booked",
+				meetingLink: null,
+				imageKey: null,
+				description:
+					"A booked session still waiting for the owner to add its meeting link.",
+				createdAt,
+				updatedAt: now,
+			},
 			{
 				id: sessionIds.requesterOwned,
 				ownerId: userIds.requester,
@@ -202,7 +222,7 @@ export function buildDemoBaseline(
 				durationMinutes: 30,
 				endsAt: sessionEndsAt(dateAtUtcHourAfterDays(now, 5, 20), 30),
 				status: "open",
-				meetingLink: "https://example.test/meet/demo-requester-owned",
+				meetingLink: null,
 				imageKey: null,
 				description:
 					"The requester persona also owns this session and can manage its pending request.",
@@ -252,6 +272,16 @@ export function buildDemoBaseline(
 				updatedAt: respondedAt,
 			},
 			{
+				id: requestIds.approvedOther,
+				sessionId: sessionIds.bookedWithoutLink,
+				requesterId: userIds.other,
+				status: "approved",
+				message: "I'd like to practise reading aloud.",
+				createdAt,
+				respondedAt,
+				updatedAt: respondedAt,
+			},
+			{
 				id: requestIds.requesterOwnedPending,
 				sessionId: sessionIds.requesterOwned,
 				requesterId: userIds.other,
@@ -268,7 +298,6 @@ export function buildDemoBaseline(
 				ownerId: userIds.owner,
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/demo-availability",
 				description:
 					"Weekly Japanese practice on weekday evenings. Propose a time that suits you.",
 				allowedDurations: [30, 60],
@@ -284,7 +313,6 @@ export function buildDemoBaseline(
 				ownerId: userIds.requester,
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/demo-requester-availability",
 				description:
 					"Short Japanese conversations before work, or longer ones on weekend afternoons, with help in English.",
 				allowedDurations: [30, 45, 60],

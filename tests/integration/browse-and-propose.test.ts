@@ -65,7 +65,6 @@ describe("browsing and proposing agree on Openings", () => {
 			.send({
 				targetLanguage: "Japanese",
 				helpLanguage: "English",
-				meetingLink: "https://example.test/meet/browse-and-propose",
 				description: "Browse and propose test.",
 				allowedDurations: [30, 60],
 				minimumNoticeHours: 0,
