@@ -133,7 +133,7 @@ Each row represents one available one-to-one practice time.
 | `duration_minutes` | `integer`       |       No | Session duration            |
 | `ends_at`          | `timestamptz`   |       No | Start plus duration         |
 | `status`           | PostgreSQL enum |       No | Defaults to `open`          |
-| `meeting_link`     | `text`          |       No | Private meeting URL         |
+| `meeting_link`     | `text`          |      Yes | Private meeting URL, unique |
 | `image_key`        | `text`          |      Yes | Optional object-storage key |
 | `description`      | `text`          |       No | Session details             |
 | `created_at`       | `timestamptz`   |       No | Creation timestamp          |
@@ -258,6 +258,20 @@ becomes open again.
 
 The rule that an owner cannot request their own session depends on another
 table's value and belongs in the transactional Scheduling logic.
+
+### One Booking per meeting link
+
+A meeting link belongs to one Booking and is never reused (ADR-0009). The
+unique index covers every status, so a link used by a cancelled or completed
+session is still taken:
+
+```sql
+CREATE UNIQUE INDEX sessions_meeting_link_unique_idx
+ON sessions (meeting_link);
+```
+
+Sessions without a link (`NULL`) never conflict. Scheduling maps a violation
+(`23505`) to `409`.
 
 ### Overlapping active sessions
 
@@ -392,16 +406,20 @@ pending or approved requests → cancelled
 
 ## Meeting-link privacy
 
-The meeting link is stored on `sessions.meeting_link` but omitted from general
-queries and response DTOs.
+The meeting link is stored on `sessions.meeting_link`. It is `NULL` until the
+owner adds one to a booked session, and Reopen clears it (ADR-0009).
+Availabilities have no meeting link.
 
-It may be returned only when:
+Repositories may project `meeting_link` along with the session's Partner
+(`partnerIdOfSession()` in `src/lib/partner-relation.ts`). Whether a viewer sees
+it is decided in one place, `meetingLinkFor` in `src/visibility/meeting-link.ts`,
+which every session mapper uses. The link is included when:
 
 ```text
 viewer.id = sessions.owner_id
 ```
 
-or:
+or the viewer is the session's current Partner:
 
 ```text
 session_requests.session_id = sessions.id
@@ -409,8 +427,9 @@ AND session_requests.requester_id = viewer.id
 AND session_requests.status = approved
 ```
 
-Do not include `meeting_link` in the repository projection used by the public
-session listing.
+For those viewers it is the link, or `null` until the owner adds one. For
+anyone else, including a former Partner, the `meetingLink` field is absent.
+See `docs/api.md` and `docs/access-patterns.md`.
 
 ## Time handling
 
@@ -509,4 +528,4 @@ Profile writes still go through the profile service and repository.
 - Multiple users may request a session, but only one request may be approved.
 - Transactions and partial unique indexes protect approval concurrency.
 - Request history is retained.
-- Meeting links are visible only to the owner and the Partner.
+- Meeting links are visible only to the owner and the current Partner, and each Booking has its own.
