@@ -39,7 +39,6 @@ async function publishSession(daysAhead: number) {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(daysAhead).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/cancel-session",
 			description: "Temporary Cancel Session test.",
 		});
 

@@ -37,13 +37,15 @@ export async function cancelLockedBooking(
 
 	// A Session created from an Availability exists only for this Booking, so
 	// it is cancelled and its time becomes an Opening again. A published
-	// Session is Reopened.
+	// Session is Reopened without its Meeting Link, so its next Partner gets a
+	// new one (ADR-0009).
 	await tx
 		.update(sessions)
-		.set({
-			status: session.availabilityId ? "cancelled" : "open",
-			updatedAt: now,
-		})
+		.set(
+			session.availabilityId
+				? { status: "cancelled", updatedAt: now }
+				: { status: "open", meetingLink: null, updatedAt: now },
+		)
 		.where(eq(sessions.id, session.id));
 
 	return cancelledRequest;

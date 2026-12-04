@@ -55,7 +55,6 @@ describe("start-time update racing an approval", () => {
 				helpLanguage: "English",
 				startsAt: originalStartsAt.toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/update-approval-race",
 				description: "Temporary update and approval race.",
 			});
 

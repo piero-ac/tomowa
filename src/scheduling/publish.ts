@@ -11,7 +11,8 @@ import { inSchedulingTransaction, lockProfiles } from "./transaction.js";
 export type PublishInput = CreateSessionInput;
 
 /**
- * An Owner publishes a new open Session. Returns the new Session's id. The
+ * An Owner publishes a new open Session, with no Meeting Link until it is
+ * booked (ADR-0009). Returns the new Session's id. The
  * Session is a new Commitment, so the Owner's overlapping pending proposals
  * are Declined.
  */
@@ -37,7 +38,6 @@ export function publish(input: PublishInput): Promise<string> {
 				startsAt: input.startsAt,
 				durationMinutes: input.durationMinutes,
 				endsAt,
-				meetingLink: input.meetingLink,
 				imageKey: input.imageKey ?? null,
 				description: input.description,
 			})

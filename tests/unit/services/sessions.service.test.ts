@@ -34,7 +34,6 @@ const validCreateInput: CreateSessionInput = {
 	helpLanguage: "English",
 	startsAt: new Date("2030-01-15T18:00:00.000Z"),
 	durationMinutes: 30,
-	meetingLink: "https://example.test/meeting",
 	imageKey: null,
 	description: "Practice everyday conversation.",
 };

@@ -72,7 +72,8 @@ Sign in as the persona whose request was approved. Use
 `POST /api/sessions/{sessionId}/requests/{requestId}/cancel`.
 
 The approved request is cancelled and the booked session reopens in the same
-transaction. The private meeting link is no longer exposed to that requester.
+transaction. Reopening removes the meeting link, so whoever is booked next
+waits for the owner to add a new one.
 
 ### 4. Create a new workflow
 

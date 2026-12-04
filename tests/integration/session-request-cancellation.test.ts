@@ -45,7 +45,6 @@ async function publishSession(title: string): Promise<string> {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(dayOffset).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/cancellation",
 			description: "Temporary cancellation test.",
 		});
 
@@ -156,6 +155,44 @@ describe("Cancel Booking", () => {
 		expect(await storedRequestStatus(partnerRequestId)).toBe("cancelled");
 		expect(await storedSessionStatus(sessionId)).toBe("open");
 		expect(await storedRequestStatus(otherRequestId)).toBe("declined");
+	});
+
+	it("Reopens the Session without its Meeting Link, so the next Partner waits for a new one", async () => {
+		const sessionId = await publishSession("Reopen Removes Link Test");
+		const formerRequestId = await submitRequest(sessionId, requesterToken);
+		expect((await approveRequest(sessionId, formerRequestId)).status).toBe(200);
+		expect(
+			(
+				await request(app)
+					.patch(`/api/sessions/${sessionId}`)
+					.set("Authorization", `Bearer ${ownerToken}`)
+					.send({ meetingLink: "https://example.test/reopen-removes-link" })
+			).status,
+		).toBe(200);
+
+		expect(
+			(await cancelRequest(sessionId, formerRequestId, requesterToken)).status,
+		).toBe(200);
+
+		const reopened = await request(app)
+			.get(`/api/sessions/${sessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`);
+		expect(reopened.body.status).toBe("open");
+		expect(reopened.body.meetingLink).toBeNull();
+
+		const nextRequestId = await submitRequest(sessionId, otherToken);
+		expect((await approveRequest(sessionId, nextRequestId)).status).toBe(200);
+
+		for (const token of [ownerToken, otherToken]) {
+			const booked = await request(app)
+				.get("/api/me/sessions-booked")
+				.query({ limit: 50 })
+				.set("Authorization", `Bearer ${token}`);
+			const booking = booked.body.items.find(
+				(item: { sessionId: string }) => item.sessionId === sessionId,
+			);
+			expect(booking.meetingLink).toBeNull();
+		}
 	});
 
 	it("is refused once the Session has started", async () => {

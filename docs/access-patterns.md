@@ -288,7 +288,8 @@ Rules:
 - Caller is the Partner.
 - Request is currently `approved` and the session is `booked`.
 - Session has not started.
-- Mark the request `cancelled` and Reopen the session (return it to `open`).
+- Mark the request `cancelled` and Reopen the session (return it to `open`)
+  with no meeting link, so the next Partner gets a new one.
 - The owner cannot Cancel Booking. To end it, the owner uses Cancel Session
   (pattern 6), which marks both the session and the approved request
   `cancelled`.

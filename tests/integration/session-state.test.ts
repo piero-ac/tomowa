@@ -31,7 +31,6 @@ beforeAll(async () => {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(30).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/past-session",
 			description: "Temporary past-session test.",
 		});
 
@@ -87,7 +86,6 @@ describe("past session restrictions", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(31).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/started-approval",
 				description: "Temporary started-approval test.",
 			});
 

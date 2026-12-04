@@ -29,7 +29,6 @@ async function publishSession(startsAt: Date) {
 			helpLanguage: "English",
 			startsAt: startsAt.toISOString(),
 			durationMinutes: 30,
-			meetingLink: `https://example.test/meeting-link/${startsAt.getTime()}`,
 			description: "Temporary meeting link test.",
 		});
 

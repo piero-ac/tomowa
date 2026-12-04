@@ -31,7 +31,6 @@ async function publish(overrides: Record<string, unknown>) {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(70).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/quarter-hour",
 			description: "Temporary quarter hour test.",
 			...overrides,
 		});

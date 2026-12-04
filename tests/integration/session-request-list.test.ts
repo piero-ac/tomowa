@@ -31,7 +31,6 @@ beforeAll(async () => {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(50).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/request-list",
 			description: "Temporary request-list test.",
 		});
 
