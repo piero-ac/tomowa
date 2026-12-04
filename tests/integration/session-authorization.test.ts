@@ -28,7 +28,6 @@ beforeAll(async () => {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(7).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/authorization",
 			description: "Temporary integration-test session.",
 		});
 
@@ -87,7 +86,6 @@ describe("session ownership", () => {
 				helpLanguage: "English",
 				startsAt: existingSessionResponse.body.startsAt,
 				durationMinutes: 30,
-				meetingLink: "https://example.test/duplicate-time",
 				description: "This start time is already occupied.",
 			});
 

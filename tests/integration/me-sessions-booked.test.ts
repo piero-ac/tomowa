@@ -52,11 +52,7 @@ afterAll(async () => {
 	}
 });
 
-async function createTestSession(
-	title: string,
-	startsInDays: number,
-	meetingLink: string,
-) {
+async function createTestSession(title: string, startsInDays: number) {
 	const response = await request(app)
 		.post("/api/sessions")
 		.set("Authorization", `Bearer ${ownerToken}`)
@@ -66,7 +62,6 @@ async function createTestSession(
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(startsInDays).toISOString(),
 			durationMinutes: 30,
-			meetingLink,
 			description: "Temporary booked-session test.",
 		});
 
@@ -79,7 +74,7 @@ async function createTestSession(
 	return response.body.sessionId as string;
 }
 
-async function bookSession(sessionId: string) {
+async function bookSession(sessionId: string, meetingLink?: string) {
 	const requestResponse = await request(app)
 		.post(`/api/sessions/${sessionId}/requests`)
 		.set("Authorization", `Bearer ${approvedRequesterToken}`)
@@ -95,6 +90,14 @@ async function bookSession(sessionId: string) {
 		)
 		.set("Authorization", `Bearer ${ownerToken}`)
 		.expect(200);
+
+	if (meetingLink) {
+		await request(app)
+			.patch(`/api/sessions/${sessionId}`)
+			.set("Authorization", `Bearer ${ownerToken}`)
+			.send({ meetingLink })
+			.expect(200);
+	}
 
 	return requestResponse.body.requestId as string;
 }
@@ -163,29 +166,16 @@ describe("GET /api/me/sessions-booked", () => {
 		const nearestSessionId = await createTestSession(
 			"Nearest Booked Session",
 			80,
-			"https://example.test/nearest-booked",
 		);
 
-		const laterSessionId = await createTestSession(
-			"Later Booked Session",
-			81,
-			"https://example.test/later-booked",
-		);
+		const laterSessionId = await createTestSession("Later Booked Session", 81);
 
-		const openSessionId = await createTestSession(
-			"Open Session",
-			79,
-			"https://example.test/open-session",
-		);
+		const openSessionId = await createTestSession("Open Session", 79);
 
-		const pastSessionId = await createTestSession(
-			"Past Booked Session",
-			82,
-			"https://example.test/past-booked",
-		);
+		const pastSessionId = await createTestSession("Past Booked Session", 82);
 
-		await bookSession(nearestSessionId);
-		await bookSession(laterSessionId);
+		await bookSession(nearestSessionId, "https://example.test/nearest-booked");
+		await bookSession(laterSessionId, "https://example.test/later-booked");
 		await bookSession(pastSessionId);
 
 		await db
@@ -295,9 +285,11 @@ describe("GET /api/me/sessions-booked", () => {
 		const publishedSessionId = await createTestSession(
 			"Published Booked Session",
 			83,
+		);
+		const publishedRequestId = await bookSession(
+			publishedSessionId,
 			"https://example.test/published-booked",
 		);
-		const publishedRequestId = await bookSession(publishedSessionId);
 
 		const requester = {
 			userId: expect.any(String),

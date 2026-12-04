@@ -29,7 +29,6 @@ beforeAll(async () => {
 			helpLanguage: "English",
 			startsAt: futureQuarterHour(40).toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/concurrency",
 			description: "Temporary concurrency test.",
 		});
 
@@ -110,7 +109,6 @@ describe("concurrent booking operations", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(41).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/approval-cancellation-race",
 				description: "Temporary approval and cancellation race.",
 			});
 
@@ -191,7 +189,6 @@ describe("concurrent booking operations", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(42).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/creation-cancellation-race",
 				description: "Temporary creation and cancellation race.",
 			});
 

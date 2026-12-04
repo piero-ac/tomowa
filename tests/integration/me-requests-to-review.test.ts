@@ -72,7 +72,6 @@ async function publish(token: string, title: string, startsAt: Date) {
 			helpLanguage: "English",
 			startsAt: startsAt.toISOString(),
 			durationMinutes: 30,
-			meetingLink: "https://example.test/meet/to-review",
 			description: "Temporary requests-to-review test.",
 		});
 

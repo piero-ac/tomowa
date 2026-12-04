@@ -128,7 +128,8 @@ paths:
       description: >
         Creates a future open session owned by the authenticated user. The
         owner ID is derived from the access token and cannot be supplied by the
-        client. Sessions start on a quarter hour (:00, :15, :30 or :45, with
+        client. A new session has no meeting link (supplying one is a `400`);
+        the owner adds it once the session is booked. Sessions start on a quarter hour (:00, :15, :30 or :45, with
         zero seconds) and last a multiple of 15 minutes between 15 and 120;
         anything else is refused with `400`. An owner's Commitments (their open
         or booked sessions, plus Bookings where they are the Partner) cannot
@@ -434,10 +435,12 @@ paths:
         Cancels the authenticated requester's own pending or approved request,
         choosing the action from the request's current status. A pending
         request runs Cancel Request, which changes only that request. An
-        approved request runs Cancel Booking: a published session is Reopened,
-        while a session that came from an Availability is cancelled and its
-        time is free again. Either way the Partner loses access to its meeting
-        link, and requests declined when the booking was made stay declined.
+        approved request runs Cancel Booking: a published session is Reopened
+        without its meeting link, so whoever is booked next waits for the
+        Owner to add a new one, while a session that came from an Availability
+        is cancelled and its time is free again. Either way the Partner loses
+        access to the meeting link, and requests declined when the booking was
+        made stay declined.
         Both are refused once the session has started, and declined or
         cancelled requests cannot be cancelled.
       operationId: cancelSessionRequest
@@ -1611,6 +1614,9 @@ components:
 
     CreateSessionBody:
       type: object
+      description: >
+        A published Session has no Meeting Link. The Owner adds one with
+        PATCH /api/sessions/{sessionId} once the Session is booked (ADR-0009).
       additionalProperties: false
       required:
         - title
@@ -1618,7 +1624,6 @@ components:
         - helpLanguage
         - startsAt
         - durationMinutes
-        - meetingLink
         - description
       properties:
         title:
@@ -1644,10 +1649,6 @@ components:
           minimum: 15
           maximum: 120
           multipleOf: 15
-        meetingLink:
-          type: string
-          format: uri
-          description: Must use HTTP or HTTPS.
         imageKey:
           type:
             - string
@@ -1664,7 +1665,6 @@ components:
           helpLanguage: English
           startsAt: "2027-08-15T18:00:00Z"
           durationMinutes: 30
-          meetingLink: https://example.test/meeting/japanese
           imageKey: null
           description: Practice conversational Japanese together.
 

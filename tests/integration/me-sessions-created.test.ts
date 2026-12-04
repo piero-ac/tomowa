@@ -52,7 +52,6 @@ describe("GET /api/me/sessions-created", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(60).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/first-owned",
 				description: "First owned-session test.",
 			});
 
@@ -65,7 +64,6 @@ describe("GET /api/me/sessions-created", () => {
 				helpLanguage: "English",
 				startsAt: futureQuarterHour(61).toISOString(),
 				durationMinutes: 45,
-				meetingLink: "https://example.test/second-owned",
 				description: "Second owned-session test.",
 			});
 
@@ -126,6 +124,12 @@ describe("GET /api/me/sessions-created", () => {
 			.expect(200);
 
 		await request(app)
+			.patch(`/api/sessions/${firstSessionId}`)
+			.set("Authorization", `Bearer ${dashboardOwnerToken}`)
+			.send({ meetingLink: "https://example.test/first-owned" })
+			.expect(200);
+
+		await request(app)
 			.post(`/api/sessions/${secondSessionId}/requests`)
 			.set("Authorization", `Bearer ${firstRequesterToken}`)
 			.send({ message: "Pending request." })
@@ -141,7 +145,7 @@ describe("GET /api/me/sessions-created", () => {
 
 		expect(response.body.items[1]).toMatchObject({
 			sessionId: secondSessionId,
-			meetingLink: "https://example.test/second-owned",
+			meetingLink: null,
 			requestSummary: {
 				pending: 1,
 				approved: 0,
@@ -217,7 +221,6 @@ describe("GET /api/me/sessions-created", () => {
 					helpLanguage: "English",
 					startsAt: futureQuarterHour(day).toISOString(),
 					durationMinutes: 30,
-					meetingLink: `https://example.test/paged-${day}`,
 					description: "Paging test.",
 				});
 

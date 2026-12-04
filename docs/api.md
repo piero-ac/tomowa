@@ -152,7 +152,8 @@ completed (reserved; no automatic transition yet)
 - An owner may Cancel Session before it starts.
 - If the Partner cancels the Booking (Cancel Booking) before the session
   starts, the approved request becomes `cancelled`. A published session is
-  Reopened (returns to `open`); a session that came from an Availability is
+  Reopened (returns to `open`) without its meeting link; a session that came
+  from an Availability is
   cancelled and its time is free again.
 - The `completed` status is reserved in the schema, but the API does not
   currently transition sessions to it automatically.
@@ -215,7 +216,9 @@ See the [hosted demo guide](demo-guide.md) for what each Persona starts with.
 ### `POST /sessions`
 
 Create an open session. `ownerId` comes from `req.user.id` and must never be
-accepted from the client as trusted input.
+accepted from the client as trusted input. A new session has no meeting link;
+supplying one is a `400`. The owner adds it with `PATCH /sessions/:sessionId`
+once the session is booked (ADR-0009).
 
 Request:
 
@@ -226,7 +229,6 @@ Request:
 	"helpLanguage": "English",
 	"startsAt": "2030-08-15T18:00:00Z",
 	"durationMinutes": 30,
-	"meetingLink": "https://meet.google.com/example",
 	"description": "Practice speaking Japanese."
 }
 ```
@@ -347,7 +349,8 @@ the request's current status, so clients don't need to check it first:
 - A pending request runs Cancel Request: only that request is cancelled and
   the session is unaffected.
 - An approved request runs Cancel Booking: the request is cancelled. A
-  published session is Reopened; a session that came from an Availability is
+  published session is Reopened without its meeting link; a session that came
+  from an Availability is
   cancelled and its time is free again. Requests declined when the Booking
   was made stay declined.
 - Either action is refused once the session has started (`409`).

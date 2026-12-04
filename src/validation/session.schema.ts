@@ -32,15 +32,14 @@ export const createSessionSchema = z
 
 		durationMinutes: quarterHourDurationSchema,
 
-		meetingLink: meetingLinkSchema,
-
 		imageKey: z.string().trim().min(1).max(500).nullable().optional(),
 
 		description: z.string().trim().min(1, "Description is required").max(1000),
 	})
 	.strict();
 
-// The Owner clears a Booking's Meeting Link with `null` (ADR-0009).
+// Publishing takes no Meeting Link: the Owner adds one once the Session is
+// booked, and clears it with `null` (ADR-0009).
 export const updateSessionSchema = createSessionSchema
 	.extend({ meetingLink: meetingLinkSchema.nullable() })
 	.partial()

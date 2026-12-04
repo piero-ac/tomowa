@@ -90,7 +90,6 @@ describe("browsing and proposing agree on Openings", () => {
 					firstDay.add({ minutes: 30 }).epochMilliseconds,
 				).toISOString(),
 				durationMinutes: 30,
-				meetingLink: "https://example.test/browse-and-propose",
 				description: "Temporary browse and propose test.",
 			});
 		expect(published.status).toBe(201);

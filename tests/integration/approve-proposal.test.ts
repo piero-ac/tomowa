@@ -98,7 +98,6 @@ async function publishOk(token: string, startsAt: Date, durationMinutes = 30) {
 			helpLanguage: "English",
 			startsAt: startsAt.toISOString(),
 			durationMinutes,
-			meetingLink: "https://example.test/approve-proposal",
 			description: "Temporary approve proposal test.",
 		});
 
